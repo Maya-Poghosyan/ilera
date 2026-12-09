@@ -61,7 +61,7 @@ function StepLayout({ flow, program, step, children }: {
           {children}
         </div>
         <div className="col-start-2 row-start-1 sm:col-start-3">
-          <StepArrow direction="next" step={flow.nextStep} disabled={flow.busy || flow.readingDocuments} onClick={flow.goToNextStep} />
+          <StepArrow direction="next" step={flow.nextStep} disabled={flow.busy || flow.readingDocuments || !flow.stepComplete} onClick={flow.goToNextStep} />
         </div>
       </div>
     </div>
@@ -219,8 +219,11 @@ export default function ApplicationsPage() {
                   </div>
                 )}
                 <DocumentAutofill documents={f.documents} />
-                <div className="flex justify-end">
-                  <Button size="lg" disabled={f.busy || f.readingDocuments} onClick={f.continueFromDocuments}>
+                <div className="flex flex-col items-end gap-2">
+                  {!f.stepComplete && items.length > 0 && (
+                    <p className="text-sm text-muted-foreground">Upload every mandatory document to continue.</p>
+                  )}
+                  <Button size="lg" disabled={f.busy || f.readingDocuments || !f.stepComplete} onClick={f.continueFromDocuments}>
                     {f.readingDocuments ? "Reading documents…" : "Continue"}
                   </Button>
                 </div>

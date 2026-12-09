@@ -264,6 +264,7 @@ export function useApplicationFlow(caseId: string | null) {
 
   function continueFromDocuments() {
     if (!activeApp || readingDocuments) return;
+    if (![...new Set(activeApp.required_documents)].every((item) => uploads[item])) return;
     const { program } = activeApp;
     void run(async () => {
       await save(program, { stage: questions.length ? "update_information" : "review_forms", ready_documents: checked });
@@ -329,9 +330,23 @@ export function useApplicationFlow(caseId: string | null) {
   const previousStep = stepAt > 0 ? steps[stepAt - 1] : null;
   const nextStep = stepAt >= 0 && stepAt < steps.length - 1 ? steps[stepAt + 1] : null;
 
+  // The mandatory documents for the gather-documents step, de-duped.
+  const mandatoryDocuments = activeApp ? [...new Set(activeApp.required_documents)] : [];
+  /**
+   * Whether the current step is finished, which is what lets the application move forward.
+   * Documents: every mandatory document has a file uploaded. Questions: every visible screen's
+   * required answers are given. Follow-up: every step is ticked. Review has nothing to finish.
+   */
+  const stepComplete = (() => {
+    if (flow.step === "documents") return mandatoryDocuments.every((item) => uploads[item]);
+    if (flow.step === "questions") return screens.every((screen) => Object.keys(validateQuestions(screen.flat() as Question[], answers)).length === 0);
+    if (flow.step === "follow_up") return activeApp ? [...new Set(activeApp.next_steps)].every((item) => checked.includes(item)) : true;
+    return true;
+  })();
+
   /** Moving forward saves the step like its own continue button; moving back keeps the saved stage. */
   function goToNextStep() {
-    if (!activeApp) return;
+    if (!activeApp || !stepComplete) return;
     if (flow.step === "questions") return finishQuestions();
     if (flow.step === "documents") return continueFromDocuments();
     if (flow.step === "preview") return followUp();
@@ -370,7 +385,7 @@ export function useApplicationFlow(caseId: string | null) {
     filledFrom, documents, addDocuments, removeDocument: (id: string) => setDocuments((prev) => prev.filter((d) => d.id !== id)),
     uploads, uploadFor,
     start, answer, next, continueFromDocuments, readingDocuments, download, followUp, saveFollowUps, updateStatus,
-    previousStep, nextStep, goToPreviousStep, goToNextStep,
+    previousStep, nextStep, goToPreviousStep, goToNextStep, stepComplete,
     reopenPreview: () => { if (activeApp) void run(() => showPreview(activeApp.program), "Could not open your forms. Please try again."); },
     back: () => {
       setErrors({});
