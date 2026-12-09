@@ -1,14 +1,8 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, FileText, Loader2, Upload, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { DocumentGuideDetails } from "@/features/applications/components/document-guide-item";
-import type { DocumentGuide } from "@/features/applications/document-guide";
+import { AlertCircle, CheckCircle2, FileText, Loader2 } from "lucide-react";
+import { useId } from "react";
 import type { AppDocument } from "@/features/applications/use-application-flow";
-
-const MAX_BYTES = 10 * 1024 * 1024;
-const ACCEPT = "application/pdf,image/jpeg,image/png";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -21,71 +15,30 @@ function status(d: AppDocument): string {
   return (filled + kept).trim();
 }
 
-/** The first page of step 1: upload documents to fill in answers. Every filled answer stays editable. */
-export function DocumentAutofill({ suggested, documents, onAdd, onRemove }: {
-  /** Documents that hold this program's answers. */
-  suggested: DocumentGuide[];
-  documents: AppDocument[];
-  onAdd: (files: File[]) => void;
-  onRemove: (id: string) => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
+/** What uploaded documents filled in. Uploads happen per document in the side panel. */
+export function DocumentAutofill({ documents }: { documents: AppDocument[] }) {
   const headingId = useId();
-  const [error, setError] = useState<string | null>(null);
-
-  function handleFiles(list: FileList | null) {
-    const files = [...(list ?? [])];
-    const tooLarge = files.filter((f) => f.size > MAX_BYTES);
-    setError(tooLarge.length ? `${tooLarge.map((f) => f.name).join(", ")} ${tooLarge.length === 1 ? "is" : "are"} over 10 MB.` : null);
-    const ok = files.filter((f) => f.size <= MAX_BYTES);
-    if (ok.length) onAdd(ok);
-    if (inputRef.current) inputRef.current.value = "";
-  }
-
+  if (!documents.length) return null;
   return (
-    <section aria-labelledby={headingId} className="space-y-4">
+    <section aria-labelledby={headingId} className="space-y-3">
       <div className="space-y-1">
-        <h3 id={headingId} className="text-xl">Optional documents for autofill</h3>
+        <h3 id={headingId} className="text-xl">Autofill from your documents</h3>
         <p className="text-sm text-muted-foreground">You can check and change every filled answer on the next pages.</p>
       </div>
-      {suggested.length > 0 && <div className="divide-y rounded-lg border">
-        {suggested.map((guide) => (
-          <details key={guide.id} className="px-4 py-3">
-            <summary className="cursor-pointer font-medium">{guide.title}</summary>
-            <div className="pt-2">
-              <DocumentGuideDetails guide={guide} />
+      <ul aria-label="Your documents" aria-live="polite" className="divide-y rounded-lg border bg-card text-sm text-muted-foreground">
+        {documents.map((d) => (
+          <li key={d.id} className="flex items-start gap-3 px-3 py-2">
+            {d.status === "reading" ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" aria-hidden="true" />
+              : d.status === "failed" ? <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+              : d.filled ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+              : <FileText className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-foreground">{d.name}</p>
+              <p className={d.status === "failed" ? "text-destructive" : ""}>{status(d)}</p>
             </div>
-          </details>
+          </li>
         ))}
-      </div>}
-      <input ref={inputRef} type="file" multiple accept={ACCEPT} className="sr-only" tabIndex={-1}
-        aria-label="Document files" onChange={(e) => handleFiles(e.target.files)} />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" onClick={() => inputRef.current?.click()}>
-          <Upload aria-hidden="true" /> Upload documents
-        </Button>
-        <span className="text-xs text-muted-foreground">PDF, JPG or PNG, up to 10 MB each</span>
-      </div>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {documents.length > 0 && (
-        <ul aria-label="Your documents" aria-live="polite" className="divide-y rounded-lg border bg-card text-sm text-muted-foreground">
-          {documents.map((d) => (
-            <li key={d.id} className="flex items-start gap-3 px-3 py-2">
-              {d.status === "reading" ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" aria-hidden="true" />
-                : d.status === "failed" ? <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
-                : d.filled ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                : <FileText className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-foreground">{d.name}</p>
-                <p className={d.status === "failed" ? "text-destructive" : ""}>{status(d)}</p>
-              </div>
-              <Button variant="ghost" size="icon-sm" aria-label={`Remove ${d.name} from the list`} onClick={() => onRemove(d.id)}>
-                <X aria-hidden="true" />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+      </ul>
     </section>
   );
 }

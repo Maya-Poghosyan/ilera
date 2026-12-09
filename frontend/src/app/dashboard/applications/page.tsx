@@ -11,8 +11,9 @@ import { useCaseId } from "@/features/accounts/auth-context";
 import { APPLICATION_GROUPS, ApplicationList, EMPTY_GROUP_MESSAGES, applicationGroup, type ApplicationGroup } from "@/features/applications/components/application-list";
 import { ApprovalForm } from "@/features/applications/components/approval-form";
 import { DocumentAutofill } from "@/features/applications/components/document-autofill";
-import { DocumentGuideDetails } from "@/features/applications/components/document-guide-item";
-import { autofillDocuments, guideFor, SUBMISSION_DOCUMENT_GUIDANCE } from "@/features/applications/document-guide";
+import { DocumentChecklist, type ChecklistItem } from "@/features/applications/components/document-checklist";
+import { DocumentSidebar } from "@/features/applications/components/document-sidebar";
+import { autofillDocuments, guideFor, SUBMISSION_DOCUMENT_GUIDANCE, type DocumentGuide } from "@/features/applications/document-guide";
 import { QuestionScreen } from "@/features/applications/components/question-screen";
 import { APP_STATUS_LABELS, STEP_LABELS, applicationSteps, type ApplicationStep, type ApprovalDetails, type AppStatus } from "@/features/applications/types";
 import { useApplicationFlow } from "@/features/applications/use-application-flow";
@@ -80,6 +81,8 @@ export default function ApplicationsPage() {
   const updateStatus = (status: AppStatus | "restore", details?: ApprovalDetails) =>
     f.updateStatus(status, details, (app) => toggle(applicationGroup(app), true));
   const [showApproval, setShowApproval] = useState(false);
+  // The checklist item whose details panel is open, in the gather-documents step.
+  const [selectedDoc, setSelectedDoc] = useState<string | null>(null);
   const { flow, activeApp, apps, loading, start } = f;
   const openedFromLink = useRef(false);
   useEffect(() => {
@@ -149,6 +152,15 @@ export default function ApplicationsPage() {
     const checklist = flow.step === "documents" ? activeApp.required_documents : activeApp.next_steps;
     const items = [...new Set(checklist)];
     const submissionGuide = flow.step === "documents" ? SUBMISSION_DOCUMENT_GUIDANCE[activeApp.program] : undefined;
+    // Optional documents that can autofill answers, shown as a second checklist.
+    const optionalGuides = flow.step === "documents" ? autofillDocuments(activeApp.program) : [];
+    const optionalItems: ChecklistItem[] = optionalGuides.map((guide) => ({ key: guide.title, label: guide.title }));
+    const uploadedKeys = new Set(Object.keys(f.uploads));
+    // The title and guide for the item whose side panel is open.
+    const optionalByTitle = new Map(optionalGuides.map((guide) => [guide.title, guide]));
+    const selectedGuide: DocumentGuide | undefined = selectedDoc
+      ? optionalByTitle.get(selectedDoc) ?? guideFor(selectedDoc, activeApp.program)
+      : undefined;
 
     return (
       <StepLayout flow={f} program={flow.program} step={stage}>
@@ -183,46 +195,30 @@ export default function ApplicationsPage() {
                   className="inline-block text-sm text-primary underline underline-offset-2">Official instructions</a>
               </section>
             )}
-            {items.length ? (
-              <ul className="divide-y rounded-lg border bg-card">
-                {items.map((item) => {
-                  const guide = flow.step === "documents" ? guideFor(item, activeApp.program) : undefined;
-                  return (
-                  <li key={item}>
-                    <label className="flex cursor-pointer items-start gap-3 p-4">
-                      <input
-                        type="checkbox"
-                        className="mt-1 size-4 shrink-0 accent-primary"
-                        checked={f.checked.includes(item)}
-                        disabled={f.busy}
-                        onChange={(event) => {
-                          const selected = event.target.checked;
-                          f.setChecked((prev) => selected ? [...prev, item] : prev.filter((value) => value !== item));
-                        }}
-                      />
-                      {item}
-                    </label>
-                    {guide && (
-                      <details className="group -mt-2 px-4 pb-4 pl-11">
-                        <summary className="cursor-pointer text-sm text-primary underline underline-offset-2">What is this and where do I get it?</summary>
-                        <div className="pt-2"><DocumentGuideDetails guide={guide} /></div>
-                      </details>
-                    )}
-                  </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              !submissionGuide && <p className="text-muted-foreground">
-                {flow.step === "documents" ? "There are no supporting documents on your checklist." : "There are no follow-up steps on your checklist."}
-              </p>
-            )}
             {flow.step === "documents" ? (
               <>
-                <div className="border-t pt-5">
-                  <DocumentAutofill suggested={autofillDocuments(activeApp.program)} documents={f.documents}
-                    onAdd={f.addDocuments} onRemove={f.removeDocument} />
-                </div>
+                {items.length ? (
+                  <DocumentChecklist
+                    items={items.map((item) => ({ key: item, label: item }))}
+                    checked={f.checked} uploaded={uploadedKeys} disabled={f.busy}
+                    onToggle={(key, selected) => f.setChecked((prev) => selected ? [...prev, key] : prev.filter((v) => v !== key))}
+                    onOpen={setSelectedDoc}
+                  />
+                ) : (
+                  !submissionGuide && <p className="text-muted-foreground">There are no supporting documents on your checklist.</p>
+                )}
+                {optionalItems.length > 0 && (
+                  <div className="space-y-3 border-t pt-5">
+                    <h3 className="text-xl">Optional documents for autofill</h3>
+                    <DocumentChecklist
+                      items={optionalItems}
+                      checked={f.checked} uploaded={uploadedKeys} disabled={f.busy}
+                      onToggle={(key, selected) => f.setChecked((prev) => selected ? [...prev, key] : prev.filter((v) => v !== key))}
+                      onOpen={setSelectedDoc}
+                    />
+                  </div>
+                )}
+                <DocumentAutofill documents={f.documents} />
                 <div className="flex justify-end">
                   <Button size="lg" disabled={f.busy || f.readingDocuments} onClick={f.continueFromDocuments}>
                     {f.readingDocuments ? "Reading documents…" : "Continue"}
@@ -230,11 +226,36 @@ export default function ApplicationsPage() {
                 </div>
               </>
             ) : (
-              <div className="flex flex-wrap gap-2">
+              <>
+                {items.length ? (
+                  <ul className="divide-y rounded-lg border bg-card">
+                    {items.map((item) => (
+                      <li key={item}>
+                        <label className="flex cursor-pointer items-start gap-3 p-4">
+                          <input
+                            type="checkbox"
+                            className="mt-1 size-4 shrink-0 accent-primary"
+                            checked={f.checked.includes(item)}
+                            disabled={f.busy}
+                            onChange={(event) => {
+                              const selected = event.target.checked;
+                              f.setChecked((prev) => selected ? [...prev, item] : prev.filter((value) => value !== item));
+                            }}
+                          />
+                          {item}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-muted-foreground">There are no follow-up steps on your checklist.</p>
+                )}
+                <div className="flex flex-wrap gap-2">
                   {activeApp.has_forms && <Button variant="outline" disabled={f.busy} onClick={f.reopenPreview}>View forms</Button>}
                   <Button variant="outline" disabled={f.busy} onClick={() => f.saveFollowUps()}>Save progress</Button>
                   {activeApp.status !== "completed" && <Button disabled={f.busy || items.some((item) => !f.checked.includes(item))} onClick={() => f.saveFollowUps(true)}>Mark as complete</Button>}
-              </div>
+                </div>
+              </>
             )}
           </>
         )}
@@ -246,6 +267,16 @@ export default function ApplicationsPage() {
               <Button disabled={f.busy} onClick={f.followUp}>Continue to follow-up steps</Button>
             </div>
           </>
+        )}
+        {flow.step === "documents" && selectedDoc && (
+          <DocumentSidebar
+            title={selectedDoc}
+            guide={selectedGuide}
+            upload={f.uploads[selectedDoc]}
+            busy={f.busy || f.readingDocuments}
+            onUpload={(file) => f.uploadFor(selectedDoc, file)}
+            onClose={() => setSelectedDoc(null)}
+          />
         )}
       </StepLayout>
     );

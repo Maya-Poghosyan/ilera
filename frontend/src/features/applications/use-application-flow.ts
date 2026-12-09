@@ -6,6 +6,7 @@ import { visibleScreens } from "@/features/applications/screens";
 import type { AppQuestion, ApplicationEntry, ApplicationStep, ApprovalDetails, AppStatus } from "@/features/applications/types";
 import { applicationSteps } from "@/features/applications/types";
 import { type Answers, type AnswerValue, type Question, validateQuestions } from "@/features/intake/schema";
+import type { DocumentUpload } from "@/features/applications/components/document-sidebar";
 
 type Flow =
   | { step: "list" }
@@ -46,6 +47,8 @@ export function useApplicationFlow(caseId: string | null) {
   // Where a prefilled answer came from, until the caregiver changes it.
   const [filledFrom, setFilledFrom] = useState<Record<string, string>>({});
   const [documents, setDocuments] = useState<AppDocument[]>([]);
+  // The last file uploaded for each checklist item, kept in memory for its preview.
+  const [uploads, setUploads] = useState<Record<string, DocumentUpload>>({});
   const [questions, setQuestions] = useState<AppQuestion[]>([]);
   const uploadSession = useRef(0);
   const pending = useRef(false);
@@ -132,6 +135,7 @@ export function useApplicationFlow(caseId: string | null) {
     if (!caseId || !app) return;
     uploadSession.current += 1;
     setDocuments([]);
+    clearUploads();
     setQuestions([]);
     setAnswers({});
     setErrors({});
@@ -185,30 +189,57 @@ export function useApplicationFlow(caseId: string | null) {
     }, "Could not save your answers. Please try again.");
   }
 
+  /** Reads one file and fills the blank answers it gives; answers already given are kept. */
+  function readDocument(program: string, file: File, session: number) {
+    if (!caseId) return;
+    const id = crypto.randomUUID();
+    setDocuments((prev) => [...prev, { id, name: file.name, status: "reading" }]);
+    void readApplicationDocument(caseId, program, file).then((result) => {
+      if (uploadSession.current !== session) return;
+      if (!result.ok) {
+        setDocuments((prev) => prev.map((d) => d.id === id ? { id, name: d.name, status: "failed", message: result.message } : d));
+        return;
+      }
+      const current = answersRef.current;
+      const entries = Object.entries(result.answers);
+      const blank = entries.filter(([field]) => isBlank(current[field]));
+      const kept = entries.filter(([field, value]) => !isBlank(current[field]) && JSON.stringify(current[field]) !== JSON.stringify(value)).length;
+      setAnswers((prev) => ({ ...prev, ...Object.fromEntries(blank.filter(([field]) => isBlank(prev[field]))) }));
+      setFilledFrom((prev) => ({ ...prev, ...Object.fromEntries(blank.map(([field]) => [field, `${file.name}, page ${result.pages[field] ?? 1}`])) }));
+      setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([field]) => !blank.some(([f]) => f === field))));
+      setDocuments((prev) => prev.map((d) => d.id === id ? { id, name: d.name, status: "read", filled: blank.length, kept } : d));
+    });
+  }
+
   /** Reads documents and fills the blank answers they give; answers already given are kept. */
   function addDocuments(files: File[]) {
     if (!caseId || flow.step !== "documents") return;
     const { program } = flow;
     const session = uploadSession.current;
-    for (const file of files) {
-      const id = crypto.randomUUID();
-      setDocuments((prev) => [...prev, { id, name: file.name, status: "reading" }]);
-      void readApplicationDocument(caseId, program, file).then((result) => {
-        if (uploadSession.current !== session) return;
-        if (!result.ok) {
-          setDocuments((prev) => prev.map((d) => d.id === id ? { id, name: d.name, status: "failed", message: result.message } : d));
-          return;
-        }
-        const current = answersRef.current;
-        const entries = Object.entries(result.answers);
-        const blank = entries.filter(([field]) => isBlank(current[field]));
-        const kept = entries.filter(([field, value]) => !isBlank(current[field]) && JSON.stringify(current[field]) !== JSON.stringify(value)).length;
-        setAnswers((prev) => ({ ...prev, ...Object.fromEntries(blank.filter(([field]) => isBlank(prev[field]))) }));
-        setFilledFrom((prev) => ({ ...prev, ...Object.fromEntries(blank.map(([field]) => [field, `${file.name}, page ${result.pages[field] ?? 1}`])) }));
-        setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([field]) => !blank.some(([f]) => f === field))));
-        setDocuments((prev) => prev.map((d) => d.id === id ? { id, name: d.name, status: "read", filled: blank.length, kept } : d));
-      });
-    }
+    for (const file of files) readDocument(program, file, session);
+  }
+
+  /**
+   * Uploads one document for a checklist item: keeps it for preview, ticks the item, and
+   * reads it for autofill. Replacing an item's document frees the previous preview.
+   */
+  function uploadFor(item: string, file: File) {
+    if (!caseId || flow.step !== "documents") return;
+    const { program } = flow;
+    setUploads((prev) => {
+      if (prev[item]) URL.revokeObjectURL(prev[item].previewUrl);
+      return { ...prev, [item]: { name: file.name, previewUrl: URL.createObjectURL(file), type: file.type } };
+    });
+    setChecked((prev) => prev.includes(item) ? prev : [...prev, item]);
+    readDocument(program, file, uploadSession.current);
+  }
+
+  /** Frees every kept preview and forgets the uploads. */
+  function clearUploads() {
+    setUploads((prev) => {
+      for (const upload of Object.values(prev)) URL.revokeObjectURL(upload.previewUrl);
+      return {};
+    });
   }
 
   /** Saves the answers and moves to form review, or shows the first screen with a missing answer. */
@@ -337,6 +368,7 @@ export function useApplicationFlow(caseId: string | null) {
     apps, loading: Boolean(caseId && loadedCase !== caseId), activeApp, flow, failure, busy,
     answers, errors, stepIndex, screens, currentScreen, checked, setChecked,
     filledFrom, documents, addDocuments, removeDocument: (id: string) => setDocuments((prev) => prev.filter((d) => d.id !== id)),
+    uploads, uploadFor,
     start, answer, next, continueFromDocuments, readingDocuments, download, followUp, saveFollowUps, updateStatus,
     previousStep, nextStep, goToPreviousStep, goToNextStep,
     reopenPreview: () => { if (activeApp) void run(() => showPreview(activeApp.program), "Could not open your forms. Please try again."); },
@@ -345,6 +377,6 @@ export function useApplicationFlow(caseId: string | null) {
       if (stepIndex === 0) goToPreviousStep();
       else setStepIndex((index) => index - 1);
     },
-    close: () => { uploadSession.current += 1; setFailure(""); setFlow({ step: "list" }); },
+    close: () => { uploadSession.current += 1; clearUploads(); setFailure(""); setFlow({ step: "list" }); },
   };
 }
