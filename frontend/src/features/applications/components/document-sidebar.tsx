@@ -89,6 +89,10 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onClose 
             </div>
           )}
         </div>
+
+        <div className="mt-auto flex justify-end border-t pt-5">
+          <Button onClick={onClose}>Done</Button>
+        </div>
       </aside>
     </div>
   );
