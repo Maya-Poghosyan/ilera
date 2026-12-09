@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { UncurlingArrow } from "@/components/uncurling-arrow";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { APP_STATUS_LABELS, STEP_LABELS, applicationSteps, type ApplicationEntry } from "@/features/applications/types";
@@ -22,6 +22,7 @@ export function applicationGroup(app: ApplicationEntry): ApplicationGroup {
   return app.eligibility_status === "unlikely" ? "unlikely" : "likely";
 }
 
+const openButtonClass = "font-heading text-lg hover:bg-primary hover:pr-7 hover:text-white focus-visible:bg-primary focus-visible:text-white";
 const FINISHED_STATUSES = ["completed", "pending_determination", "accepted", "denied", "archived"];
 
 /** Segmented bar: one segment per step, filled up to the current one. */
@@ -55,10 +56,10 @@ export function ApplicationList({ apps, caseId, onStart }: {
         const decision = app.determination ?? (app.status === "accepted" ? "approved" : app.status === "denied" ? "denied" : null);
         const canOpen = match === "likely" || match === "possible" || app.status !== "open";
         return (
-          <Card key={app.program}>
-            <CardHeader>
+          <Card key={app.program} className="gap-4 [--card-spacing:--spacing(5)]">
+            <CardHeader className="gap-3">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <CardTitle className="font-sans text-lg text-primary">
+                <CardTitle className="font-heading text-2xl leading-tight text-primary sm:text-3xl">
                   {app.program}{decision && ` (${decision})`}
                 </CardTitle>
                 {PROGRAM_WEBSITES[app.program] && (
@@ -68,23 +69,23 @@ export function ApplicationList({ apps, caseId, onStart }: {
                   </a>
                 )}
               </div>
-              <CardAction>
+              <CardAction className="flex min-w-27 justify-end">
                 {canOpen ? (
-                  <Button variant="outline" size="sm" aria-label={`Open ${app.program} application`} onClick={() => onStart(app.program)}>
-                    Open <ArrowUpRight aria-hidden="true" />
+                  <Button variant="outline" className={openButtonClass} aria-label={`Open ${app.program} application`} onClick={() => onStart(app.program)}>
+                    Open <UncurlingArrow />
                   </Button>
                 ) : caseId && (
-                  <Button variant="outline" size="sm" aria-label={`Open ${app.program} eligibility`}
+                  <Button variant="outline" className={openButtonClass} aria-label={`Open ${app.program} eligibility`}
                     render={<Link href={`/eligibility/${caseId}${match === "needs_info" ? "#eligibility-follow-up" : ""}`} />}>
-                    Open <ArrowUpRight aria-hidden="true" />
+                    Open <UncurlingArrow />
                   </Button>
                 )}
               </CardAction>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-3">
               {canOpen && <StepProgress app={app} />}
               {PROGRAM_BENEFIT_POINTS[app.program] && (
-                <ul className="list-disc space-y-1.5 pl-5 text-sm">
+                <ul className="list-none space-y-1.5 text-sm leading-relaxed">
                   {PROGRAM_BENEFIT_POINTS[app.program].map((point) => <li key={point}>{point}</li>)}
                 </ul>
               )}
