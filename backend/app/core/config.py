@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     email_key_vault_url: str = ""
     email_microsoft_client_secret_name: str = "ilera-microsoft-client-secret"
     email_token_encryption_key_name: str = "ilera-email-token-key"
+    # Key Vault secret holding the Fernet key that encrypts SSNs before they reach Postgres.
+    # Reuses email_key_vault_url and email_managed_identity_client_id (same vault, same identity).
+    ssn_encryption_key_name: str = "ilera-ssn-encryption-key"
     email_service_bus_namespace: str = ""
     email_service_bus_queue: str = "email.scan"
     # Public API origin, bypassing the authenticated frontend API proxy.
