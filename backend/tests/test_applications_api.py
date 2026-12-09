@@ -49,7 +49,7 @@ def test_application_progress_preserves_saved_answers_and_checklists(client):
         return apps[0]
 
     assert current_application()["form_ids"] == ["soc-295", "soc-426a"]
-    assert current_application()["stage"] == "update_information"
+    assert current_application()["stage"] == "gather_documents"
     question = client.post(f"{base}/start").json()["questions"][0]
     answer = question["options"][0] if question["options"] else "Test"
     assert client.put(f"{base}/progress", json={

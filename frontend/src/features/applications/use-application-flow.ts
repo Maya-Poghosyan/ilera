@@ -46,8 +46,8 @@ export function useApplicationFlow(caseId: string | null) {
   // Where a prefilled answer came from, until the caregiver changes it.
   const [filledFrom, setFilledFrom] = useState<Record<string, string>>({});
   const [documents, setDocuments] = useState<AppDocument[]>([]);
-  // Step 1 opens on its autofill page, before the question pages.
-  const [onAutofill, setOnAutofill] = useState(true);
+  const [questions, setQuestions] = useState<AppQuestion[]>([]);
+  const uploadSession = useRef(0);
   const pending = useRef(false);
   const answersRef = useRef(answers);
   useEffect(() => { answersRef.current = answers; }, [answers]);
@@ -102,26 +102,24 @@ export function useApplicationFlow(caseId: string | null) {
   }
 
   /** Loads the form questions, with any saved answers filled in. */
-  async function openQuestions(app: ApplicationEntry) {
+  async function loadQuestions(app: ApplicationEntry, destination: "documents" | "questions") {
     if (!caseId) return;
     const { program } = app;
     setFlow({ step: "loading", program });
     try {
       const result = await startApplication(caseId, program);
       if (result.error) throw new Error(result.error);
-      if (result.questions.length) {
-        const known = result.profile_answers ?? {};
-        setAnswers({ ...known, ...result.answers });
-        setFilledFrom(Object.fromEntries(Object.keys(known).map((id) => [id, PROFILE_SOURCE])));
-        setDocuments([]);
-        setOnAutofill(true);
-        setErrors({});
-        setStepIndex(0);
-        setFlow({ step: "questions", program, questions: result.questions });
-      } else {
-        await save(program, { stage: "gather_documents" });
+      const known = result.profile_answers ?? {};
+      setAnswers({ ...known, ...result.answers });
+      setFilledFrom(Object.fromEntries(Object.keys(known).map((id) => [id, PROFILE_SOURCE])));
+      setQuestions(result.questions);
+      setErrors({});
+      setStepIndex(0);
+      if (destination === "documents") {
         setChecked(app.ready_documents);
         setFlow({ step: "documents", program });
+      } else {
+        setFlow({ step: "questions", program, questions: result.questions });
       }
     } catch (error) {
       setFlow({ step: "list" });
@@ -132,6 +130,9 @@ export function useApplicationFlow(caseId: string | null) {
   function start(program: string) {
     const app = apps.find((item) => item.program === program);
     if (!caseId || !app) return;
+    uploadSession.current += 1;
+    setDocuments([]);
+    setQuestions([]);
     setAnswers({});
     setErrors({});
     setStepIndex(0);
@@ -143,11 +144,8 @@ export function useApplicationFlow(caseId: string | null) {
         setFlow({ step: "follow_up", program });
       } else if (app.stage === "review_forms") {
         await showPreview(program);
-      } else if (app.stage === "gather_documents") {
-        setChecked(app.ready_documents);
-        setFlow({ step: "documents", program });
       } else {
-        await openQuestions(app);
+        await loadQuestions(app, app.stage === "gather_documents" ? "documents" : "questions");
       }
     }, `Could not open the ${program} application. Please try again.`);
   }
@@ -189,12 +187,14 @@ export function useApplicationFlow(caseId: string | null) {
 
   /** Reads documents and fills the blank answers they give; answers already given are kept. */
   function addDocuments(files: File[]) {
-    if (!caseId || flow.step !== "questions") return;
+    if (!caseId || flow.step !== "documents") return;
     const { program } = flow;
+    const session = uploadSession.current;
     for (const file of files) {
       const id = crypto.randomUUID();
       setDocuments((prev) => [...prev, { id, name: file.name, status: "reading" }]);
       void readApplicationDocument(caseId, program, file).then((result) => {
+        if (uploadSession.current !== session) return;
         if (!result.ok) {
           setDocuments((prev) => prev.map((d) => d.id === id ? { id, name: d.name, status: "failed", message: result.message } : d));
           return;
@@ -211,7 +211,7 @@ export function useApplicationFlow(caseId: string | null) {
     }
   }
 
-  /** Saves the answers and moves to documents, or shows the first screen with a missing answer. */
+  /** Saves the answers and moves to form review, or shows the first screen with a missing answer. */
   function finishQuestions() {
     if (flow.step !== "questions") return;
     for (const [index, screen] of screens.entries()) {
@@ -224,19 +224,26 @@ export function useApplicationFlow(caseId: string | null) {
     const { program } = flow;
     const toSave = visibleAnswers();
     void run(async () => {
-      await save(program, { stage: "gather_documents", answers: toSave });
-      setChecked(activeApp?.ready_documents ?? []);
-      setFlow({ step: "documents", program });
+      await save(program, { stage: "review_forms", answers: toSave });
+      await showPreview(program);
     }, "Could not save your answers. Please try again.");
   }
 
-  function reviewForms() {
-    if (!activeApp) return;
+  const readingDocuments = documents.some((document) => document.status === "reading");
+
+  function continueFromDocuments() {
+    if (!activeApp || readingDocuments) return;
     const { program } = activeApp;
     void run(async () => {
-      await save(program, { stage: "review_forms", ready_documents: checked });
-      await showPreview(program);
-    }, "Could not prepare your forms. Please try again.");
+      await save(program, { stage: questions.length ? "update_information" : "review_forms", ready_documents: checked });
+      if (questions.length) {
+        setStepIndex(0);
+        setErrors({});
+        setFlow({ step: "questions", program, questions });
+      } else {
+        await showPreview(program);
+      }
+    }, "Could not save your document progress. Please try again.");
   }
 
   function download() {
@@ -295,7 +302,7 @@ export function useApplicationFlow(caseId: string | null) {
   function goToNextStep() {
     if (!activeApp) return;
     if (flow.step === "questions") return finishQuestions();
-    if (flow.step === "documents") return reviewForms();
+    if (flow.step === "documents") return continueFromDocuments();
     if (flow.step === "preview") return followUp();
     if (flow.step === "follow_up") {
       const { program, stage, completed_follow_ups } = activeApp;
@@ -311,13 +318,10 @@ export function useApplicationFlow(caseId: string | null) {
     const { program, stage } = activeApp;
     void run(async () => {
       // Checklist ticks are kept when leaving a step backwards.
-      if (flow.step === "documents" && checked.join() !== activeApp.ready_documents.join()) {
-        await save(program, { stage, ready_documents: checked });
-      }
       if (flow.step === "follow_up" && checked.join() !== activeApp.completed_follow_ups.join()) {
         await save(program, { stage, completed_follow_ups: checked });
       }
-      if (previousStep === "update_information") await openQuestions(activeApp);
+      if (previousStep === "update_information") await loadQuestions(activeApp, "questions");
       else if (previousStep === "gather_documents") {
         setChecked(activeApp.ready_documents);
         setFlow({ step: "documents", program });
@@ -333,16 +337,14 @@ export function useApplicationFlow(caseId: string | null) {
     apps, loading: Boolean(caseId && loadedCase !== caseId), activeApp, flow, failure, busy,
     answers, errors, stepIndex, screens, currentScreen, checked, setChecked,
     filledFrom, documents, addDocuments, removeDocument: (id: string) => setDocuments((prev) => prev.filter((d) => d.id !== id)),
-    start, answer, next, reviewForms, download, followUp, saveFollowUps, updateStatus,
+    start, answer, next, continueFromDocuments, readingDocuments, download, followUp, saveFollowUps, updateStatus,
     previousStep, nextStep, goToPreviousStep, goToNextStep,
     reopenPreview: () => { if (activeApp) void run(() => showPreview(activeApp.program), "Could not open your forms. Please try again."); },
-    onAutofill,
-    toQuestions: () => setOnAutofill(false),
     back: () => {
       setErrors({});
-      if (stepIndex === 0) setOnAutofill(true);
+      if (stepIndex === 0) goToPreviousStep();
       else setStepIndex((index) => index - 1);
     },
-    close: () => { setFailure(""); setFlow({ step: "list" }); },
+    close: () => { uploadSession.current += 1; setFailure(""); setFlow({ step: "list" }); },
   };
 }

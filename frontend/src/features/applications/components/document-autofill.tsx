@@ -45,7 +45,7 @@ export function DocumentAutofill({ suggested, documents, onAdd, onRemove }: {
   return (
     <section aria-labelledby={headingId} className="space-y-4">
       <div className="space-y-1">
-        <h3 id={headingId} className="font-sans text-base font-semibold">Autofill from documents (optional)</h3>
+        <h3 id={headingId} className="text-xl">Optional documents for autofill</h3>
         <p className="text-sm text-muted-foreground">You can check and change every filled answer on the next pages.</p>
       </div>
       {suggested.length > 0 && <div className="divide-y rounded-lg border">

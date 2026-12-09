@@ -63,7 +63,7 @@ function StepLayout({ flow, program, step, children }: {
           {children}
         </div>
         <div className="col-start-2 row-start-1 sm:col-start-3">
-          <StepArrow direction="next" step={flow.nextStep} disabled={flow.busy} onClick={flow.goToNextStep} />
+          <StepArrow direction="next" step={flow.nextStep} disabled={flow.busy || flow.readingDocuments} onClick={flow.goToNextStep} />
         </div>
       </div>
     </div>
@@ -156,32 +156,28 @@ export default function ApplicationsPage() {
     return (
       <StepLayout flow={f} program={flow.program} step={stage}>
         {error}
-        {flow.step === "questions" && f.onAutofill && (
+        {flow.step === "questions" && (
           <>
-            <DocumentAutofill suggested={autofillDocuments(activeApp.program)} documents={f.documents}
-              onAdd={f.addDocuments} onRemove={f.removeDocument} />
-            <div className="flex justify-end pt-3">
-              <Button size="lg" disabled={f.busy} onClick={f.toQuestions}>Continue</Button>
-            </div>
-          </>
-        )}
-        {flow.step === "questions" && !f.onAutofill && (
-          <>
-            <Progress value={((f.stepIndex + 1) / f.screens.length) * 100} />
-            <p className="text-sm text-muted-foreground">Questions {f.stepIndex + 1} of {f.screens.length}</p>
-            <Card>
-              <CardContent className="divide-y pt-6">
-                <QuestionScreen screen={f.currentScreen} answers={f.answers} errors={f.errors} filledFrom={f.filledFrom} onAnswer={f.answer} />
-              </CardContent>
-            </Card>
+            {f.screens.length > 0 && (
+              <>
+                <Progress value={((f.stepIndex + 1) / f.screens.length) * 100} />
+                <p className="text-sm text-muted-foreground">Questions {f.stepIndex + 1} of {f.screens.length}</p>
+                <Card>
+                  <CardContent className="divide-y pt-6">
+                    <QuestionScreen screen={f.currentScreen} answers={f.answers} errors={f.errors} filledFrom={f.filledFrom} onAnswer={f.answer} />
+                  </CardContent>
+                </Card>
+              </>
+            )}
             <div className="flex justify-between gap-2">
-              <Button variant="outline" disabled={f.busy} onClick={f.back}>{f.stepIndex === 0 ? "Back to autofill" : "Back"}</Button>
-              <Button disabled={f.busy} onClick={f.next}>{f.stepIndex >= f.screens.length - 1 ? "Continue to documents" : "Next"}</Button>
+              <Button variant="outline" disabled={f.busy} onClick={f.back}>{f.stepIndex === 0 ? "Back to documents" : "Back"}</Button>
+              <Button disabled={f.busy} onClick={f.next}>{f.stepIndex >= f.screens.length - 1 ? "Continue to form review" : "Next"}</Button>
             </div>
           </>
         )}
         {(flow.step === "documents" || flow.step === "follow_up") && (
           <>
+            {flow.step === "documents" && <h3 className="text-xl">Mandatory documents</h3>}
             {submissionGuide && (
               <section className="space-y-2 rounded-lg border p-4">
                 <h3 className="font-sans text-base font-semibold">{submissionGuide.title}</h3>
@@ -224,17 +220,25 @@ export default function ApplicationsPage() {
                 {flow.step === "documents" ? "There are no supporting documents on your checklist." : "There are no follow-up steps on your checklist."}
               </p>
             )}
-            <div className="flex flex-wrap gap-2">
-              {flow.step === "documents" ? (
-                <Button disabled={f.busy} onClick={f.reviewForms}>{f.busy ? "Preparing forms…" : "Continue to form review"}</Button>
-              ) : (
-                <>
+            {flow.step === "documents" ? (
+              <>
+                <div className="border-t pt-5">
+                  <DocumentAutofill suggested={autofillDocuments(activeApp.program)} documents={f.documents}
+                    onAdd={f.addDocuments} onRemove={f.removeDocument} />
+                </div>
+                <div className="flex justify-end">
+                  <Button size="lg" disabled={f.busy || f.readingDocuments} onClick={f.continueFromDocuments}>
+                    {f.readingDocuments ? "Reading documents…" : "Continue"}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-wrap gap-2">
                   {activeApp.has_forms && <Button variant="outline" disabled={f.busy} onClick={f.reopenPreview}>View forms</Button>}
                   <Button variant="outline" disabled={f.busy} onClick={() => f.saveFollowUps()}>Save progress</Button>
                   {activeApp.status !== "completed" && <Button disabled={f.busy || items.some((item) => !f.checked.includes(item))} onClick={() => f.saveFollowUps(true)}>Mark as complete</Button>}
-                </>
-              )}
-            </div>
+              </div>
+            )}
           </>
         )}
         {flow.step === "preview" && (

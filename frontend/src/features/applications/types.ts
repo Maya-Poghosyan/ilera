@@ -18,7 +18,7 @@ export const APP_STATUS_LABELS: Record<AppStatus, string> = {
 export type ApplicationStage = "update_information" | "gather_documents" | "review_forms" | "follow_up";
 
 export const STAGE_LABELS: Record<ApplicationStage, string> = {
-  update_information: "Update Information",
+  update_information: "Program-Specific Questions",
   gather_documents: "Gather documents",
   review_forms: "Review application forms",
   follow_up: "Follow-up Steps",
@@ -30,7 +30,7 @@ export type ApplicationStep = ApplicationStage | "update_status";
 /** The steps an application walks through; programs with no forms go straight to follow-up. */
 export function applicationSteps(hasForms: boolean): ApplicationStep[] {
   return hasForms
-    ? ["update_information", "gather_documents", "review_forms", "follow_up", "update_status"]
+    ? ["gather_documents", "update_information", "review_forms", "follow_up", "update_status"]
     : ["follow_up", "update_status"];
 }
 

@@ -63,7 +63,7 @@ class ApplicationState(BaseModel):
     status: AppStatus = AppStatus.open
     renewal_record_id: str | None = None
     pre_archive_status: AppStatus | None = None
-    stage: ApplicationStage = "update_information"
+    stage: ApplicationStage = "gather_documents"
     ready_documents: list[str] = Field(default_factory=list)
     completed_follow_ups: list[str] = Field(default_factory=list)
     answers: dict[str, Any] = Field(default_factory=dict)

@@ -69,7 +69,7 @@ def api_list_applications(case_id: str, _: str = Depends(require_case_access)) -
             "status": state.status if state else "open",
             "form_ids": forms,
             "renewal_record_id": state.renewal_record_id if state else None,
-            "stage": state.stage if state else ("update_information" if forms else "follow_up"),
+            "stage": state.stage if state else ("gather_documents" if forms else "follow_up"),
             "ready_documents": state.ready_documents if state else [],
             "completed_follow_ups": state.completed_follow_ups if state else [],
 
