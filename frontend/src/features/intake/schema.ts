@@ -90,7 +90,10 @@ export interface IntakeSchema {
 }
 
 export interface HouseholdMember {
+  id: string;
   kind: "recipient" | "spouse" | "caregiver" | "other";
+  name: string;
+  date_of_birth: string;
   relationship: string;
   age: number | string | null;
   lives_with_recipient: boolean | string | null;

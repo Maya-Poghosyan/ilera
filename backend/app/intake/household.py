@@ -1,4 +1,5 @@
 """Structured, reported household finances; not a program eligibility unit."""
+from datetime import date
 from math import isfinite
 
 UNKNOWN = "I'm not sure"
@@ -6,7 +7,7 @@ RELATIONSHIPS = {"Self", "Spouse or partner", "Child", "Parent", "Sibling", "Oth
 TAX_LINKS = {"They are claimed by the recipient", "They claim the recipient", "Neither", "Another tax relationship", UNKNOWN}
 EMPLOYMENT = {"Employed full time", "Employed part time", "Self-employed", "Not working", "Retired", "Student", "Other", UNKNOWN}
 INCOME_SOURCES = {"Wages", "Self-employment", "Social Security retirement or survivor benefits", "SSDI", "SSI", "Pension or retirement payments", "VA benefits", "Interest, investments or rental income", "Other income", "No income", UNKNOWN}
-KEYS = {"kind", "relationship", "age", "lives_with_recipient", "tax_link", "employment_status", "gross_monthly_income", "income_sources", "income_other", "income_varies"}
+KEYS = {"id", "kind", "name", "date_of_birth", "relationship", "age", "lives_with_recipient", "tax_link", "employment_status", "gross_monthly_income", "income_sources", "income_other", "income_varies"}
 
 
 def valid_members(value, answers):
@@ -24,6 +25,18 @@ def valid_members(value, answers):
     for m in value:
         if not isinstance(m, dict) or set(m) != KEYS or not isinstance(m["kind"], str) or m["kind"] not in {"recipient", "spouse", "caregiver", "other"}:
             return False
+        if not isinstance(m["id"], str) or not m["id"].strip():
+            return False
+        if not isinstance(m["name"], str):
+            return False
+        # Optional ISO date; empty is allowed (a member's DOB may be unknown at intake).
+        if not isinstance(m["date_of_birth"], str):
+            return False
+        if m["date_of_birth"]:
+            try:
+                date.fromisoformat(m["date_of_birth"])
+            except ValueError:
+                return False
         if not isinstance(m["relationship"], str) or m["relationship"] not in RELATIONSHIPS:
             return False
         if m["kind"] == "recipient" and (m["relationship"] != "Self" or m["lives_with_recipient"] is not True):

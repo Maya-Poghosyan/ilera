@@ -11,7 +11,9 @@ def shown(field, answers):
 
 
 def member(kind, relationship, **patch):
-    value = {"kind": kind, "relationship": relationship,
+    import uuid
+    value = {"id": str(uuid.uuid4()), "kind": kind, "name": "", "date_of_birth": "",
+             "relationship": relationship,
              "age": 75 if kind == "recipient" else 45,
              "lives_with_recipient": True, "tax_link": "Neither",
              "employment_status": "Retired", "income_sources": ["No income"],
@@ -49,7 +51,9 @@ def complete_current_intake(**overrides):
         'case.goals': [PAID, MEDICAL, TAX], 'tax.year': 2025,
     }
     def member(kind, relationship):
-        return {'kind': kind, 'relationship': relationship, 'age': 75 if kind == 'recipient' else 45,
+        import uuid
+        return {'id': str(uuid.uuid4()), 'kind': kind, 'name': '', 'date_of_birth': '',
+                'relationship': relationship, 'age': 75 if kind == 'recipient' else 45,
                 'lives_with_recipient': True, 'tax_link': "I'm not sure", 'employment_status': 'Retired',
                 'gross_monthly_income': "I'm not sure", 'income_sources': ["I'm not sure"],
                 'income_other': '', 'income_varies': "I'm not sure"}

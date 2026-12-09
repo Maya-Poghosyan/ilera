@@ -21,6 +21,31 @@ from app.forms.store import get_form_bytes
 FORMS_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "data", "forms")
 
 
+def _roster_members(profile: CaseProfile) -> list[dict]:
+    """Household members for a form roster: everyone except the recipient (the applicant),
+    their spouse, and the caregiver, who all get their own dedicated form fields. Order is
+    the stored order, stable across fills."""
+    members = profile.answers.get("household.members")
+    if not isinstance(members, list):
+        return []
+    return [m for m in members if isinstance(m, dict) and m.get("kind") == "other"]
+
+
+def _household_value(profile: CaseProfile, spec: dict) -> Any:
+    """Resolve a household_member spec: {"who": "spouse"|"member", "index": N, "attr": "name"|"date_of_birth"}."""
+    who = spec.get("who")
+    members = profile.answers.get("household.members")
+    members = members if isinstance(members, list) else []
+    if who == "spouse":
+        member = next((m for m in members if isinstance(m, dict) and m.get("kind") == "spouse"), None)
+    else:
+        roster = _roster_members(profile)
+        idx = spec.get("index", 1) - 1
+        member = roster[idx] if 0 <= idx < len(roster) else None
+    value = member.get(spec.get("attr")) if isinstance(member, dict) else None
+    return value or None
+
+
 def _dig(obj: Any, path: str) -> Any:
     cur: Any = obj
     for part in path.split("."):
@@ -87,6 +112,22 @@ def resolve_fields(form_id: str, profile: CaseProfile) -> dict[str, Any]:
                     resolved[pdf_field] = decrypt_field(envelope)
                 except FieldCryptoError:
                     needs_user_input.append({"field": pdf_field, "label": label, "type": field_type})
+            else:
+                needs_user_input.append({"field": pdf_field, "label": label, "type": field_type})
+            continue
+
+        # A household roster field (member/spouse name or date of birth).
+        household = spec.get("household_member")
+        if household:
+            value = _household_value(profile, household)
+            if value:
+                if household.get("attr") == "date_of_birth":
+                    from datetime import date
+                    try:
+                        value = date.fromisoformat(str(value)).strftime("%m/%d/%Y")
+                    except ValueError:
+                        pass
+                resolved[pdf_field] = str(value)
             else:
                 needs_user_input.append({"field": pdf_field, "label": label, "type": field_type})
             continue

@@ -13,7 +13,10 @@ export function validHouseholdMembers(value: AnswerValue, answers: Answers = {})
   if (kinds.includes('spouse') !== (answers['recipient.marital_status'] === 'Yes')) return false;
   if (kinds.includes('caregiver') !== (!(answers['recipient.marital_status'] === 'Yes' && answers['caregiver.relationship'] === 'Spouse or domestic partner'))) return false;
   const number = (v: unknown, max: number, integer = false) => v === unsure || typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max && (!integer || Number.isInteger(v));
-  return members.every(m => Object.keys(m).sort().join(',') === 'age,employment_status,gross_monthly_income,income_other,income_sources,income_varies,kind,lives_with_recipient,relationship,tax_link'
+  const isoDate = (v: unknown) => typeof v === 'string' && (v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)));
+  return members.every(m => Object.keys(m).sort().join(',') === 'age,date_of_birth,employment_status,gross_monthly_income,id,income_other,income_sources,income_varies,kind,lives_with_recipient,name,relationship,tax_link'
+    && typeof m.id === 'string' && m.id.trim() !== ''
+    && typeof m.name === 'string' && isoDate(m.date_of_birth)
     && ['recipient','spouse','caregiver','other'].includes(m.kind)
     && HOUSEHOLD_RELATIONSHIPS.includes(m.relationship)
     && (m.kind !== 'recipient' || m.relationship === 'Self' && m.lives_with_recipient === true)

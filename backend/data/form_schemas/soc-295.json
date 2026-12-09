@@ -295,13 +295,19 @@
       "confidence": "medium"
     },
     "SOC 295 50": {
-      "profile_path": null,
+      "household_member": {
+        "who": "spouse",
+        "attr": "name"
+      },
       "label": "Name of Spouse",
       "needs_user_input": true
     },
     "SOC 295 51": {
-      "profile_path": null,
-      "label": "Spouse's birthdate",
+      "household_member": {
+        "who": "spouse",
+        "attr": "date_of_birth"
+      },
+      "label": "Spouse's Birthdate",
       "needs_user_input": true
     },
     "SOC 295 52": {
@@ -334,12 +340,20 @@
       "needs_user_input": true
     },
     "SOC 295 57": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 1,
+        "attr": "name"
+      },
       "label": "Household member 1 name",
       "needs_user_input": true
     },
     "SOC 295 58": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 1,
+        "attr": "date_of_birth"
+      },
       "label": "Household member 1 birthdate",
       "needs_user_input": true
     },
@@ -373,12 +387,20 @@
       "needs_user_input": true
     },
     "SOC 295 64": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 2,
+        "attr": "name"
+      },
       "label": "Household member 2 name",
       "needs_user_input": true
     },
     "SOC 295 65": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 2,
+        "attr": "date_of_birth"
+      },
       "label": "Household member 2 birthdate",
       "needs_user_input": true
     },
@@ -412,12 +434,20 @@
       "needs_user_input": true
     },
     "SOC 295 71": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 3,
+        "attr": "name"
+      },
       "label": "Household member 3 name",
       "needs_user_input": true
     },
     "SOC 295 72": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 3,
+        "attr": "date_of_birth"
+      },
       "label": "Household member 3 birthdate",
       "needs_user_input": true
     },
@@ -451,12 +481,20 @@
       "needs_user_input": true
     },
     "SOC 295 78": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 4,
+        "attr": "name"
+      },
       "label": "Household member 4 name",
       "needs_user_input": true
     },
     "SOC 295 79": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 4,
+        "attr": "date_of_birth"
+      },
       "label": "Household member 4 birthdate",
       "needs_user_input": true
     },
@@ -490,12 +528,20 @@
       "needs_user_input": true
     },
     "SOC 295 85": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 5,
+        "attr": "name"
+      },
       "label": "Household member 5 name",
       "needs_user_input": true
     },
     "SOC 295 86": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 5,
+        "attr": "date_of_birth"
+      },
       "label": "Household member 5 birthdate",
       "needs_user_input": true
     },
