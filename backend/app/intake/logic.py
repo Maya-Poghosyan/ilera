@@ -194,7 +194,7 @@ def validate_answers(answers: dict[str, Any], *, complete: bool = False) -> dict
                 raise ValueError(f"Invalid date: {key}") from None
         elif kind == "zip" and (not isinstance(value, str) or len(value) != 5 or not value.isdigit()):
             raise ValueError(f"Invalid ZIP: {key}")
-        elif kind == "state_dropdown" and (not isinstance(value, str) or value not in set(question.get('options') or {
+        elif kind == "state_dropdown" and (not isinstance(value, str) or value not in set((None if question.get('show_all_states') else question.get('options')) or {
                 'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY',
                 'LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH',
                 'OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'})):

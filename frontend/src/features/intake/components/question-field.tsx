@@ -13,7 +13,7 @@ import {
   type AnswerValue,
   type Answers,
   type Question,
-  US_STATES,
+  stateOptions,
   effectiveOptions,
   interpolateName,
   questionHelperText,
@@ -130,7 +130,7 @@ function FieldControl({
           onChange={(e) => onChange(e.target.value)}
         >
           <option value="">Select a state…</option>
-          {(question.show_all_states ? US_STATES : question.options ?? US_STATES).map((s) => (
+          {stateOptions(question).map((s) => (
             <option key={s} value={s} disabled={!!question.options && !question.options.includes(s)}>
               {question.option_labels?.[s] ?? s}
             </option>

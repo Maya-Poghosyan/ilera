@@ -45,16 +45,11 @@ export default function GetStartedPage() {
                 <Check className="size-6" />
               </div>
               <h1 className="page-title">You&apos;re all set!</h1>
-              <p className="text-base text-muted-foreground">
-                {user.case_id
-                  ? "Your answers are saved to your account. Here are the programs you qualify for."
-                  : "Let\u2019s figure out which benefits you qualify for."}
-              </p>
+              {!user.case_id && <p className="text-base text-muted-foreground">Let’s figure out which benefits you qualify for.</p>}
             </CardHeader>
             <CardContent className="space-y-6">
               {user.case_id && (
-                <MailboxConnections className="border-y py-6 text-left"
-                  description="You can also connect your email inboxes later on the Care Calendar page." />
+                <MailboxConnections className="border-y py-6 text-left" />
               )}
               <Button size="lg" className="w-full" render={<Link href={nextHref} />}>
                 {user.case_id ? "See my results" : "Start benefits intake"}

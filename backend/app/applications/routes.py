@@ -13,6 +13,7 @@ from app.applications.documents import DocumentAnswers, read_application_documen
 from app.applications.profile_facts import apply_facts, is_fact
 from app.applications.state import AppStatus, ApplicationStage, ApplicationState, get_app_state, list_app_states, save_app_state
 from app.cases.models import EligibilityResult
+from app.cases.routes import screening_results
 from app.cases.store import get_profile, mutate_profile
 from app.core import db
 from app.intake.documents.models import HTTP_STATUS, DocumentError, ErrorCode
@@ -36,6 +37,8 @@ def api_list_applications(case_id: str, _: str = Depends(require_case_access)) -
     if profile is None:
         raise HTTPException(status_code=404, detail="case not found")
     existing = {s.program: s for s in list_app_states(case_id)}
+    screened, _ = screening_results(profile)
+    screened_by_program = {result.program: result for result in screened}
     apps = []
     seen: set[str] = set()
     candidates: list[tuple[str, EligibilityResult | None]] = sorted(
@@ -47,6 +50,8 @@ def api_list_applications(case_id: str, _: str = Depends(require_case_access)) -
         and state.status in (AppStatus.pending_determination, AppStatus.accepted, AppStatus.denied, AppStatus.archived)
     ]
     for name, eligibility in candidates:
+        if eligibility is not None:
+            eligibility = screened_by_program.get(eligibility.program, eligibility)
         program_name = canonical_program(name)
         state = existing.get(program_name) or existing.get(name)
         tracking_decision = state and state.status in (

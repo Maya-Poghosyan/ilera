@@ -315,13 +315,15 @@ export default function IntakePage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8 px-6 py-14">
       <div className="space-y-2">
-        {page.kind === "questions" && <h1 className="page-title">{interpolateName(sectionTitle ?? page.title, name)}</h1>}
+        {page.kind === "questions" && <h1 className="text-2xl">{interpolateName(sectionTitle ?? page.title, name)}</h1>}
         <Progress value={pct} />
       </div>
 
       <Card key={page.key} className="overflow-visible text-base [--card-spacing:--spacing(7)]">
         {showPageTitle && <CardHeader>
-          <h1 className="page-title">{interpolateName(page.title, name)}</h1>
+          {page.kind === "intro"
+            ? <h1 className="text-2xl">{interpolateName(page.title, name)}</h1>
+            : <h2 className="text-xl">{interpolateName(page.title, name)}</h2>}
         </CardHeader>}
         <CardContent className={`space-y-7 overflow-visible ${showPageTitle ? "-mt-3" : ""}`}>
           {page.kind === "questions" && (page.helperText || page.helperLink) && <div className="space-y-2">

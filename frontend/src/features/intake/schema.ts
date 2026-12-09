@@ -236,7 +236,7 @@ export function validateQuestions(questions: Question[], answers: Answers): Reco
     }
     if (q.type === "boolean" && typeof v !== "boolean") errors[q.field_id] = "Choose Yes or No.";
     if (q.type === "zip" && (typeof v !== "string" || !/^\d{5}$/.test(v))) errors[q.field_id] = "Enter a five-digit ZIP code.";
-    if (q.type === "state_dropdown" && (typeof v !== "string" || !(q.options ?? US_STATES).includes(v))) errors[q.field_id] = "Choose a state.";
+    if (q.type === "state_dropdown" && (typeof v !== "string" || !stateOptions(q).includes(v))) errors[q.field_id] = "Choose a state.";
     if (q.type === "date" && (typeof v !== "string" || !validDate(v) || (["recipient.date_of_birth", "caregiver.date_of_birth", "recipient.lpr_since"].includes(q.field_id) && v > localDate()))) errors[q.field_id] = "Enter a valid date.";
     if ((q.type === "short_text" || q.type === "long_text") && typeof v !== "string") errors[q.field_id] = "Enter text.";
   }
@@ -330,3 +330,7 @@ export const US_STATES: string[] = [
   "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA",
   "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
 ];
+
+export function stateOptions(question: Question): string[] {
+  return question.show_all_states || !question.options?.length ? US_STATES : question.options;
+}

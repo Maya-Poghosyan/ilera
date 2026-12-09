@@ -61,6 +61,7 @@ class EligibilityResponse(BaseModel):
     status: EligibilityStatus
     county: str = ""
     results: list[EligibilityResult]
+    follow_up_program_ids: list[str] = []
     strategy: str = ""
     strategy_complete: bool = False
     expected: list[str] = []
@@ -92,19 +93,45 @@ async def _ensure_eligibility_started(case_id: str) -> Optional[CaseProfile]:
     return get_profile(case_id)
 
 
-def _eligibility_response(profile: CaseProfile) -> EligibilityResponse:
-    expected = list(profile.findings.keys())
-    completed = [k for k, f in profile.findings.items() if f.complete]
+def screening_results(profile: CaseProfile) -> tuple[list[EligibilityResult], list[str]]:
+    from app.applications.service import canonical_program, program_is_active
+    from app.eligibility.loader import list_policies
+    from app.eligibility.resolution import refresh_resolution
+
     # Order results strongest-match first for display.
     order = {"very_likely": 0, "likely": 1, "medium": 2, "low": 3, "none": 4}
-    results = sorted(
-        profile.eligibility.values(),
-        key=lambda r: order.get(r.match_level, 5),
-    )
+    policies = [policy for policy in list_policies()
+                if not program_is_active(profile, canonical_program(policy.program_name))]
+    assessment, evaluations = refresh_resolution(profile, policies)
+    questions = {program for task in assessment.resolution.tasks.values()
+                 if task.state in {"available", "deferred"}
+                 for program in [task.primary_program_id, *task.related_program_ids]}
+    evaluated = {canonical_program(e.program_id): e for e in evaluations}
+    results = []
+    for result in sorted(profile.eligibility.values(), key=lambda r: order.get(r.match_level, 5)):
+        program = canonical_program(result.program)
+        if program_is_active(profile, program):
+            continue
+        evaluation = evaluated.get(program)
+        if evaluation and evaluation.program_id in questions:
+            result = result.model_copy(update={"status": "needs_info"})
+        elif evaluation and evaluation.eligibility_status in {"likely_eligible", "likely_ineligible"}:
+            result = result.model_copy(update={
+                "status": "likely" if evaluation.eligibility_status == "likely_eligible" else "unlikely",
+            })
+        results.append(result)
+    return results, sorted(questions)
+
+
+def _eligibility_response(profile: CaseProfile) -> EligibilityResponse:
+    results, questions = screening_results(profile)
+    expected = list(profile.findings)
+    completed = [key for key, finding in profile.findings.items() if finding.complete]
     return EligibilityResponse(
         status=profile.eligibility_status,
         county=profile.care_recipient.county,
         results=results,
+        follow_up_program_ids=questions,
         strategy=profile.strategy,
         strategy_complete=profile.strategy_complete,
         expected=expected,

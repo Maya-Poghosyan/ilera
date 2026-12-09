@@ -14,7 +14,7 @@ import { DocumentAutofill } from "@/features/applications/components/document-au
 import { DocumentGuideDetails } from "@/features/applications/components/document-guide-item";
 import { autofillDocuments, guideFor } from "@/features/applications/document-guide";
 import { QuestionScreen } from "@/features/applications/components/question-screen";
-import { APP_STATUS_LABELS, STEP_LABELS, type ApplicationStep, type ApprovalDetails, type AppStatus } from "@/features/applications/types";
+import { APP_STATUS_LABELS, STEP_LABELS, applicationSteps, type ApplicationStep, type ApprovalDetails, type AppStatus } from "@/features/applications/types";
 import { useApplicationFlow } from "@/features/applications/use-application-flow";
 
 function StepArrow({ direction, step, disabled, onClick }: {
@@ -27,39 +27,46 @@ function StepArrow({ direction, step, disabled, onClick }: {
   const Icon = direction === "previous" ? ChevronLeft : ChevronRight;
   return (
     <button type="button" disabled={disabled} onClick={onClick}
-      aria-label={`${direction === "previous" ? "Previous" : "Next"} step: ${STEP_LABELS[step]}`}
+      aria-label={`${direction === "previous" ? "Previous section" : "Next section"} ${STEP_LABELS[step]}`}
       className={`group flex w-full flex-col items-center gap-2 rounded-lg p-2 text-center text-sm text-muted-foreground transition-colors hover:text-primary disabled:opacity-50`}>
       <span className="flex size-12 items-center justify-center rounded-full border border-border bg-card transition-colors group-hover:border-primary">
         <Icon aria-hidden="true" className="size-6" />
       </span>
-      <span className="text-xs uppercase tracking-wide">{direction === "previous" ? "Previous" : "Next"}</span>
+      <span className="text-xs uppercase tracking-wide">{direction === "previous" ? "Previous section" : "Next section"}</span>
       <span className="font-medium text-foreground group-hover:text-primary">{STEP_LABELS[step]}</span>
     </button>
   );
 }
 
 /** One application step, with the way back to the list and arrows to the neighbouring steps. */
-function StepLayout({ flow, program, step, children }: {
+function StepLayout({ flow, program, step, nextQuestion, children }: {
   flow: ReturnType<typeof useApplicationFlow>;
   program: string;
   step: ApplicationStep;
   children: ReactNode;
+  nextQuestion?: () => void;
 }) {
+  const sections = applicationSteps(flow.activeApp?.has_forms ?? false);
+  const sectionIndex = Math.max(0, sections.indexOf(step));
   return (
     <div className="space-y-6">
+      <Progress aria-label="Application progress" value={((sectionIndex + 1) / sections.length) * 100} />
       <Button variant="ghost" size="lg" className="-ml-3 text-base" disabled={flow.busy} onClick={flow.close}>
         <ArrowLeft aria-hidden="true" className="size-5" /> Back to applications
       </Button>
-      <div className="grid grid-cols-[8rem_minmax(0,1fr)_8rem] gap-6">
-        <div><StepArrow direction="previous" step={flow.previousStep} disabled={flow.busy} onClick={flow.goToPreviousStep} /></div>
-        <div className="mx-auto w-full max-w-4xl space-y-6">
+      <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-[8rem_minmax(0,1fr)_8rem] sm:gap-6">
+        <div className="col-start-1 row-start-1"><StepArrow direction="previous" step={flow.previousStep} disabled={flow.busy} onClick={flow.goToPreviousStep} /></div>
+        <div className="col-span-2 mx-auto w-full max-w-4xl space-y-6 sm:col-span-1 sm:col-start-2 sm:row-start-1">
           <header className="space-y-2">
             <h1 className="page-title">{program}</h1>
             <h2 className="text-2xl">{STEP_LABELS[step]}</h2>
           </header>
           {children}
         </div>
-        <div><StepArrow direction="next" step={flow.nextStep} disabled={flow.busy} onClick={flow.goToNextStep} /></div>
+        <div className="col-start-2 row-start-1 flex flex-col items-end gap-3 sm:col-start-3">
+          <StepArrow direction="next" step={flow.nextStep} disabled={flow.busy} onClick={flow.goToNextStep} />
+          {nextQuestion && <Button size="sm" disabled={flow.busy} onClick={nextQuestion}>Next</Button>}
+        </div>
       </div>
     </div>
   );
@@ -136,17 +143,12 @@ export default function ApplicationsPage() {
     const items = [...new Set(checklist)];
 
     return (
-      <StepLayout flow={f} program={flow.program} step={stage}>
+      <StepLayout flow={f} program={flow.program} step={stage} nextQuestion={flow.step === "questions" && f.onAutofill ? f.toQuestions : undefined}>
         {error}
         {flow.step === "questions" && f.onAutofill && (
           <>
             <DocumentAutofill suggested={autofillDocuments(activeApp.program)} documents={f.documents}
               onAdd={f.addDocuments} onRemove={f.removeDocument} />
-            <div className="flex justify-end">
-              <Button disabled={f.busy} onClick={f.toQuestions}>
-                {f.documents.some((d) => d.status === "read" && d.filled) ? "Review answers" : "Continue to questions"}
-              </Button>
-            </div>
           </>
         )}
         {flow.step === "questions" && !f.onAutofill && (
@@ -256,7 +258,7 @@ export default function ApplicationsPage() {
             {open && (
               <div id={`applications-${group}`}>
                 {apps.length
-                  ? <ApplicationList apps={apps} onStart={(program) => { setShowApproval(false); f.start(program); }} />
+                  ? <ApplicationList apps={apps} caseId={caseId} onStart={(program) => { setShowApproval(false); f.start(program); }} />
                   : <p className="text-muted-foreground">{EMPTY_GROUP_MESSAGES[group]}</p>}
               </div>
             )}

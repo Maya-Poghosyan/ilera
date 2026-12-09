@@ -139,7 +139,7 @@ export function MailboxConnections({ description, className = "rounded-xl border
   return (
     <section className={`space-y-4 ${className}`} aria-labelledby="email-connections-title">
       <div className="space-y-1">
-        <h2 id="email-connections-title" className="text-2xl">Connect email inbox <span className="text-lg text-muted-foreground">(optional)</span></h2>
+        <h2 id="email-connections-title" className="text-2xl">Connect email inbox <span className="text-lg text-muted-foreground">(optional, can connect later)</span></h2>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       <div className="grid gap-2">

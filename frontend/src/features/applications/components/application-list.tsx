@@ -1,6 +1,6 @@
+import Link from "next/link";
 import { ArrowUpRight, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { APP_STATUS_LABELS, STAGE_LABELS, applicationSteps, type ApplicationEntry } from "@/features/applications/types";
 import { PROGRAM_BENEFITS, PROGRAM_WEBSITES } from "@/features/cases/program-benefits";
 import type { EligibilityStatus } from "@/features/cases/types";
@@ -14,6 +14,7 @@ const MATCH_LABELS: Record<EligibilityStatus, string> = {
 
 export const APPLICATION_GROUPS = {
   likely: "Likely matches",
+  needs_info: "More information needed",
   unlikely: "Unlikely matches",
   archived: "Archived",
 };
@@ -21,13 +22,15 @@ export type ApplicationGroup = keyof typeof APPLICATION_GROUPS;
 
 export const EMPTY_GROUP_MESSAGES: Record<ApplicationGroup, string> = {
   likely: "No likely matches.",
+  needs_info: "No programs need more information.",
   unlikely: "No unlikely matches.",
   archived: "No archived applications.",
 };
 
 export function applicationGroup(app: ApplicationEntry): ApplicationGroup {
   if (app.determination || ["archived", "accepted", "denied"].includes(app.status)) return "archived";
-  return app.eligibility_status === "unlikely" ? "unlikely" : "likely";
+  if (app.eligibility_status === "unlikely" || app.eligibility_status === "needs_info") return app.eligibility_status;
+  return "likely";
 }
 
 const FINISHED_STATUSES = ["completed", "pending_determination", "accepted", "denied", "archived"];
@@ -49,35 +52,41 @@ function StepProgress({ app }: { app: ApplicationEntry }) {
   );
 }
 
-export function ApplicationList({ apps, onStart }: {
+export function ApplicationList({ apps, caseId, onStart }: {
   apps: ApplicationEntry[];
+  caseId?: string | null;
   onStart: (program: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div className="divide-y rounded-lg border bg-card">
       {apps.map((app) => {
         const match = app.eligibility_status ?? "needs_info";
         const decision = app.determination ?? (app.status === "accepted" ? "approved" : app.status === "denied" ? "denied" : null);
         return (
-          <Card key={app.program} className="gap-3">
-            <div className="px-(--card-spacing)"><StepProgress app={app} /></div>
-            <CardHeader>
-              <CardTitle className="text-2xl text-primary">
-                {app.program}{decision && ` (${decision})`}
-                {PROGRAM_WEBSITES[app.program] && (
-                  <a href={PROGRAM_WEBSITES[app.program]} target="_blank" rel="noopener noreferrer"
-                    className="ml-3 whitespace-nowrap font-sans text-sm font-normal text-muted-foreground underline underline-offset-2 hover:text-primary">
-                    Official website<span className="sr-only"> for {app.program} (opens in a new tab)</span>
-                  </a>
-                )}
-              </CardTitle>
-              <CardAction>
-                <Button variant="outline" size="sm" aria-label={`Open ${app.program} application`} onClick={() => onStart(app.program)}>
-                  Open <ArrowUpRight aria-hidden="true" />
+          <details key={app.program} className="px-4 py-3">
+            <summary className="cursor-pointer font-sans text-lg font-medium text-primary">
+              {app.program}{decision && ` (${decision})`}
+            </summary>
+            <div className="space-y-4 pt-3">
+              {(applicationGroup(app) === "likely" || app.status !== "open") && (
+                <>
+                  <StepProgress app={app} />
+                  <Button variant="outline" size="sm" aria-label={`Open ${app.program} application`} onClick={() => onStart(app.program)}>
+                    Open <ArrowUpRight aria-hidden="true" />
+                  </Button>
+                </>
+              )}
+              {(match === "unlikely" || match === "needs_info") && caseId && (
+                <Button variant="outline" size="sm" render={<Link href={`/eligibility/${caseId}#eligibility-follow-up`} />}>
+                  Review eligibility
                 </Button>
-              </CardAction>
-            </CardHeader>
-            <CardContent className="text-base">
+              )}
+              {PROGRAM_WEBSITES[app.program] && (
+                <a href={PROGRAM_WEBSITES[app.program]} target="_blank" rel="noopener noreferrer"
+                  className="block w-fit text-sm text-muted-foreground underline underline-offset-2 hover:text-primary">
+                  Official website<span className="sr-only"> for {app.program} (opens in a new tab)</span>
+                </a>
+              )}
               <ul className="space-y-3 [&_strong]:text-primary">
                 {PROGRAM_BENEFITS[app.program] && <li><strong>Program Overview</strong> <span className="ml-2">{PROGRAM_BENEFITS[app.program]}</span></li>}
                 <li>
@@ -87,10 +96,10 @@ export function ApplicationList({ apps, onStart }: {
                     {MATCH_LABELS[match]}
                   </span>
                 </li>
-                <li><strong>Stage</strong> <span className="ml-2">{FINISHED_STATUSES.includes(app.status) ? APP_STATUS_LABELS[app.status] : STAGE_LABELS[app.stage]}</span></li>
+                {(applicationGroup(app) === "likely" || app.status !== "open") && <li><strong>Stage</strong> <span className="ml-2">{FINISHED_STATUSES.includes(app.status) ? APP_STATUS_LABELS[app.status] : STAGE_LABELS[app.stage]}</span></li>}
               </ul>
-            </CardContent>
-          </Card>
+            </div>
+          </details>
         );
       })}
     </div>

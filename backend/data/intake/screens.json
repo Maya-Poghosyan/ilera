@@ -206,7 +206,7 @@
           "Other"
         ],
         "display_as": "dropdown",
-        "helper_text": "Include biological, adoptive, step or foster relationships.",
+        "helper_text": "Biological, adoptive, step and foster relationships count the same for this question.",
         "answer_aliases": {
           "Adult child": "Child",
           "Child under 18": "Child",
@@ -522,7 +522,7 @@
       },
       {
         "field_id": "recipient.condition_categories",
-        "text": "What conditions or care needs does [recipient name] have?",
+        "text": "What health conditions does [recipient name] have?",
         "type": "tag_input",
         "required": true,
         "options": [
@@ -537,15 +537,12 @@
           "Injury",
           "Work-related injury or occupational illness",
           "Recovery after surgery or hospitalization",
-          "Age-related frailty",
-          "Regular injections",
-          "Wound care",
-          "Catheter care"
+          "Age-related frailty"
         ],
-        "placeholder": "Type to search or add a condition or care need…",
-        "page_group": "Their conditions and care needs",
-        "page_title": "Their conditions and care needs",
-        "group": "Their conditions and care needs"
+        "placeholder": "Type to search or add a condition…",
+        "page_group": "Their health conditions",
+        "page_title": "Their health conditions",
+        "group": "Their health conditions"
       },
       {
         "field_id": "recipient.condition_documented",
@@ -557,7 +554,7 @@
           "No",
           "I'm not sure"
         ],
-        "helper_text": "For example, a doctor or other health professional has noted the condition or care needs in a visit summary, medical record or diagnosis letter.",
+        "helper_text": "For example, a doctor or other health professional has noted the condition in a visit summary, medical record or diagnosis letter.",
         "page_group": "Medical documentation",
         "page_title": "Medical documentation",
         "group": "Medical documentation"
@@ -575,6 +572,9 @@
           "Eating or drinking",
           "Moving around or transfers",
           "Medication management",
+          "Regular injections",
+          "Wound care",
+          "Catheter care",
           "Supervision for safety",
           "None of these",
           "I'm not sure"
@@ -1561,7 +1561,7 @@
           "None",
           "I'm not sure"
         ],
-        "helper_text": "Include things owned jointly.",
+        "helper_text": "Their primary home is where they usually live. Include anything they own jointly.",
         "validation": {
           "exclusive_options": [
             "None",
@@ -1897,7 +1897,7 @@
       },
       {
         "field_id": "recipient.spouse.assets_joint_details",
-        "text": "Which assets are shared, and with whom?",
+        "text": "Which assets are shared, who shares them, and about how much is each share worth?",
         "type": "long_text",
         "required": true,
         "allow_not_sure": true,
@@ -1910,8 +1910,8 @@
             }
           ]
         },
-        "helper_text": "Use relationships, such as “savings with spouse”, and their share if known.",
-        "page_group": "Things their spouse or partner owns",
+        "helper_text": "For example, savings shared with their spouse, with an estimated $5,000 share.",
+        "page_group": "Shared assets and their value",
         "page_title": "",
         "group": "Things their spouse or partner owns"
       },
@@ -2817,7 +2817,6 @@
           "Medicare",
           "VA health care",
           "Employer or private insurance",
-          "No health coverage",
           "SSI",
           "SSDI or Social Security Disability",
           "Social Security retirement or survivor benefits",
@@ -2828,7 +2827,8 @@
           "Housing assistance",
           "Workers' compensation",
           "Other",
-          "I'm not sure"
+          "I'm not sure",
+          "No health coverage"
         ],
         "option_labels": {
           "Medicaid": "Medi-Cal (California Medicaid)",
@@ -3349,6 +3349,9 @@
           "None of these",
           "I'm not sure"
         ],
+        "option_labels": {
+          "Surviving spouse of a veteran": "Spouse of a veteran who has died"
+        },
         "page_group": "VA coverage and caregiver support",
         "page_title": "VA coverage and caregiver support",
         "group": "VA coverage and caregiver support"

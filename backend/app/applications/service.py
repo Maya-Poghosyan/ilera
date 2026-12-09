@@ -35,6 +35,7 @@ PROGRAM_FORMS: dict[str, list[str]] = {
 PROGRAM_ALIASES = {
     "ihss": "IHSS",
     "in-home supportive services": "IHSS",
+    "in-home supportive services (ihss)": "IHSS",
     "medical": "Medi-Cal",
     "medi cal": "Medi-Cal",
     "medi-cal": "Medi-Cal",

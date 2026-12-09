@@ -96,6 +96,7 @@ export interface EligibilityResponse {
   status: BandStatus;
   county?: string;
   results: EligibilityResult[];
+  follow_up_program_ids?: string[];
   strategy: string;
   strategy_complete: boolean;
   expected: string[];

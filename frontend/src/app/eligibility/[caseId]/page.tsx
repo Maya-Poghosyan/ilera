@@ -10,6 +10,7 @@ import { LoadFailure } from "@/components/load-failure";
 import { SiteHeader } from "@/components/site-header";
 import { useAuth } from "@/features/accounts/auth-context";
 import { determineEligibility, getEligibility } from "@/features/cases/api";
+import { EligibilityFollowUp } from "@/features/cases/eligibility-follow-up";
 import { PROGRAM_BENEFITS } from "@/features/cases/program-benefits";
 import type { EligibilityResponse } from "@/features/cases/types";
 
@@ -21,7 +22,7 @@ const LOADING_MESSAGES = [
 ];
 
 function resultsReady(data: EligibilityResponse) {
-  return data.status === "complete" || (data.status === "processing" && data.results.length > 0);
+  return data.status === "complete" || (data.status === "processing" && (data.results.length > 0 || data.completed.length > 0));
 }
 
 const POLL_MS = 3000;
@@ -39,7 +40,7 @@ export default function EligibilityPage() {
     let active = true;
 
     const shouldKeepPolling = (res: EligibilityResponse) =>
-      res.status !== "error" && !resultsReady(res);
+      res.status !== "error" && res.status !== "complete";
 
     const poll = () => {
       getEligibility(caseId)
@@ -128,21 +129,28 @@ export default function EligibilityPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-6 py-12">
         <h1 className="page-title">Your eligibility results</h1>
         {[
-          { title: "Likely", open: true, programs: data.results.filter(({ status }) => status === "likely" || status === "possible") },
-          { title: "Unlikely or needs more information", open: false, programs: data.results.filter(({ status }) => status === "unlikely" || status === "needs_info") },
+          { title: "Likely", open: true, programs: data.results.filter(({ status }) => status === "likely") },
+          { title: "Possible", open: true, programs: data.results.filter(({ status }) => status === "possible") },
+          { title: "More information needed", open: true, programs: data.results.filter(({ status }) => status === "needs_info") },
+          { title: "Unlikely", open: false, programs: data.results.filter(({ status }) => status === "unlikely") },
         ].filter(({ programs }) => programs.length > 0).map(({ title, open, programs }) => (
           <details key={title} open={open} className="rounded-xl border bg-card px-5">
-            <summary className="cursor-pointer py-4 text-xl">{title}</summary>
+            <summary className="cursor-pointer py-4 font-heading text-xl">{title}</summary>
             <ul className="divide-y">
-              {programs.map(({ program, status }) => (
+              {programs.map(({ program }) => (
                 <li key={program} className="space-y-1 py-4">
-                  <h2 className="text-xl">{program}{status === "possible" && <span className="ml-2 font-sans text-xs text-muted-foreground">Possible</span>}{status === "needs_info" && <span className="ml-2 font-sans text-xs text-muted-foreground">Needs more information</span>}</h2>
-                  {PROGRAM_BENEFITS[program] && <p className="text-sm text-muted-foreground">{PROGRAM_BENEFITS[program]}</p>}
+                  <h2 className="font-sans text-lg">{program}</h2>
+                  {PROGRAM_BENEFITS[program] && <p className="font-sans text-sm text-muted-foreground">{PROGRAM_BENEFITS[program]}</p>}
                 </li>
               ))}
             </ul>
           </details>
         ))}
+
+        {!!data.follow_up_program_ids?.length && (
+          <EligibilityFollowUp caseId={caseId} programIds={data.follow_up_program_ids}
+            onSaved={() => { void getEligibility(caseId).then(setData).catch(() => setError("Could not refresh your eligibility results.")); }} />
+        )}
 
         {authLoading ? null : user ? (
           <Button render={<Link href="/dashboard/applications" />}>
@@ -152,7 +160,7 @@ export default function EligibilityPage() {
         ) : (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Save your results</CardTitle>
+              <CardTitle className="font-heading text-xl">Save your results</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">

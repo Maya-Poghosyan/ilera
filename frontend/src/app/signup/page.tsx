@@ -20,6 +20,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
   const [verificationSent, setVerificationSent] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -41,6 +42,20 @@ export default function SignupPage() {
     }
   };
 
+  const resendVerification = async () => {
+    setSubmitting(true);
+    setResendMessage("");
+    setError("");
+    try {
+      await signup({ name, email, phone, password, case_id: null });
+      setResendMessage("We sent another verification link.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not resend the verification link.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const header = (
     <SiteHeader actions={null} />
   );
@@ -56,19 +71,25 @@ export default function SignupPage() {
                 <Mail className="size-6 text-primary" />
               </div>
               <h1 className="page-title">Check your email</h1>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-base text-muted-foreground">
                 We sent a verification link to{" "}
                 <span className="font-medium text-foreground">{email}</span>.
-                Click it to activate your account.
               </p>
             </CardHeader>
-            <CardContent className="space-y-3 text-center text-sm text-muted-foreground">
-              <p>The link expires in 1 hour. Check your spam folder if you don&apos;t see it.</p>
+            <CardContent className="space-y-3 text-center text-base text-muted-foreground">
+              <p>The link expires in one hour.</p>
+              <button type="button" className="text-primary hover:underline disabled:opacity-50"
+                disabled={submitting} onClick={resendVerification}>
+                {submitting ? "Sending…" : "Resend verification link"}
+              </button>
+              {resendMessage && <p role="status">{resendMessage}</p>}
+              {error && <p role="alert" className="text-destructive">{error}</p>}
               <p>
                 Wrong email?{" "}
                 <button
                   className="text-primary hover:underline"
-                  onClick={() => setVerificationSent(false)}
+                  disabled={submitting}
+                  onClick={() => { setResendMessage(""); setError(""); setVerificationSent(false); }}
                 >
                   Go back
                 </button>

@@ -3,7 +3,6 @@
 import { AlertCircle, CheckCircle2, FileText, Loader2, Upload, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { DocumentGuideDetails } from "@/features/applications/components/document-guide-item";
 import type { DocumentGuide } from "@/features/applications/document-guide";
 import type { AppDocument } from "@/features/applications/use-application-flow";
@@ -49,19 +48,17 @@ export function DocumentAutofill({ suggested, documents, onAdd, onRemove }: {
         <h3 id={headingId} className="text-xl">Autofill from documents (optional)</h3>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           <li>Upload any of the documents below and we&rsquo;ll fill in the answers they cover</li>
-          <li>Only blank answers are filled; anything you&rsquo;ve already entered is kept</li>
           <li>You can check and change every filled answer on the next pages</li>
-          <li>Documents are read once and aren&rsquo;t stored</li>
         </ul>
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="divide-y rounded-lg border">
         {suggested.map((guide) => (
-          <Card key={guide.id} size="sm">
-            <CardContent className="space-y-2">
-              <p className="text-base font-medium text-foreground">{guide.title}</p>
+          <details key={guide.id} className="px-4 py-3">
+            <summary className="cursor-pointer font-medium">{guide.title}</summary>
+            <div className="pt-2">
               <DocumentGuideDetails guide={guide} />
-            </CardContent>
-          </Card>
+            </div>
+          </details>
         ))}
       </div>
       <input ref={inputRef} type="file" multiple accept={ACCEPT} className="sr-only" tabIndex={-1}

@@ -34,8 +34,6 @@ export function QuestionScreen({ screen, answers, errors, filledFrom, onAnswer }
                 ...question,
                 why_this_matters: repeated ? "" : question.why_this_matters,
                 text: dropLabel ? "" : question.text,
-                // A state list with no options of its own offers every state.
-                options: question.type === "state_dropdown" && !question.options?.length ? undefined : question.options,
               };
               const source = filledFrom[question.field_id];
               return (
@@ -47,7 +45,7 @@ export function QuestionScreen({ screen, answers, errors, filledFrom, onAnswer }
                     error={errors[question.field_id]}
                     onChange={(v) => onAnswer(question.field_id, v)}
                   />
-                  {source && (
+                  {source && source !== "your profile" && (
                     <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <FileText aria-hidden="true" className="size-3.5 shrink-0" />
                       Filled in from {source}. Change it if it&rsquo;s wrong.
