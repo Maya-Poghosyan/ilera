@@ -43,7 +43,10 @@ DELAYED_QUESTIONS = ['Social Security number',
 # the section's title card; `upload_when` on a question shows it again on that question's page.
 DOCUMENT_UPLOAD = {
     'max_bytes': 10 * 1024 * 1024,
-    'max_pdf_pages': 12,
+    # Source documents (tax returns with schedules, multi-month bank statements) can run long,
+    # so the cap admits them, while staying under PDF_TIMEOUT_S: a field-heavy PDF parses in
+    # ~9.5s at 24 pages and crosses the 10s timeout by ~30, so 24 is the safe ceiling.
+    'max_pdf_pages': 24,
     'accept': ['application/pdf', 'image/jpeg', 'image/png'],
 }
 # Each section's one document list: what it fills, where to get it, what to cover first.

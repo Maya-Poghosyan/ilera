@@ -19,7 +19,7 @@ const MESSAGES: Record<string, string> = {
   too_large: "This file is too large.",
   unsupported_type: "Use a PDF, JPG or PNG file.",
   encrypted_pdf: "This PDF is password-protected. Save an unlocked copy and try again.",
-  too_many_pages: "This PDF has more than 12 pages. Upload just the pages you need.",
+  too_many_pages: "This PDF has too many pages. Upload only the pages you need.",
   unreadable: "We couldn't open this file.",
   no_text_layer: "This looks like a scanned PDF. Try a clear photo of the page instead.",
   rate_limited: "We're reading a lot of documents right now. Please try again later or enter your answers.",
