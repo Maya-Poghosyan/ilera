@@ -68,11 +68,15 @@ class Settings(BaseSettings):
     document_openai_deployment: str = ""
 
     # Public reference guides (PDFs fetched from agencies) in Azure Blob Storage, read with the
-    # API's managed identity. Form templates ship in the image under data/forms/.
+    # API's managed identity.
     reference_guides_blob_account_url: str = ""  # e.g. https://ilerastorage.blob.core.windows.net
+    # Form templates in Azure Blob Storage (container "forms"), read with the API's managed
+    # identity. Keyed by a schema's pdf_path. Falls back to data/forms/ when unset (dev/tests).
+    forms_blob_account_url: str = ""  # e.g. https://ilerastorage.blob.core.windows.net
 
 
-    @field_validator("openai_base_url", "azure_functions_url", "reference_guides_blob_account_url")
+    @field_validator("openai_base_url", "azure_functions_url", "reference_guides_blob_account_url",
+                     "forms_blob_account_url")
     @classmethod
     def _https(cls, value: str) -> str:
         if value and urlparse(value).scheme != "https":
@@ -137,7 +141,7 @@ REQUIRED: dict[str, tuple[str, ...]] = {
     "api": (*_EMAIL, "jwt_secret", "cors_origins", "openai_api_key", "openai_base_url",
             "azure_functions_url", "azure_functions_key", "acs_email_connection_string",
             "email_microsoft_notification_url", "document_openai_endpoint", "document_openai_deployment",
-            "reference_guides_blob_account_url"),
+            "reference_guides_blob_account_url", "forms_blob_account_url"),
     "email-worker": (*_EMAIL, "email_openai_endpoint", "email_openai_deployment"),
     "email-maintenance": (*_EMAIL, "email_microsoft_notification_url"),
     "functions": ("database_url", "openai_api_key", "openai_base_url"),

@@ -16,6 +16,7 @@ from pypdf.generic import BooleanObject, NameObject
 
 from app.cases.models import CaseProfile
 from app.forms.schema_store import all_schemas, load_schema
+from app.forms.store import get_form_bytes
 
 FORMS_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "data", "forms")
 
@@ -135,20 +136,37 @@ def resolve_fields(form_id: str, profile: CaseProfile) -> dict[str, Any]:
     }
 
 
+def _pdf_rel(form_id: str) -> str:
+    return load_schema(form_id).get("_meta", {}).get("pdf_path", "")
+
+
 def pdf_path(form_id: str) -> str | None:
-    """The form's PDF template, or None when the form has none."""
-    pdf_rel = load_schema(form_id).get("_meta", {}).get("pdf_path", "")
+    """The form template's local path when it exists on disk, for authoring/extraction.
+
+    Filling reads bytes via `form_bytes` (blob-backed); use this only for local tooling.
+    """
+    pdf_rel = _pdf_rel(form_id)
     full = os.path.join(FORMS_DIR, pdf_rel) if pdf_rel else ""
     return full if full and os.path.exists(full) else None
 
 
+def form_bytes(form_id: str) -> bytes | None:
+    """The form template's PDF bytes from blob (local fallback), or None when missing."""
+    return get_form_bytes(_pdf_rel(form_id))
+
+
+def form_exists(form_id: str) -> bool:
+    """Whether the form's template can be fetched. Used to validate plans and discovery."""
+    return form_bytes(form_id) is not None
+
+
 def write_values(form_id: str, values: dict[str, Any]) -> bytes:
     """The form's PDF with `values` written into its AcroForm fields."""
-    path = pdf_path(form_id)
-    if path is None:
+    data = form_bytes(form_id)
+    if data is None:
         raise FileNotFoundError(f"No PDF template found for form {form_id}")
     writer = PdfWriter()
-    writer.append(PdfReader(path))  # append preserves the AcroForm structure
+    writer.append(PdfReader(io.BytesIO(data)))  # append preserves the AcroForm structure
     acroform_ref = writer._root_object.get(NameObject("/AcroForm"))
     if acroform_ref is not None:
         acroform = acroform_ref.get_object() if hasattr(acroform_ref, "get_object") else acroform_ref

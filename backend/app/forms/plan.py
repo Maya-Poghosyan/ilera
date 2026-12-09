@@ -81,12 +81,12 @@ class PlanForm(Gated):
 
     @model_validator(mode="after")
     def validate_form(self):
-        from app.forms.filler import pdf_path
+        from app.forms.filler import form_exists
 
         if not self.form_id.strip():
             raise ValueError("form_id must be nonempty")
-        if pdf_path(self.form_id) is None:
-            raise ValueError(f"form_id does not resolve to a shipped PDF template: {self.form_id}")
+        if not form_exists(self.form_id):
+            raise ValueError(f"form_id does not resolve to a form template: {self.form_id}")
         return self
 
 

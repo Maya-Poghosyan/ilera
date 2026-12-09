@@ -7,10 +7,11 @@ application flow (autofill, question composition, the curated-key validation tes
 from the real field inventory instead of a static guess.
 """
 
+import io
 from dataclasses import dataclass, field
 
 from app.forms.extract import extract_fields
-from app.forms.filler import pdf_path
+from app.forms.filler import form_bytes
 
 # Accessibility artifacts that carry a fillable field but are not real data inputs.
 # Government PDFs annotate screen-reader helpers with these phrases in the tooltip (/TU).
@@ -59,13 +60,13 @@ def is_junk(entry: dict) -> bool:
 def discover_fields(form_id: str) -> list[FieldInfo]:
     """Return the real, fillable data fields for a form (junk/signature removed).
 
-    Returns an empty list when the form has no PDF template on disk.
+    Returns an empty list when the form has no PDF template.
     """
-    template = pdf_path(form_id)
-    if not template:
+    data = form_bytes(form_id)
+    if not data:
         return []
     fields: list[FieldInfo] = []
-    for entry in extract_fields(template):
+    for entry in extract_fields(io.BytesIO(data)):
         if is_junk(entry):
             continue
         fields.append(
