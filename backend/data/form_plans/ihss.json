@@ -1,0 +1,71 @@
+{
+  "program_id": "ihss",
+  "program_name": "In-Home Supportive Services",
+  "plan_version": "2026-12-draft",
+  "applies_when": "care_recipient.state in ['CA', 'California']",
+  "applies_facts": ["care_recipient.state"],
+  "forms": [
+    {
+      "form_id": "soc-295",
+      "description": "SOC 295 — standard IHSS intake/application form every applicant completes.",
+      "when_description": "Always required."
+    },
+    {
+      "form_id": "soc-873",
+      "description": "SOC 873 — Health Care Certification a licensed provider signs; a condition of IHSS services.",
+      "when": "care_recipient.care_needs != []",
+      "when_description": "Required when the recipient reports needing help with daily activities.",
+      "facts": ["care_recipient.care_needs"]
+    },
+    {
+      "form_id": "soc-426a",
+      "description": "SOC 426A — provider/recipient designation, included when the applicant will also be the paid provider.",
+      "when": "caregiver.relationship != ''",
+      "when_description": "Included when a caregiver who may serve as the paid provider is identified.",
+      "facts": ["caregiver.relationship"]
+    }
+  ],
+  "documents": [
+    {
+      "doc_id": "photo_id",
+      "description": "A government photo ID for the recipient.",
+      "when_description": "Always gather."
+    },
+    {
+      "doc_id": "social_security_card",
+      "description": "The recipient's Social Security card or number.",
+      "when_description": "Always gather."
+    },
+    {
+      "doc_id": "medi_cal_card",
+      "description": "Proof of the recipient's Medi-Cal, which IHSS generally requires.",
+      "when": "care_recipient.medicaid_status == 'Enrolled now'",
+      "when_description": "Gather when the recipient is enrolled in Medi-Cal.",
+      "facts": ["care_recipient.medicaid_status"]
+    }
+  ],
+  "next_steps": [
+    {
+      "text": "Have a licensed health-care provider complete and sign the SOC 873 health-care certification within 60 days.",
+      "when": "care_recipient.care_needs != []",
+      "when_description": "Only when SOC 873 is part of the packet.",
+      "facts": ["care_recipient.care_needs"]
+    },
+    {
+      "text": "Submit the completed packet to your county IHSS office, which will schedule an in-home assessment."
+    }
+  ],
+  "citations": [
+    {
+      "document_id": "IHSS-MPP-30-700-764",
+      "title": "IHSS Manual of Policies and Procedures 30-700 to 30-764",
+      "program": "ihss"
+    },
+    {
+      "document_id": "IHSS-CASE-ASSESSMENT-CHECKLIST",
+      "title": "IHSS Case Assessment Checklist",
+      "page": "1",
+      "program": "ihss"
+    }
+  ]
+}

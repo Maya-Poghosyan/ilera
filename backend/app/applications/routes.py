@@ -10,6 +10,7 @@ from app.accounts.access import require_case_access
 from app.applications.service import (canonical_program, complete_application, get_program_forms, list_programs, program_is_active, start_application,
                                       submit_answers)
 from app.applications.documents import DocumentAnswers, read_application_document
+from app.forms.plan_engine import determine_forms
 from app.applications.profile_facts import apply_facts, is_fact
 from app.applications.state import AppStatus, ApplicationStage, ApplicationState, get_app_state, list_app_states, save_app_state
 from app.cases.models import EligibilityResult
@@ -60,7 +61,12 @@ def api_list_applications(case_id: str, _: str = Depends(require_case_access)) -
         if program_name in seen or (program_is_active(profile, program_name) and not tracking_decision):
             continue
         seen.add(program_name)
-        forms = get_program_forms(program_name)
+        # Form-need determination (authored FormPlan) when one exists; otherwise fall back to
+        # the legacy static form list / specialist fields during migration.
+        plan = determine_forms(profile, program_name)
+        forms = plan.form_ids if plan else get_program_forms(program_name)
+        required_documents = plan.documents if plan else (eligibility.required_documents if eligibility else [])
+        next_steps = plan.next_steps if plan else (eligibility.next_steps if eligibility else [])
         decision_status = state.pre_archive_status if state and state.status == AppStatus.archived else state.status if state else None
         determination = {AppStatus.accepted: "approved", AppStatus.denied: "denied"}.get(decision_status)
         apps.append({
@@ -77,8 +83,8 @@ def api_list_applications(case_id: str, _: str = Depends(require_case_access)) -
             "confidence": eligibility.confidence if eligibility else 0,
             "rationale": eligibility.rationale if eligibility else "",
             "roadblocks": eligibility.roadblocks if eligibility else [],
-            "required_documents": eligibility.required_documents if eligibility else [],
-            "next_steps": eligibility.next_steps if eligibility else [],
+            "required_documents": required_documents,
+            "next_steps": next_steps,
             "sources": eligibility.sources if eligibility else [],
             "has_forms": len(forms) > 0,
         })
