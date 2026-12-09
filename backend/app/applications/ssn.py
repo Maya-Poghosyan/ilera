@@ -61,13 +61,16 @@ def seal_application_ssns(
     """Encrypt any sealed-SSN form answers into `sealed_out` (subject -> envelope) and return
     the answers with those keys removed.
 
-    Subject resolution prefers `bound_subjects` (frozen at form render), falling back to live
-    resolution for a field with no frozen binding. Key Vault I/O happens here, before any DB
-    transaction. A blank/malformed SSN, or a field whose subject cannot be resolved, is dropped
-    without sealing, never stored as plaintext.
+    A plain string subject ("recipient") resolves directly. A member/spouse reference uses the
+    subject frozen in `bound_subjects` at form render; without a frozen binding it is dropped
+    unsealed rather than resolved live, so a roster reorder can never seal to the wrong member.
+    Key Vault I/O happens here, before any DB transaction. A blank/malformed SSN, or a field
+    whose subject cannot be resolved, is dropped without sealing, never stored as plaintext.
     """
     from app.core.field_crypto import encrypt_field
-    from app.forms.filler import _sealed_subject
+    # `profile` is kept for signature stability; member/spouse subjects now come only from the
+    # frozen bindings, never from a live positional lookup.
+    _ = profile
 
     specs = _sealed_ssn_specs()
     bound = bound_subjects or {}
@@ -79,7 +82,14 @@ def seal_application_ssns(
             continue
         raw = cleaned.pop(field_id)  # remove plaintext regardless of validity
         value = normalize_ssn(raw) if isinstance(raw, str) else None
-        subject = bound.get(field_id) or _sealed_subject(profile, spec)
+        # A plain string subject ("recipient") has no positional ambiguity, so live resolution is
+        # safe. A member/spouse reference must use the subject frozen at render; falling back to
+        # live positional resolution here could seal to the wrong member after a reorder, so an
+        # unbound reference is dropped unsealed instead.
+        if isinstance(spec, str):
+            subject = spec
+        else:
+            subject = bound.get(field_id)
         if value is not None and subject:
             sealed_out[subject] = encrypt_field(value)
     return cleaned

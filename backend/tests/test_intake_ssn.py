@@ -98,7 +98,9 @@ def test_household_member_ssn_is_sealed_by_id_and_fills_roster(fake_vault):
          "income_other": "", "income_varies": "No"},
     ]
     sealed: dict[str, str] = {}
-    stripped = seal_application_ssns({"SOC 295 59": "111-22-3333"}, sealed, profile)
+    # In the real flow the subject is frozen at render; pass that binding.
+    bound = {"SOC 295 59": "household:member-xyz"}
+    stripped = seal_application_ssns({"SOC 295 59": "111-22-3333"}, sealed, profile, bound_subjects=bound)
 
     assert stripped == {}  # roster SSN field stripped
     assert list(sealed) == ["household:member-xyz"]  # keyed by the member's stable id
@@ -135,3 +137,28 @@ def test_member_ssn_uses_frozen_subject_despite_roster_reorder(fake_vault):
     sealed: dict[str, str] = {}
     seal_application_ssns({"SOC 295 59": "111-22-3333"}, sealed, at_submit, bound_subjects=frozen)
     assert list(sealed) == ["household:a1"]  # Alice, per the frozen binding — not Bob
+
+
+def test_unbound_member_ssn_is_dropped_not_misattributed(fake_vault):
+    """A member-SSN field with no frozen binding is dropped unsealed, never resolved live."""
+    from app.applications.ssn import seal_application_ssns
+
+    profile = CaseProfile(id="t")
+    profile.answers["household.members"] = [
+        {"id": "r1", "kind": "recipient", "name": "", "date_of_birth": "", "relationship": "Self",
+         "age": 70, "lives_with_recipient": True, "tax_link": "Neither", "employment_status": "Retired",
+         "gross_monthly_income": 0, "income_sources": ["No income"], "income_other": "", "income_varies": "No"},
+        {"id": "x", "kind": "other", "name": "X", "date_of_birth": "", "relationship": "Child", "age": 30,
+         "lives_with_recipient": True, "tax_link": "Neither", "employment_status": "Not working",
+         "gross_monthly_income": 0, "income_sources": ["No income"], "income_other": "", "income_varies": "No"},
+    ]
+    sealed: dict[str, str] = {}
+    # No bound_subjects for the member field -> must NOT seal (no live positional fallback).
+    stripped = seal_application_ssns({"SOC 295 59": "111-22-3333"}, sealed, profile, bound_subjects={})
+    assert sealed == {}  # dropped, not sealed to a positionally-guessed member
+    assert "111-22-3333" not in str(stripped)
+
+    # A plain string subject (recipient) still seals without any binding — no ambiguity there.
+    sealed2: dict[str, str] = {}
+    seal_application_ssns({"SOC 295 6": "222-33-4444"}, sealed2, profile, bound_subjects={})
+    assert list(sealed2) == ["recipient"]
