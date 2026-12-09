@@ -841,8 +841,10 @@
       "confidence": "medium"
     },
     "SOC 295 1049": {
-      "profile_path": "care_recipient.insurance",
-      "label": "Medi-Cal Aid Code"
+      "profile_path": null,
+      "label": "Medi-Cal Aid Code",
+      "needs_user_input": true,
+      "notes": "For Agency Use Only; the county assigns the aid code. Not care_recipient.insurance, which is a coverage type, not an aid code."
     },
     "SOC 295 1050": {
       "profile_path": null,
