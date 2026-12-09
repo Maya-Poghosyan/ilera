@@ -43,20 +43,17 @@ export function DocumentAutofill({ suggested, documents, onAdd, onRemove }: {
   }
 
   return (
-    <section aria-labelledby={headingId} className="space-y-5">
-      <div className="space-y-2">
-        <h3 id={headingId} className="text-xl">Autofill from documents (optional)</h3>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-          <li>Upload any of the documents below and we&rsquo;ll fill in the answers they cover</li>
-          <li>You can check and change every filled answer on the next pages</li>
-        </ul>
+    <section aria-labelledby={headingId} className="space-y-4">
+      <div className="space-y-1">
+        <h3 id={headingId} className="font-sans text-base font-semibold">Autofill from documents (optional)</h3>
+        <p className="text-sm text-muted-foreground">You can check and change every filled answer on the next pages.</p>
       </div>
       <div className="divide-y rounded-lg border">
         {suggested.map((guide) => (
           <details key={guide.id} className="px-4 py-3">
             <summary className="cursor-pointer font-medium">{guide.title}</summary>
             <div className="pt-2">
-              <DocumentGuideDetails guide={guide} />
+              <DocumentGuideDetails guide={guide} showFields={false} />
             </div>
           </details>
         ))}
