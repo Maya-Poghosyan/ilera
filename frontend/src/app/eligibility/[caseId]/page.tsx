@@ -129,18 +129,26 @@ export default function EligibilityPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-6 py-12">
         <h1 className="page-title">Your eligibility results</h1>
         {[
-          { title: "Likely", open: true, programs: data.results.filter(({ status }) => status === "likely") },
+          { title: "Likely", open: true, programs: data.results.filter(({ status }) => status === "likely" || status === "needs_info") },
           { title: "Possible", open: true, programs: data.results.filter(({ status }) => status === "possible") },
-          { title: "More information needed", open: true, programs: data.results.filter(({ status }) => status === "needs_info") },
           { title: "Unlikely", open: false, programs: data.results.filter(({ status }) => status === "unlikely") },
         ].filter(({ programs }) => programs.length > 0).map(({ title, open, programs }) => (
           <details key={title} open={open} className="rounded-xl border bg-card px-5">
             <summary className="cursor-pointer py-4 font-heading text-xl">{title}</summary>
-            <ul className="divide-y">
-              {programs.map(({ program }) => (
-                <li key={program} className="space-y-1 py-4">
-                  <h2 className="font-sans text-lg">{program}</h2>
-                  {PROGRAM_BENEFITS[program] && <p className="font-sans text-sm text-muted-foreground">{PROGRAM_BENEFITS[program]}</p>}
+            <ul className="grid gap-3 pb-4 sm:grid-cols-2">
+              {programs.map(({ program, status }) => (
+                <li key={program}>
+                  <Card size="sm" className="h-full">
+                    <CardHeader>
+                      <CardTitle className="font-sans text-lg">{program}</CardTitle>
+                    </CardHeader>
+                    {(PROGRAM_BENEFITS[program] || status === "needs_info") && (
+                      <CardContent className="space-y-2 font-sans text-sm text-muted-foreground">
+                        {status === "needs_info" && <p className="font-medium text-foreground">Needs more information</p>}
+                        {PROGRAM_BENEFITS[program] && <p>{PROGRAM_BENEFITS[program]}</p>}
+                      </CardContent>
+                    )}
+                  </Card>
                 </li>
               ))}
             </ul>
