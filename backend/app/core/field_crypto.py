@@ -39,7 +39,14 @@ def _vault() -> Iterator:
 
 
 def encrypt_field(plaintext: str) -> str:
-    """A versioned ciphertext envelope for `plaintext`. Never store the plaintext itself."""
+    """A versioned ciphertext envelope for `plaintext`. Never store the plaintext itself.
+
+    Fails closed, by design: if the vault is unreachable or the key is missing, this raises
+    FieldCryptoError rather than degrading to storing plaintext. A caller collecting an SSN
+    (intake submit, form fill) should surface that as "couldn't save, try again" and let the
+    user defer the SSN — never persist it unencrypted. There is intentionally no plaintext
+    fallback, since that would defeat the encryption-at-rest guarantee.
+    """
     from cryptography.fernet import Fernet
 
     try:

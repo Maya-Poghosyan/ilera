@@ -53,6 +53,23 @@ def test_blank_or_malformed_ssn_is_dropped_not_sealed(fake_vault):
     assert profile.sealed_ssns == {}  # nothing valid to seal, nothing stored
 
 
+def test_prune_orphan_household_ssns(fake_vault):
+    """Sealed SSNs for members no longer in the roster are dropped; others are kept."""
+    from app.intake.ssn import prune_orphan_household_ssns
+
+    profile = CaseProfile(id="t")
+    profile.sealed_ssns = {
+        "recipient": field_crypto.encrypt_field("111111111"),
+        "household:live": field_crypto.encrypt_field("222222222"),
+        "household:gone": field_crypto.encrypt_field("333333333"),
+    }
+    profile.answers["household.members"] = [
+        {"id": "live", "kind": "other"},  # only this household member remains
+    ]
+    prune_orphan_household_ssns(profile)
+    assert set(profile.sealed_ssns) == {"recipient", "household:live"}  # orphan dropped, others kept
+
+
 def test_deferred_ssn_at_form_fill_is_sealed_not_plaintext(fake_vault):
     """A deferred SSN supplied as a form-field answer seals, strips, and never persists raw."""
     from app.applications.ssn import seal_application_ssns

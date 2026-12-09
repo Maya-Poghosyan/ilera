@@ -11,6 +11,7 @@ from app.applications.service import (canonical_program, complete_application, g
                                       submit_answers)
 from app.applications.documents import DocumentAnswers, read_application_document
 from app.applications.ssn import seal_application_ssns
+from app.intake.ssn import prune_orphan_household_ssns
 from app.forms.plan_engine import determine_forms
 from app.applications.profile_facts import apply_facts, is_fact
 from app.applications.state import AppStatus, ApplicationStage, ApplicationState, get_app_state, list_app_states, save_app_state
@@ -127,6 +128,7 @@ def api_save_progress(
             apply_facts(current, facts)
             current.sealed_ssns.update(sealed)
             current.application_answers.update(stripped)
+            prune_orphan_household_ssns(current)  # drop sealed SSNs for members no longer in the roster
             return current, None
         try:
             mutate_profile(case_id, share)

@@ -123,4 +123,9 @@ def test_revisiting_questions_returns_saved_answers(client):
 
     again = client.post(f"{base}/start").json()
     assert [q["field_id"] for q in again["questions"]] == [q["field_id"] for q in first["questions"]]
-    assert again["answers"] == {question["field_id"]: answer}
+    # The first question is a profile fact (recipient.first_name), so its saved value comes back
+    # as a shared profile_answer (prefilled across every program), not in this app's own answers.
+    if question["field_id"] in again["profile_answers"]:
+        assert again["profile_answers"][question["field_id"]] == answer
+    else:
+        assert again["answers"] == {question["field_id"]: answer}

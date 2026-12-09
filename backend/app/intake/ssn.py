@@ -44,3 +44,17 @@ def seal_answer_ssns(answers: dict[str, Any], profile: CaseProfile) -> dict[str,
         if value is not None:
             profile.sealed_ssns[subject] = encrypt_field(value)
     return cleaned
+
+
+def prune_orphan_household_ssns(profile: CaseProfile) -> None:
+    """Drop sealed `household:<id>` SSNs for members no longer in the roster.
+
+    Data minimisation: when a household member is removed, their encrypted SSN should not be
+    retained. Keyed-by-id envelopes make this a clean set difference; non-household subjects
+    (recipient, caregiver) are left untouched.
+    """
+    members = profile.answers.get("household.members")
+    live_ids = {m.get("id") for m in members if isinstance(m, dict)} if isinstance(members, list) else set()
+    for subject in list(profile.sealed_ssns):
+        if subject.startswith("household:") and subject.split("household:", 1)[1] not in live_ids:
+            del profile.sealed_ssns[subject]
