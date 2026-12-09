@@ -56,10 +56,7 @@ function StepLayout({ flow, program, step, children }: {
       <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-[8rem_minmax(0,1fr)_8rem] sm:gap-6">
         <div className="col-start-1 row-start-1"><StepArrow direction="previous" step={flow.previousStep} disabled={flow.busy} onClick={flow.goToPreviousStep} /></div>
         <div className={`col-span-2 mx-auto w-full max-w-4xl sm:col-span-1 sm:col-start-2 sm:row-start-1 ${step === "update_information" ? "space-y-3" : "space-y-6"}`}>
-          <header className="space-y-2">
-            <h1 className="page-title">{program}</h1>
-            <h2 className="text-2xl">{STEP_LABELS[step]}</h2>
-          </header>
+          <h1 className="page-title">{program}: {STEP_LABELS[step]}</h1>
           {children}
         </div>
         <div className="col-start-2 row-start-1 sm:col-start-3">

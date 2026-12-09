@@ -53,7 +53,7 @@ export function DocumentAutofill({ suggested, documents, onAdd, onRemove }: {
           <details key={guide.id} className="px-4 py-3">
             <summary className="cursor-pointer font-medium">{guide.title}</summary>
             <div className="pt-2">
-              <DocumentGuideDetails guide={guide} showFields={false} />
+              <DocumentGuideDetails guide={guide} />
             </div>
           </details>
         ))}

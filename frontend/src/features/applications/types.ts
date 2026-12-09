@@ -19,7 +19,7 @@ export type ApplicationStage = "update_information" | "gather_documents" | "revi
 
 export const STAGE_LABELS: Record<ApplicationStage, string> = {
   update_information: "Program-Specific Questions",
-  gather_documents: "Gather documents",
+  gather_documents: "Gather Documents",
   review_forms: "Review application forms",
   follow_up: "Follow-up Steps",
 };
