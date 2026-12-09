@@ -59,15 +59,14 @@ def test_unknown_program_returns_none():
 
 
 def test_plan_gating_on_uncollectable_fact_is_rejected():
-    """The invariant: a gate may only read a fact the funnel collects, enforced at load."""
+    """A program-specific gate fact with no declared question fails to load: intake
+    questions are never re-asked, so the plan must carry its own question."""
     import pytest
-    from app.forms.collectable_facts import collectable_facts
+    from app.forms.collectable_facts import intake_shared_facts
     from app.forms.plan import FormPlan
 
-    # gross_monthly_income is a real registry fact but the intake/application funnel does
-    # not collect it, so a plan gating on it must fail to load.
-    assert "care_recipient.gross_monthly_income" not in collectable_facts()
-    with pytest.raises(ValueError, match="funnel does not collect"):
+    assert "care_recipient.gross_monthly_income" not in intake_shared_facts()
+    with pytest.raises(ValueError, match="never re-asked"):
         FormPlan.model_validate({
             "program_id": "bad", "plan_version": "v1",
             "forms": [{
@@ -78,10 +77,30 @@ def test_plan_gating_on_uncollectable_fact_is_rejected():
         })
 
 
-def test_every_authored_plan_gate_fact_is_collectable():
-    from app.forms.collectable_facts import collectable_facts
+def test_program_specific_gate_fact_with_declared_question_loads():
+    """The same program-specific gate fact is allowed when the plan declares the question
+    that collects it, without touching intake."""
+    from app.forms.plan import FormPlan
+
+    plan = FormPlan.model_validate({
+        "program_id": "ok", "plan_version": "v1",
+        "forms": [{
+            "form_id": "soc-295",
+            "when": "care_recipient.gross_monthly_income > 0",
+            "facts": ["care_recipient.gross_monthly_income"],
+            "ask": [{"fact": "care_recipient.gross_monthly_income",
+                     "text": "What is the recipient's gross monthly income?", "type": "number"}],
+        }],
+    })
+    assert plan.forms[0].ask[0].fact == "care_recipient.gross_monthly_income"
+
+
+def test_every_authored_plan_gate_fact_is_intake_shared_or_asked():
+    from app.forms.collectable_facts import intake_shared_facts
     from app.forms.plan_loader import list_form_plans
 
-    collectable = collectable_facts()
+    shared = intake_shared_facts()
     for plan in list_form_plans():
-        assert plan.fact_paths() <= collectable, f"{plan.program_id} gates on uncollectable facts"
+        asked = {q.fact for item in (*plan.forms, *plan.documents, *plan.next_steps) for q in item.ask}
+        unmet = plan.fact_paths() - shared - asked
+        assert not unmet, f"{plan.program_id} gates on facts neither intake-shared nor asked: {unmet}"

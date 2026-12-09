@@ -165,6 +165,29 @@ author-review-commit loop that produced `data/program_policies/ihss.json`. Runti
 calls a model; it reads committed data. This preserves determinism and auditability and
 keeps token cost out of the request path.
 
+## Who collects which facts (the two-layer contract)
+
+Facts a gate reads are collected in exactly one of two places, never both, and intake
+questions are never re-asked:
+
+- **Intake** collects facts that (a) paint the complete eligibility picture and (b) are
+  shared across every program funnel. These are asked once and reused everywhere.
+  `intake_shared_facts()` (`app/forms/collectable_facts.py`) is the single definition,
+  derived from the intake answer→profile projection.
+- **A program's application questions** collect only what intake did not: the fields needed
+  to autofill that program's forms, and any **program-specific** gate fact. A gate fact
+  intake does not share is declared on the plan item via `ask` (a `GateQuestion` naming the
+  canonical fact it writes), so the program flow collects it without touching intake.
+
+Enforcement (`FormPlan.validate_structure`): every gate fact must be either intake-shared
+or covered by an `ask`. A plan that gates on a fact that is neither fails to load. This
+makes the invariant structural — by the end of intake + the program's own questions, every
+gate fact is knowable, with no intake question ever repeated.
+
+For IHSS today, all four gate facts (`state`, `relationship`, `medicaid_status`,
+`care_needs`) are intake-shared, so the plan needs no `ask` and the application questions
+add only form-autofill fields.
+
 ## Migration / rollout
 
 1. Add `FormPlan` model + loader + `determine_forms` interpreter, reusing `rules.py`.

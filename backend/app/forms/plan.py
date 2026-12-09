@@ -22,17 +22,42 @@ from pydantic import BaseModel, Field, model_validator
 from app.cases.models import Citation
 
 
+class GateQuestion(BaseModel):
+    """A question the program's application flow asks to collect a program-specific gate
+    fact — one intake does not share. `fact` is the canonical profile path it writes."""
+
+    fact: str
+    text: str
+    type: str = "short_text"
+    options: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_question(self):
+        from app.eligibility.facts import fact_registry
+
+        if self.fact not in fact_registry():
+            raise ValueError(f"GateQuestion.fact must be a canonical profile path: {self.fact}")
+        if not self.text.strip():
+            raise ValueError("GateQuestion.text must be nonempty")
+        return self
+
+
 class Gated(BaseModel):
     """A line item included only when its gate passes; no gate means always included.
 
     `when` is a boolean rule over `facts`; `when_description` is the plain-language reason,
     kept for authoring review and surfaced nowhere at runtime.
+
+    `ask` collects a PROGRAM-SPECIFIC gate fact — one intake does not share — in the
+    program's own question flow. It is never set for intake-shared facts, which are
+    collected once at intake and never re-asked.
     """
 
     when: Optional[str] = None
     facts: list[str] = Field(default_factory=list)
     when_description: str = ""
     description: str = ""
+    ask: list["GateQuestion"] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_gate(self):
@@ -120,14 +145,17 @@ class FormPlan(BaseModel):
         form_ids = [f.form_id for f in self.forms]
         if len(form_ids) != len(set(form_ids)):
             raise ValueError("form_id values must be unique within a plan")
-        # The invariant: every fact a gate reads must be collectable in the intake + application
-        # funnel, so a plan can never demand a conditional form the user can't trigger.
-        from app.forms.collectable_facts import collectable_facts
-        uncollectable = self.fact_paths() - collectable_facts()
-        if uncollectable:
+        # The contract: every gate fact is either shared by intake (collected once, never
+        # re-asked) or program-specific with a question the plan declares to collect it.
+        from app.forms.collectable_facts import intake_shared_facts
+        shared = intake_shared_facts()
+        asked = {q.fact for item in (*self.forms, *self.documents, *self.next_steps) for q in item.ask}
+        unmet = self.fact_paths() - shared - asked
+        if unmet:
             raise ValueError(
-                "FormPlan gates read facts the funnel does not collect: "
-                + ", ".join(sorted(uncollectable))
+                "FormPlan gate facts are neither intake-shared nor asked by the plan "
+                "(intake questions are never re-asked, so declare an `ask` for these): "
+                + ", ".join(sorted(unmet))
             )
         return self
 
