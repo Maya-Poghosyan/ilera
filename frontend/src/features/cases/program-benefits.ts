@@ -18,33 +18,33 @@ export const PROGRAM_WEBSITES: Record<string, string> = {
 
 export const PROGRAM_BENEFIT_POINTS: Record<string, string[]> = {
   IHSS: [
-    "In-home help with personal care, such as bathing and dressing.",
-    "Help with meals, laundry, and other household tasks.",
-    "Authorized services can help the recipient stay safely at home.",
+    "In-home help with personal care, such as bathing and dressing",
+    "Help with meals, laundry, and other household tasks",
+    "Authorized services can help the recipient stay safely at home",
   ],
   "Medi-Cal": [
-    "Health coverage for eligible California residents.",
-    "Coverage for medical visits and hospital care.",
-    "Long-term services and supports may be available.",
+    "Health coverage for eligible California residents",
+    "Coverage for medical visits and hospital care",
+    "Long-term services and supports may be available",
   ],
   Medicare: [
-    "Part A helps cover inpatient hospital care.",
-    "Part B helps cover doctor visits and outpatient services.",
-    "Part D helps cover prescription drugs.",
+    "Part A helps cover inpatient hospital care",
+    "Part B helps cover doctor visits and outpatient services",
+    "Part D helps cover prescription drugs",
   ],
   "Paid Family Leave": [
-    "Partial wage replacement while caring for a seriously ill family member.",
-    "Benefits can help cover time away from work during caregiving.",
-    "Eligible workers can take benefit time all at once or in separate periods.",
+    "Partial wage replacement while caring for a seriously ill family member",
+    "Benefits can help cover time away from work during caregiving",
+    "Eligible workers can take benefit time all at once or in separate periods",
   ],
   "VA Caregiver Support": [
-    "Training and education for family caregivers.",
-    "Peer support and help navigating VA caregiver services.",
-    "A monthly stipend may be available to eligible primary family caregivers.",
+    "Training and education for family caregivers",
+    "Peer support and help navigating VA caregiver services",
+    "A monthly stipend may be available to eligible primary family caregivers",
   ],
   "Caregiver Tax Relief": [
-    "A tax credit may help offset eligible dependent care expenses.",
-    "Qualifying care costs may include care for a spouse or dependent who needs assistance.",
-    "Employer dependent care benefits may reduce taxable income when eligible.",
+    "A tax credit may help offset eligible dependent care expenses",
+    "Qualifying care costs may include care for a spouse or dependent who needs assistance",
+    "Employer dependent care benefits may reduce taxable income when eligible",
   ],
 };

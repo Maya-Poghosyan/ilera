@@ -19,8 +19,8 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
 
   return (
-    <div className="flex min-h-full flex-1">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4">
+    <div className="flex min-h-full flex-1 flex-col sm:flex-row">
+      <aside className="flex w-full shrink-0 flex-col border-b border-sidebar-border bg-sidebar p-3 sm:w-52 sm:border-r sm:border-b-0 sm:p-4 lg:w-60">
         <div className="mb-6 px-1">
           <Logo size="lg" />
         </div>
@@ -40,7 +40,9 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           </Button>
         </div>
       </aside>
-      <div className="flex-1 bg-white p-8 dark:bg-background">{children}</div>
+      <div className="min-w-0 flex-1 bg-white p-4 sm:p-6 lg:p-8 dark:bg-background">
+        <div className="mx-auto max-w-7xl">{children}</div>
+      </div>
     </div>
   );
 }

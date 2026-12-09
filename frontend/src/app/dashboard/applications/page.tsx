@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -85,7 +85,19 @@ export default function ApplicationsPage() {
   const updateStatus = (status: AppStatus | "restore", details?: ApprovalDetails) =>
     f.updateStatus(status, details, (app) => toggle(applicationGroup(app), true));
   const [showApproval, setShowApproval] = useState(false);
-  const { flow, activeApp } = f;
+  const { flow, activeApp, apps, loading, start } = f;
+  const openedFromLink = useRef(false);
+  useEffect(() => {
+    if (!caseId || loading || !apps.length || openedFromLink.current) return;
+    const url = new URL(window.location.href);
+    const program = url.searchParams.get("program");
+    if (!program || !apps.some((app) => app.program === program)) return;
+    openedFromLink.current = true;
+    url.searchParams.delete("program");
+    window.history.replaceState(null, "", url);
+    start(program);
+  }, [caseId, loading, apps, start]);
+
   const error = f.failure && <p role="alert" className="text-destructive">{f.failure}</p>;
 
   if (flow.step === "loading") {
@@ -258,7 +270,7 @@ export default function ApplicationsPage() {
             {open && (
               <div id={`applications-${group}`}>
                 {apps.length
-                  ? <ApplicationList apps={apps} caseId={caseId} onStart={(program) => { setShowApproval(false); f.start(program); }} />
+                  ? <ApplicationList apps={apps} caseId={caseId} />
                   : <p className="text-muted-foreground">{EMPTY_GROUP_MESSAGES[group]}</p>}
               </div>
             )}

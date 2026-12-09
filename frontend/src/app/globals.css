@@ -183,12 +183,11 @@ body {
 /* Editorial headings: light display serif in ink, not bold green. Unlayered,
    so this wins over per-page font-bold/font-semibold utilities. */
 /* Newsreader switches letterforms by size (opsz axis); pin the display cut so the
-   wordmark, card titles and hero all read as the same serif. */
+   wordmark and page headings share the display treatment. */
 h1,
 h2,
 h3,
-.ilera-wordmark,
-[data-slot="card-title"] {
+.ilera-wordmark {
   font-variation-settings: "opsz" 72;
 }
 h1,
@@ -215,5 +214,5 @@ h1 {
   color: var(--brand);
 }
 @utility page-title {
-  @apply text-4xl sm:text-5xl;
+  @apply text-3xl sm:text-4xl;
 }
