@@ -1,0 +1,81 @@
+"""Intake SSN sealing: plaintext is encrypted out of answers and never persisted."""
+
+from contextlib import contextmanager
+
+import pytest
+from cryptography.fernet import Fernet
+
+from app.cases.models import CaseProfile
+from app.core import field_crypto
+from app.intake.ssn import normalize_ssn, seal_answer_ssns
+
+
+@pytest.fixture
+def fake_vault(monkeypatch):
+    key = Fernet.generate_key().decode()
+
+    @contextmanager
+    def _vault():
+        class _Client:
+            def get_secret(self, name, version=None):
+                return type("S", (), {"value": key, "properties": type("P", (), {"version": "v1"})()})()
+        yield _Client()
+
+    monkeypatch.setattr(field_crypto, "_vault", _vault)
+
+
+def test_normalize_ssn():
+    assert normalize_ssn("123-45-6789") == "123456789"
+    assert normalize_ssn("123 45 6789") == "123456789"
+    assert normalize_ssn("12345") is None
+    assert normalize_ssn("") is None
+
+
+def test_seal_removes_plaintext_and_seals(fake_vault):
+    profile = CaseProfile(id="t")
+    answers = {"recipient.ssn": "123-45-6789", "caregiver.ssn": "987654321", "recipient.email": "a@b.co"}
+    cleaned = seal_answer_ssns(answers, profile)
+
+    # SSN keys are gone from the answers that get persisted; other answers remain.
+    assert "recipient.ssn" not in cleaned and "caregiver.ssn" not in cleaned
+    assert cleaned["recipient.email"] == "a@b.co"
+    # Sealed, decryptable, and never plaintext in the stored profile.
+    assert set(profile.sealed_ssns) == {"recipient", "caregiver"}
+    assert field_crypto.decrypt_field(profile.sealed_ssns["recipient"]) == "123456789"
+    assert "123-45-6789" not in profile.model_dump_json()
+    assert "123456789" not in profile.model_dump_json()
+
+
+def test_blank_or_malformed_ssn_is_dropped_not_sealed(fake_vault):
+    profile = CaseProfile(id="t")
+    cleaned = seal_answer_ssns({"recipient.ssn": "", "caregiver.ssn": "12"}, profile)
+    assert "recipient.ssn" not in cleaned and "caregiver.ssn" not in cleaned
+    assert profile.sealed_ssns == {}  # nothing valid to seal, nothing stored
+
+
+def test_deferred_ssn_at_form_fill_is_sealed_not_plaintext(fake_vault):
+    """A deferred SSN supplied as a form-field answer seals, strips, and never persists raw."""
+    from app.applications.ssn import seal_application_ssns
+
+    sealed: dict[str, str] = {}
+    answers = {"SOC 295 6": "123-45-6789", "SOC 295 47": "other"}
+    stripped = seal_application_ssns(answers, sealed)
+
+    assert "SOC 295 6" not in stripped and stripped["SOC 295 47"] == "other"
+    assert field_crypto.decrypt_field(sealed["recipient"]) == "123456789"
+    assert "123-45-6789" not in str(stripped) and "123456789" not in str(stripped)
+
+
+def test_sealed_ssn_fills_form_field_and_defers_when_absent(fake_vault):
+    """resolve_fields decrypts a sealed SSN at fill time, or defers to the user when absent."""
+    from app.forms.filler import resolve_fields
+
+    with_ssn = CaseProfile(id="t")
+    with_ssn.sealed_ssns["recipient"] = field_crypto.encrypt_field("123456789")
+    resolved = resolve_fields("soc-295", with_ssn)
+    assert resolved["resolved"].get("SOC 295 6") == "123456789"
+
+    without = CaseProfile(id="t2")
+    r2 = resolve_fields("soc-295", without)
+    assert "SOC 295 6" not in r2["resolved"]
+    assert any(x["field"] == "SOC 295 6" for x in r2["needs_user_input"])

@@ -228,6 +228,20 @@ def submit_answers(
     case_id: str, program: str, answers: dict[str, Any], profile: CaseProfile
 ) -> bytes:
     """Accept answers for missing fields, fill all forms, stitch into one PDF."""
+    from app.applications.ssn import seal_application_ssns
+    from app.cases.store import mutate_profile
+
+    # Seal any deferred SSNs before persisting: Key Vault I/O first, then strip the plaintext
+    # from the answers and persist only the ciphertext envelope on the profile.
+    sealed: dict[str, str] = {}
+    answers = seal_application_ssns(answers, sealed)
+    if sealed:
+        def _store(current):
+            current.sealed_ssns.update(sealed)
+            return current, None
+        mutate_profile(case_id, _store)
+        profile.sealed_ssns.update(sealed)  # so this request's fill reads the just-sealed value
+
     state = get_app_state(case_id, program)
     if state is None:
         state = ApplicationState(case_id=case_id, program=program)

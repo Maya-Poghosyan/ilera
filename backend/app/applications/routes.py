@@ -10,6 +10,7 @@ from app.accounts.access import require_case_access
 from app.applications.service import (canonical_program, complete_application, get_program_forms, list_programs, program_is_active, start_application,
                                       submit_answers)
 from app.applications.documents import DocumentAnswers, read_application_document
+from app.applications.ssn import seal_application_ssns
 from app.forms.plan_engine import determine_forms
 from app.applications.profile_facts import apply_facts, is_fact
 from app.applications.state import AppStatus, ApplicationStage, ApplicationState, get_app_state, list_app_states, save_app_state
@@ -115,17 +116,23 @@ def api_save_progress(
             raise HTTPException(422, "Unknown application answer")
         facts = {k: v for k, v in body.answers.items() if is_fact(k)}
         answers = {k: v for k, v in body.answers.items() if not is_fact(k)}
-        state.answers.update(answers)
 
-        # Personal details go to the profile; form answers are also shared with other applications.
+        # Seal deferred SSNs before touching the DB: encrypt_field calls Key Vault (I/O), which
+        # must not happen inside mutate_profile's locked transaction. `sealed` holds the new
+        # ciphertext envelopes by subject; `stripped` is the answers with SSN fields removed.
+        sealed: dict[str, str] = {}
+        stripped = seal_application_ssns(answers, sealed)
+
         def share(current):
             apply_facts(current, facts)
-            current.application_answers.update(answers)
+            current.sealed_ssns.update(sealed)
+            current.application_answers.update(stripped)
             return current, None
         try:
             mutate_profile(case_id, share)
         except ValueError:
             raise HTTPException(422, "Invalid personal details") from None
+        state.answers.update(stripped)
     if body.ready_documents is not None:
         state.ready_documents = [item for item in dict.fromkeys(body.ready_documents) if item in result.required_documents]
     if body.completed_follow_ups is not None:

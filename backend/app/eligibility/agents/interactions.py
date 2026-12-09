@@ -100,7 +100,7 @@ def _analyze(
 
     user = (
         f"ACTIVE PROGRAMS AND STATUS: {summary}\n\n"
-        f"CAREGIVER CASE PROFILE (JSON):\n{profile.model_dump_json(indent=2)}\n\n"
+        f"CAREGIVER CASE PROFILE (JSON):\n{profile.model_dump_json(indent=2, exclude={'sealed_ssns'})}\n\n"
         f"INTER-ELIGIBILITY ADVISING DOCUMENTATION:\n{context}\n\n{_SCHEMA_HINT}"
     )
     from openai import OpenAI

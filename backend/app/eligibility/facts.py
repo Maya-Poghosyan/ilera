@@ -13,8 +13,10 @@ from app.cases.models import CaseProfile, Caregiver, CareRecipient, Household
 from app.eligibility.fact_models import FactMetadata
 
 _ROOTS = {"care_recipient": CareRecipient, "caregiver": Caregiver, "household": Household}
-# In-memory-only values must never become persisted case facts or event payloads.
-_EPHEMERAL = {"care_recipient.ssn"}
+# Facts that must never become persisted case facts or event payloads. SSNs are no longer a
+# model field at all — they are sealed into CaseProfile.sealed_ssns (app/core/field_crypto) —
+# so there is nothing to exclude here today; kept as the hook for any future ephemeral fact.
+_EPHEMERAL: set[str] = set()
 
 
 def fact_registry() -> dict[str, Any]:

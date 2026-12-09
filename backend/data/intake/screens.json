@@ -47,7 +47,9 @@
       {
         "field_id": "caregiver.citizenship_residency",
         "text": "Which best describes your citizenship or immigration status?",
-        "answer_aliases": {"No current immigration status": null},
+        "answer_aliases": {
+          "No current immigration status": null
+        },
         "type": "single_select",
         "required": true,
         "show_when": {
@@ -222,7 +224,9 @@
       {
         "field_id": "recipient.citizenship_residency",
         "text": "Which best describes [recipient name]’s citizenship or immigration status?",
-        "answer_aliases": {"No current immigration status": null},
+        "answer_aliases": {
+          "No current immigration status": null
+        },
         "type": "single_select",
         "required": true,
         "option_labels": {
@@ -465,6 +469,50 @@
         "page_group": "Their living situation",
         "page_title": "Their living situation",
         "group": "Their living situation"
+      },
+      {
+        "field_id": "recipient.phone",
+        "text": "[recipient name]'s phone number (optional)",
+        "type": "short_text",
+        "required": false,
+        "helper_text": "Leave blank if they don't have one.",
+        "layout": "inline",
+        "page_group": "Contact and Social Security number (optional)",
+        "page_title": "Contact and Social Security number (optional)",
+        "group": "Contact and Social Security number (optional)"
+      },
+      {
+        "field_id": "recipient.email",
+        "text": "[recipient name]'s email address (optional)",
+        "type": "short_text",
+        "required": false,
+        "helper_text": "Leave blank if they don't have an email.",
+        "layout": "inline",
+        "page_group": "Contact and Social Security number (optional)",
+        "page_title": "Contact and Social Security number (optional)",
+        "group": "Contact and Social Security number (optional)"
+      },
+      {
+        "field_id": "recipient.ssn",
+        "text": "[recipient name]'s Social Security number (optional)",
+        "type": "short_text",
+        "required": false,
+        "helper_text": "Many applications ask for this. You can add it now or later when completing forms. It is encrypted and never shown again.",
+        "layout": "inline",
+        "page_group": "Contact and Social Security number (optional)",
+        "page_title": "Contact and Social Security number (optional)",
+        "group": "Contact and Social Security number (optional)"
+      },
+      {
+        "field_id": "caregiver.ssn",
+        "text": "Your Social Security number (optional)",
+        "type": "short_text",
+        "required": false,
+        "helper_text": "Needed only if you become the paid provider. You can add it now or later. It is encrypted and never shown again.",
+        "layout": "inline",
+        "page_group": "Contact and Social Security number (optional)",
+        "page_title": "Contact and Social Security number (optional)",
+        "group": "Contact and Social Security number (optional)"
       }
     ]
   },
@@ -2189,7 +2237,10 @@
       {
         "field_id": "tax.entry_method",
         "text": "Would you like to check for tax savings?",
-        "answer_aliases": {"Use my documents": "Continue with tax questions", "Enter answers myself": "Continue with tax questions"},
+        "answer_aliases": {
+          "Use my documents": "Continue with tax questions",
+          "Enter answers myself": "Continue with tax questions"
+        },
         "type": "single_select",
         "required": true,
         "options": [

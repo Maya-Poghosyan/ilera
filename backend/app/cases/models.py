@@ -21,7 +21,6 @@ class CareRecipient(BaseModel):
     zip_code: str = ""
     phone: str = ""
     email: str = ""
-    ssn: str = ""  # stored only in-memory; never logged
     conditions: list[str] = Field(default_factory=list)
     veteran: bool = False
     living_setting: Literal[
@@ -103,6 +102,10 @@ class CaseProfile(BaseModel):
     # Answers to application form questions, keyed by question id. Group ids name the same fact on
     # every form, so an answer given on one program's application prefills the others.
     application_answers: dict[str, Any] = Field(default_factory=dict)
+    # SSNs sealed with app.core.field_crypto, keyed by subject ("recipient", "caregiver", and
+    # later "household:<id>"). Only ciphertext envelopes are stored — never plaintext — and this
+    # field is deliberately kept out of logs. Decrypted only at form-fill time.
+    sealed_ssns: dict[str, str] = Field(default_factory=dict)
     resolution: ResolutionState = Field(default_factory=ResolutionState)
     fact_revision: int = 0
     fact_metadata: dict[str, FactMetadata] = Field(default_factory=dict)

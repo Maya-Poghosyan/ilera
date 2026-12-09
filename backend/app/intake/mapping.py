@@ -21,6 +21,8 @@ _BINDINGS = {
        for name, part in (("street_address", "street"), ("city", "city"), ("state", "state"), ("county", "county"), ("zip_code", "zip"))},
     "care_recipient.conditions": "recipient.condition_categories",
     "care_recipient.care_needs": "recipient.adl_needs",
+    "care_recipient.phone": "recipient.phone",
+    "care_recipient.email": "recipient.email",
     "household.size": "recipient.household_size",
     "household.income_monthly_range": "recipient.monthly_income_range",
 }

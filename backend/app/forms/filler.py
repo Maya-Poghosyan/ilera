@@ -77,6 +77,20 @@ def resolve_fields(form_id: str, profile: CaseProfile) -> dict[str, Any]:
         label = spec.get("label", pdf_field)
         field_type = spec.get("type", "text")
 
+        # A sealed SSN: decrypt only here, at fill time. Absent/undecryptable -> user supplies it.
+        sealed_subject = spec.get("sealed_ssn")
+        if sealed_subject:
+            envelope = profile.sealed_ssns.get(sealed_subject)
+            if envelope:
+                from app.core.field_crypto import FieldCryptoError, decrypt_field
+                try:
+                    resolved[pdf_field] = decrypt_field(envelope)
+                except FieldCryptoError:
+                    needs_user_input.append({"field": pdf_field, "label": label, "type": field_type})
+            else:
+                needs_user_input.append({"field": pdf_field, "label": label, "type": field_type})
+            continue
+
         if spec.get("needs_user_input") and not profile_path:
             needs_user_input.append({"field": pdf_field, "label": label, "type": field_type})
             continue

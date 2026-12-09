@@ -36,9 +36,6 @@ _NOT_COLLECTED = frozenset({
     # Reported resident income is not a program-specific countable-income unit.
     "household.income_monthly",
     "care_recipient.gender",
-    "care_recipient.phone",
-    "care_recipient.email",
-    "care_recipient.ssn",
     "caregiver.hours_per_week",
 })
 

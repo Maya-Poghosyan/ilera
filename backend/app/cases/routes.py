@@ -38,11 +38,14 @@ class IntakeRequest(BaseModel):
 @router.post("/api/intake", response_model=CaseProfile)
 async def submit_intake(req: IntakeRequest) -> CaseProfile:
     from app.intake.logic import validate_answers
+    from app.intake.ssn import seal_answer_ssns
     try:
         answers = validate_answers(req.answers, complete=True)
     except ValueError:
         raise HTTPException(422, "Invalid or incomplete intake answers") from None
     profile = CaseProfile(id=str(uuid.uuid4()))
+    # Seal SSNs before mapping/persisting: plaintext never reaches the saved answers.
+    answers = seal_answer_ssns(answers, profile)
     map_answers_to_profile(answers, profile)
     save_profile(profile)
     await _ensure_eligibility_started(profile.id)

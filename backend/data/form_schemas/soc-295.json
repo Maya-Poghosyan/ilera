@@ -15,10 +15,10 @@
       "label": "Name of Applicant"
     },
     "SOC 295 6": {
-      "profile_path": null,
+      "sealed_ssn": "recipient",
       "label": "Social Security Number",
       "needs_user_input": true,
-      "confidence": "medium"
+      "notes": "Filled from the encrypted recipient SSN when provided; otherwise the applicant supplies it."
     },
     "SOC 295 3": {
       "profile_path": null,

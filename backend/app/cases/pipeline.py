@@ -52,7 +52,8 @@ async def start_eligibility_orchestration(profile: CaseProfile) -> str:
 
     payload = CaseInput(
         case_id=profile.id,
-        profile_json=profile.model_dump_json(),
+        # The eligibility pipeline never needs SSNs; keep the sealed envelopes out of the payload.
+        profile_json=profile.model_dump_json(exclude={"sealed_ssns"}),
     ).model_dump()
 
     async with httpx.AsyncClient(timeout=15.0) as client:
