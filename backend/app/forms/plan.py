@@ -120,6 +120,15 @@ class FormPlan(BaseModel):
         form_ids = [f.form_id for f in self.forms]
         if len(form_ids) != len(set(form_ids)):
             raise ValueError("form_id values must be unique within a plan")
+        # The invariant: every fact a gate reads must be collectable in the intake + application
+        # funnel, so a plan can never demand a conditional form the user can't trigger.
+        from app.forms.collectable_facts import collectable_facts
+        uncollectable = self.fact_paths() - collectable_facts()
+        if uncollectable:
+            raise ValueError(
+                "FormPlan gates read facts the funnel does not collect: "
+                + ", ".join(sorted(uncollectable))
+            )
         return self
 
     def fact_paths(self) -> set[str]:

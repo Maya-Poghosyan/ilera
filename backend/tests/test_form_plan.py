@@ -56,3 +56,32 @@ def test_applies_gate_is_separate_from_which_forms():
 
 def test_unknown_program_returns_none():
     assert determine_forms(_profile(), "no-such-program") is None
+
+
+def test_plan_gating_on_uncollectable_fact_is_rejected():
+    """The invariant: a gate may only read a fact the funnel collects, enforced at load."""
+    import pytest
+    from app.forms.collectable_facts import collectable_facts
+    from app.forms.plan import FormPlan
+
+    # gross_monthly_income is a real registry fact but the intake/application funnel does
+    # not collect it, so a plan gating on it must fail to load.
+    assert "care_recipient.gross_monthly_income" not in collectable_facts()
+    with pytest.raises(ValueError, match="funnel does not collect"):
+        FormPlan.model_validate({
+            "program_id": "bad", "plan_version": "v1",
+            "forms": [{
+                "form_id": "soc-295",
+                "when": "care_recipient.gross_monthly_income > 0",
+                "facts": ["care_recipient.gross_monthly_income"],
+            }],
+        })
+
+
+def test_every_authored_plan_gate_fact_is_collectable():
+    from app.forms.collectable_facts import collectable_facts
+    from app.forms.plan_loader import list_form_plans
+
+    collectable = collectable_facts()
+    for plan in list_form_plans():
+        assert plan.fact_paths() <= collectable, f"{plan.program_id} gates on uncollectable facts"
