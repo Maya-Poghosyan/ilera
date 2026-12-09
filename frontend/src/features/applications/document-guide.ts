@@ -157,17 +157,34 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
 
 /** Documents worth uploading on each program's application: the ones holding its answers. */
 const AUTOFILL_DOCUMENTS: Record<string, string[]> = {
-  IHSS: ["photo_id", "medi_cal_card", "social_security_card", "medicare_card", "benefit_letter"],
-  "Medi-Cal": ["photo_id", "social_security_card", "pay_stubs", "benefit_letter", "tax_return", "medicare_card", "health_insurance_card", "bank_statements"],
-  "VA Caregiver Support": ["photo_id", "dd214", "va_rating_letter"],
-  CHAMPVA: ["photo_id", "dd214", "va_rating_letter", "medicare_card", "health_insurance_card"],
-  "CFRA / FMLA": ["photo_id"],
-  "IHSS Provider": ["photo_id", "social_security_card"],
+  IHSS: ["medi_cal_card", "social_security_card", "medicare_card", "benefit_letter"],
+  "Medi-Cal": ["social_security_card", "pay_stubs", "benefit_letter", "tax_return", "medicare_card", "health_insurance_card", "bank_statements"],
+  "VA Caregiver Support": ["dd214", "va_rating_letter"],
+  CHAMPVA: ["dd214", "va_rating_letter", "medicare_card", "health_insurance_card"],
+  "IHSS Provider": ["social_security_card"],
 };
 
 export function autofillDocuments(program: string): DocumentGuide[] {
-  return (AUTOFILL_DOCUMENTS[program] ?? ["photo_id"]).map((id) => DOCUMENT_GUIDES[id]);
+  return (AUTOFILL_DOCUMENTS[program] ?? []).map((id) => DOCUMENT_GUIDES[id]);
 }
+
+export const SUBMISSION_DOCUMENT_GUIDANCE: Record<string, { title: string; instructions: string; source: string }> = {
+  "IHSS Provider": {
+    title: "Required in person",
+    instructions: "Bring your original, unexpired government photo ID and original Social Security card to the county when you return SOC 426. The county makes the copies.",
+    source: "https://www.cdss.ca.gov/Forms/English/SOC426.pdf#page=3",
+  },
+  "Medi-Cal": {
+    title: "Required if the agency asks for identity proof",
+    instructions: "If Covered California asks you to confirm your identity, send a copy of an accepted document using the instructions in your notice or account.",
+    source: "https://www.coveredca.com/enrollment/documents/identity",
+  },
+  CHAMPVA: {
+    title: "Required if you have Medicare or other health insurance",
+    instructions: "Send copies of both sides of your applicable insurance cards to VA with the application.",
+    source: "https://www.va.gov/family-and-caregiver-benefits/health-and-disability/champva/#supporting-documents-for-your-application",
+  },
+};
 
 /** The guide for a program's own name for a document, when one matches. */
 export function guideFor(name: string, program: string): DocumentGuide | undefined {

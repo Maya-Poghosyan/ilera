@@ -48,7 +48,7 @@ export function DocumentAutofill({ suggested, documents, onAdd, onRemove }: {
         <h3 id={headingId} className="font-sans text-base font-semibold">Autofill from documents (optional)</h3>
         <p className="text-sm text-muted-foreground">You can check and change every filled answer on the next pages.</p>
       </div>
-      <div className="divide-y rounded-lg border">
+      {suggested.length > 0 && <div className="divide-y rounded-lg border">
         {suggested.map((guide) => (
           <details key={guide.id} className="px-4 py-3">
             <summary className="cursor-pointer font-medium">{guide.title}</summary>
@@ -57,7 +57,7 @@ export function DocumentAutofill({ suggested, documents, onAdd, onRemove }: {
             </div>
           </details>
         ))}
-      </div>
+      </div>}
       <input ref={inputRef} type="file" multiple accept={ACCEPT} className="sr-only" tabIndex={-1}
         aria-label="Document files" onChange={(e) => handleFiles(e.target.files)} />
       <div className="flex flex-wrap items-center gap-3">

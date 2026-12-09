@@ -12,7 +12,7 @@ import { APPLICATION_GROUPS, ApplicationList, EMPTY_GROUP_MESSAGES, applicationG
 import { ApprovalForm } from "@/features/applications/components/approval-form";
 import { DocumentAutofill } from "@/features/applications/components/document-autofill";
 import { DocumentGuideDetails } from "@/features/applications/components/document-guide-item";
-import { autofillDocuments, guideFor } from "@/features/applications/document-guide";
+import { autofillDocuments, guideFor, SUBMISSION_DOCUMENT_GUIDANCE } from "@/features/applications/document-guide";
 import { QuestionScreen } from "@/features/applications/components/question-screen";
 import { APP_STATUS_LABELS, STEP_LABELS, applicationSteps, type ApplicationStep, type ApprovalDetails, type AppStatus } from "@/features/applications/types";
 import { useApplicationFlow } from "@/features/applications/use-application-flow";
@@ -151,6 +151,7 @@ export default function ApplicationsPage() {
       : flow.step === "preview" ? "review_forms" : "follow_up";
     const checklist = flow.step === "documents" ? activeApp.required_documents : activeApp.next_steps;
     const items = [...new Set(checklist)];
+    const submissionGuide = flow.step === "documents" ? SUBMISSION_DOCUMENT_GUIDANCE[activeApp.program] : undefined;
 
     return (
       <StepLayout flow={f} program={flow.program} step={stage}>
@@ -181,6 +182,14 @@ export default function ApplicationsPage() {
         )}
         {(flow.step === "documents" || flow.step === "follow_up") && (
           <>
+            {submissionGuide && (
+              <section className="space-y-2 rounded-lg border p-4">
+                <h3 className="font-sans text-base font-semibold">{submissionGuide.title}</h3>
+                <p className="text-sm text-muted-foreground">{submissionGuide.instructions}</p>
+                <a href={submissionGuide.source} target="_blank" rel="noopener noreferrer"
+                  className="inline-block text-sm text-primary underline underline-offset-2">Official instructions</a>
+              </section>
+            )}
             {items.length ? (
               <ul className="divide-y rounded-lg border bg-card">
                 {items.map((item) => {
@@ -211,7 +220,7 @@ export default function ApplicationsPage() {
                 })}
               </ul>
             ) : (
-              <p className="text-muted-foreground">
+              !submissionGuide && <p className="text-muted-foreground">
                 {flow.step === "documents" ? "There are no supporting documents on your checklist." : "There are no follow-up steps on your checklist."}
               </p>
             )}
