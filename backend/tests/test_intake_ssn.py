@@ -106,3 +106,32 @@ def test_household_member_ssn_is_sealed_by_id_and_fills_roster(fake_vault):
 
     profile.sealed_ssns.update(sealed)
     assert resolve_fields("soc-295", profile)["resolved"].get("SOC 295 59") == "111223333"
+
+
+def test_member_ssn_uses_frozen_subject_despite_roster_reorder(fake_vault):
+    """A frozen field->subject binding seals to the member the form showed, even if the roster
+    reordered between render and submit (the fix for index-based misattribution)."""
+    from app.applications.ssn import seal_application_ssns, sealed_ssn_subjects_for
+
+    def other(mid, name):
+        return {"id": mid, "kind": "other", "name": name, "date_of_birth": "", "relationship": "Child",
+                "age": 35, "lives_with_recipient": True, "tax_link": "Neither", "employment_status": "Not working",
+                "gross_monthly_income": 0, "income_sources": ["No income"], "income_other": "", "income_varies": "No"}
+
+    recipient = {"id": "r1", "kind": "recipient", "name": "", "date_of_birth": "", "relationship": "Self",
+                 "age": 70, "lives_with_recipient": True, "tax_link": "Neither", "employment_status": "Retired",
+                 "gross_monthly_income": 0, "income_sources": ["No income"], "income_other": "", "income_varies": "No"}
+
+    # Render: roster [Alice(a1), Bob(b1)]. Freeze bindings — field 59 -> household:a1, 66 -> household:b1.
+    at_render = CaseProfile(id="t")
+    at_render.answers["household.members"] = [recipient, other("a1", "Alice"), other("b1", "Bob")]
+    frozen = sealed_ssn_subjects_for(["soc-295"], at_render)
+    assert frozen["SOC 295 59"] == "household:a1" and frozen["SOC 295 66"] == "household:b1"
+
+    # Submit: Alice removed, so roster is now [Bob] — index 1 would resolve to Bob. The frozen
+    # binding must still send field 59's SSN to Alice (a1), not Bob.
+    at_submit = CaseProfile(id="t")
+    at_submit.answers["household.members"] = [recipient, other("b1", "Bob")]
+    sealed: dict[str, str] = {}
+    seal_application_ssns({"SOC 295 59": "111-22-3333"}, sealed, at_submit, bound_subjects=frozen)
+    assert list(sealed) == ["household:a1"]  # Alice, per the frozen binding — not Bob

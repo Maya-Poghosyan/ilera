@@ -115,6 +115,7 @@ def start_application(
     - Personal details the forms read from the profile come first, prefilled and editable
     - Questions answered on an earlier visit come back with their saved answers
     - Questions answered on another program's application come back as `profile_answers`"""
+    from app.applications.ssn import sealed_ssn_subjects_for
     form_ids = get_program_forms(program)
     if not form_ids:
         return {
@@ -198,6 +199,9 @@ def start_application(
     state.questions = [
         q for q in state.questions if q.field_id in existing_answers and q.field_id not in asked_ids
     ] + questions
+    # Freeze each sealed-SSN field's subject against the roster shown now, so a later reorder
+    # can't reattach a member's SSN to a different member.
+    state.sealed_ssn_subjects = sealed_ssn_subjects_for(form_ids, profile)
     save_app_state(state)
 
     answers = {q.field_id: existing_answers[q.field_id] for q in questions
@@ -231,10 +235,15 @@ def submit_answers(
     from app.applications.ssn import seal_application_ssns
     from app.cases.store import mutate_profile
 
+    state = get_app_state(case_id, program)
+    if state is None:
+        state = ApplicationState(case_id=case_id, program=program)
+
     # Seal any deferred SSNs before persisting: Key Vault I/O first, then strip the plaintext
-    # from the answers and persist only the ciphertext envelope on the profile.
+    # from the answers and persist only the ciphertext envelope on the profile. Subjects are the
+    # ones frozen when the form was rendered, so a roster reorder can't reattach to the wrong member.
     sealed: dict[str, str] = {}
-    answers = seal_application_ssns(answers, sealed, profile)
+    answers = seal_application_ssns(answers, sealed, profile, bound_subjects=state.sealed_ssn_subjects)
     if sealed:
         def _store(current):
             current.sealed_ssns.update(sealed)
@@ -242,9 +251,6 @@ def submit_answers(
         mutate_profile(case_id, _store)
         profile.sealed_ssns.update(sealed)  # so this request's fill reads the just-sealed value
 
-    state = get_app_state(case_id, program)
-    if state is None:
-        state = ApplicationState(case_id=case_id, program=program)
     state.answers.update(answers)
     save_app_state(state)
 

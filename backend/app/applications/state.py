@@ -68,6 +68,10 @@ class ApplicationState(BaseModel):
     completed_follow_ups: list[str] = Field(default_factory=list)
     answers: dict[str, Any] = Field(default_factory=dict)
     questions: list[AppQuestion] = Field(default_factory=list)
+    # A sealed-SSN form field -> its sealed_ssns subject, frozen when the form is rendered, so a
+    # later roster reorder cannot reattach a member's SSN to a different member (resolve by id,
+    # not by live position).
+    sealed_ssn_subjects: dict[str, str] = Field(default_factory=dict)
 
 
 _store = db.JsonStore("applications", keys=("case_id", "program"))

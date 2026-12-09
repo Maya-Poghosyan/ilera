@@ -34,20 +34,43 @@ def _sealed_ssn_specs() -> dict[str, Any]:
     return out
 
 
+def sealed_ssn_subjects_for(form_ids: list[str], profile: CaseProfile) -> dict[str, str]:
+    """Freeze each sealed-SSN field's subject against the current roster: field id -> subject.
+
+    Captured when the form is rendered so a later roster reorder cannot reattach a member's
+    SSN to a different member. Only fields whose subject resolves now are included.
+    """
+    from app.forms.filler import _sealed_subject
+    from app.forms.schema_store import load_schema
+
+    out: dict[str, str] = {}
+    specs = _sealed_ssn_specs()
+    for form_id in form_ids:
+        for field_id in (load_schema(form_id).get("fields") or {}):
+            if field_id in specs:
+                subject = _sealed_subject(profile, specs[field_id])
+                if subject:
+                    out[field_id] = subject
+    return out
+
+
 def seal_application_ssns(
-    answers: dict[str, Any], sealed_out: dict[str, str], profile: CaseProfile
+    answers: dict[str, Any], sealed_out: dict[str, str], profile: CaseProfile,
+    *, bound_subjects: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Encrypt any sealed-SSN form answers into `sealed_out` (subject -> envelope) and return
     the answers with those keys removed.
 
-    Key Vault I/O happens here, before any DB transaction. A blank or malformed SSN is dropped
-    without sealing, never stored as plaintext. A member reference with no matching roster
-    member drops the value unsealed rather than inventing a subject.
+    Subject resolution prefers `bound_subjects` (frozen at form render), falling back to live
+    resolution for a field with no frozen binding. Key Vault I/O happens here, before any DB
+    transaction. A blank/malformed SSN, or a field whose subject cannot be resolved, is dropped
+    without sealing, never stored as plaintext.
     """
     from app.core.field_crypto import encrypt_field
     from app.forms.filler import _sealed_subject
 
     specs = _sealed_ssn_specs()
+    bound = bound_subjects or {}
     if not any(k in specs for k in answers):
         return answers
     cleaned = dict(answers)
@@ -56,7 +79,7 @@ def seal_application_ssns(
             continue
         raw = cleaned.pop(field_id)  # remove plaintext regardless of validity
         value = normalize_ssn(raw) if isinstance(raw, str) else None
-        subject = _sealed_subject(profile, spec)
+        subject = bound.get(field_id) or _sealed_subject(profile, spec)
         if value is not None and subject:
             sealed_out[subject] = encrypt_field(value)
     return cleaned
