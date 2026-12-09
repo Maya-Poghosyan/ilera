@@ -234,7 +234,7 @@ def submit_answers(
     # Seal any deferred SSNs before persisting: Key Vault I/O first, then strip the plaintext
     # from the answers and persist only the ciphertext envelope on the profile.
     sealed: dict[str, str] = {}
-    answers = seal_application_ssns(answers, sealed)
+    answers = seal_application_ssns(answers, sealed, profile)
     if sealed:
         def _store(current):
             current.sealed_ssns.update(sealed)

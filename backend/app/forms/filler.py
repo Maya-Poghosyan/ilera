@@ -31,6 +31,27 @@ def _roster_members(profile: CaseProfile) -> list[dict]:
     return [m for m in members if isinstance(m, dict) and m.get("kind") == "other"]
 
 
+def _sealed_subject(profile: CaseProfile, spec: Any) -> str | None:
+    """The sealed_ssns key for a sealed_ssn spec: a plain subject string ("recipient"), or
+    {"who":"member","index":N} / {"who":"spouse"} resolved to "household:<that member's id>"."""
+    if isinstance(spec, str):
+        return spec
+    if isinstance(spec, dict):
+        members = profile.answers.get("household.members")
+        members = members if isinstance(members, list) else []
+        if spec.get("who") == "spouse":
+            spouse = next((m for m in members if isinstance(m, dict) and m.get("kind") == "spouse"), None)
+            mid = spouse.get("id") if isinstance(spouse, dict) else None
+            return f"household:{mid}" if mid else None
+        if spec.get("who") == "member":
+            roster = _roster_members(profile)
+            idx = spec.get("index", 1) - 1
+            if 0 <= idx < len(roster):
+                mid = roster[idx].get("id")
+                return f"household:{mid}" if mid else None
+    return None
+
+
 def _household_value(profile: CaseProfile, spec: dict) -> Any:
     """Resolve a household_member spec: {"who": "spouse"|"member", "index": N, "attr": "name"|"date_of_birth"}."""
     who = spec.get("who")
@@ -105,7 +126,8 @@ def resolve_fields(form_id: str, profile: CaseProfile) -> dict[str, Any]:
         # A sealed SSN: decrypt only here, at fill time. Absent/undecryptable -> user supplies it.
         sealed_subject = spec.get("sealed_ssn")
         if sealed_subject:
-            envelope = profile.sealed_ssns.get(sealed_subject)
+            subject = _sealed_subject(profile, sealed_subject)
+            envelope = profile.sealed_ssns.get(subject) if subject else None
             if envelope:
                 from app.core.field_crypto import FieldCryptoError, decrypt_field
                 try:

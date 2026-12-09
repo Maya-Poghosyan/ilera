@@ -311,7 +311,9 @@
       "needs_user_input": true
     },
     "SOC 295 52": {
-      "profile_path": null,
+      "sealed_ssn": {
+        "who": "spouse"
+      },
       "label": "Spouse's Social Security Number",
       "needs_user_input": true
     },
@@ -358,8 +360,11 @@
       "needs_user_input": true
     },
     "SOC 295 59": {
-      "profile_path": null,
-      "label": "Household member 1 Social Security Number",
+      "sealed_ssn": {
+        "who": "member",
+        "index": 1
+      },
+      "label": "Household member 1 social security number",
       "needs_user_input": true
     },
     "SOC 295 60": {
@@ -405,8 +410,11 @@
       "needs_user_input": true
     },
     "SOC 295 66": {
-      "profile_path": null,
-      "label": "Household member 2 Social Security Number",
+      "sealed_ssn": {
+        "who": "member",
+        "index": 2
+      },
+      "label": "Household member 2 social security number",
       "needs_user_input": true
     },
     "SOC 295 67": {
@@ -452,8 +460,11 @@
       "needs_user_input": true
     },
     "SOC 295 73": {
-      "profile_path": null,
-      "label": "Household member 3 Social Security Number",
+      "sealed_ssn": {
+        "who": "member",
+        "index": 3
+      },
+      "label": "Household member 3 social security number",
       "needs_user_input": true
     },
     "SOC 295 74": {
@@ -499,8 +510,11 @@
       "needs_user_input": true
     },
     "SOC 295 80": {
-      "profile_path": null,
-      "label": "Household member 4 Social Security Number",
+      "sealed_ssn": {
+        "who": "member",
+        "index": 4
+      },
+      "label": "Household member 4 social security number",
       "needs_user_input": true
     },
     "SOC 295 81": {
@@ -546,8 +560,11 @@
       "needs_user_input": true
     },
     "SOC 295 87": {
-      "profile_path": null,
-      "label": "Household member 5 Social Security Number",
+      "sealed_ssn": {
+        "who": "member",
+        "index": 5
+      },
+      "label": "Household member 5 social security number",
       "needs_user_input": true
     },
     "SOC 295 88": {

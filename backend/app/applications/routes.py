@@ -121,7 +121,7 @@ def api_save_progress(
         # must not happen inside mutate_profile's locked transaction. `sealed` holds the new
         # ciphertext envelopes by subject; `stripped` is the answers with SSN fields removed.
         sealed: dict[str, str] = {}
-        stripped = seal_application_ssns(answers, sealed)
+        stripped = seal_application_ssns(answers, sealed, profile)
 
         def share(current):
             apply_facts(current, facts)

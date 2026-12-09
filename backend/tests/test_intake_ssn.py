@@ -56,10 +56,11 @@ def test_blank_or_malformed_ssn_is_dropped_not_sealed(fake_vault):
 def test_deferred_ssn_at_form_fill_is_sealed_not_plaintext(fake_vault):
     """A deferred SSN supplied as a form-field answer seals, strips, and never persists raw."""
     from app.applications.ssn import seal_application_ssns
+    from app.cases.models import CaseProfile
 
     sealed: dict[str, str] = {}
     answers = {"SOC 295 6": "123-45-6789", "SOC 295 47": "other"}
-    stripped = seal_application_ssns(answers, sealed)
+    stripped = seal_application_ssns(answers, sealed, CaseProfile(id="t"))
 
     assert "SOC 295 6" not in stripped and stripped["SOC 295 47"] == "other"
     assert field_crypto.decrypt_field(sealed["recipient"]) == "123456789"
@@ -79,3 +80,29 @@ def test_sealed_ssn_fills_form_field_and_defers_when_absent(fake_vault):
     r2 = resolve_fields("soc-295", without)
     assert "SOC 295 6" not in r2["resolved"]
     assert any(x["field"] == "SOC 295 6" for x in r2["needs_user_input"])
+
+
+def test_household_member_ssn_is_sealed_by_id_and_fills_roster(fake_vault):
+    """A roster member's SSN seals to household:<id> and fills that member's roster SSN field."""
+    from app.applications.ssn import seal_application_ssns
+    from app.forms.filler import resolve_fields
+
+    profile = CaseProfile(id="t")
+    profile.answers["household.members"] = [
+        {"id": "r1", "kind": "recipient", "name": "", "date_of_birth": "", "relationship": "Self",
+         "age": 70, "lives_with_recipient": True, "tax_link": "Neither", "employment_status": "Retired",
+         "gross_monthly_income": 0, "income_sources": ["No income"], "income_other": "", "income_varies": "No"},
+        {"id": "member-xyz", "kind": "other", "name": "Jane", "date_of_birth": "1990-01-01",
+         "relationship": "Child", "age": 35, "lives_with_recipient": True, "tax_link": "Neither",
+         "employment_status": "Not working", "gross_monthly_income": 0, "income_sources": ["No income"],
+         "income_other": "", "income_varies": "No"},
+    ]
+    sealed: dict[str, str] = {}
+    stripped = seal_application_ssns({"SOC 295 59": "111-22-3333"}, sealed, profile)
+
+    assert stripped == {}  # roster SSN field stripped
+    assert list(sealed) == ["household:member-xyz"]  # keyed by the member's stable id
+    assert "111-22-3333" not in str(stripped)
+
+    profile.sealed_ssns.update(sealed)
+    assert resolve_fields("soc-295", profile)["resolved"].get("SOC 295 59") == "111223333"
