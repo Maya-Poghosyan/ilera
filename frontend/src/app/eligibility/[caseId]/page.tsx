@@ -11,7 +11,7 @@ import { SiteHeader } from "@/components/site-header";
 import { useAuth } from "@/features/accounts/auth-context";
 import { determineEligibility, getEligibility } from "@/features/cases/api";
 import { EligibilityFollowUp } from "@/features/cases/eligibility-follow-up";
-import { PROGRAM_BENEFITS } from "@/features/cases/program-benefits";
+import { PROGRAM_BENEFITS, programDisplayName } from "@/features/cases/program-benefits";
 import type { EligibilityResponse } from "@/features/cases/types";
 
 const LOADING_MESSAGES = [
@@ -140,7 +140,7 @@ export default function EligibilityPage() {
                 <li key={program}>
                   <Card size="sm" className="h-full">
                     <CardHeader>
-                      <CardTitle className="font-sans text-lg">{program}</CardTitle>
+                      <CardTitle className="font-sans text-lg">{programDisplayName(program)}</CardTitle>
                     </CardHeader>
                     {(PROGRAM_BENEFITS[program] || status === "needs_info") && (
                       <CardContent className="space-y-2 font-sans text-sm text-muted-foreground">

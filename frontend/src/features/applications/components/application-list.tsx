@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { APP_STATUS_LABELS, STEP_LABELS, applicationSteps, type ApplicationEntry } from "@/features/applications/types";
-import { PROGRAM_BENEFIT_POINTS, PROGRAM_WEBSITES } from "@/features/cases/program-benefits";
+import { PROGRAM_BENEFIT_POINTS, PROGRAM_WEBSITES, programDisplayName } from "@/features/cases/program-benefits";
 export const APPLICATION_GROUPS = {
   likely: "Likely matches",
   unlikely: "Unlikely matches",
@@ -51,6 +51,7 @@ export function ApplicationList({ apps, caseId }: {
   return (
     <div className="grid items-start gap-4 xl:grid-cols-2">
       {apps.map((app) => {
+        const displayName = programDisplayName(app.program);
         const match = app.eligibility_status ?? "needs_info";
         const decision = app.determination ?? (app.status === "accepted" ? "approved" : app.status === "denied" ? "denied" : null);
         const canOpen = match === "likely" || match === "possible" || app.status !== "open";
@@ -59,19 +60,19 @@ export function ApplicationList({ apps, caseId }: {
             <CardHeader className="gap-3">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <CardTitle className="font-heading text-2xl leading-tight text-primary">
-                  {app.program}{decision && ` (${decision})`}
+                  {displayName}{decision && ` (${decision})`}
                 </CardTitle>
                 {PROGRAM_WEBSITES[app.program] && (
                   <a href={PROGRAM_WEBSITES[app.program]} target="_blank" rel="noopener noreferrer"
                     className="text-sm text-muted-foreground underline underline-offset-2 hover:text-primary">
-                    Official website<span className="sr-only"> for {app.program} (opens in a new tab)</span>
+                    Official website<span className="sr-only"> for {displayName} (opens in a new tab)</span>
                   </a>
                 )}
               </div>
               {(canOpen || caseId) && (
                 <CardAction>
                   <Button variant="outline" className={openButtonClass}
-                    aria-label={`Open ${app.program} in a new tab`}
+                    aria-label={`Open ${displayName} in a new tab`}
                     render={<Link target="_blank" rel="noopener noreferrer" href={canOpen
                       ? `/dashboard/applications?program=${encodeURIComponent(app.program)}`
                       : `/eligibility/${caseId}${match === "needs_info" ? "#eligibility-follow-up" : ""}`} />}>

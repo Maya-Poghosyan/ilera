@@ -2,6 +2,7 @@ import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { programDisplayName } from "@/features/cases/program-benefits";
 import type { ApprovalDetails } from "@/features/applications/types";
 
 export function ApprovalForm({ program, busy, error, onSave, onCancel }: {
@@ -31,7 +32,7 @@ export function ApprovalForm({ program, busy, error, onSave, onCancel }: {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <header className="space-y-2">
-        <h1 className="page-title">{program}</h1>
+        <h1 className="page-title">{programDisplayName(program)}</h1>
         <h2 className="text-2xl">Record approval</h2>
         <p className="text-muted-foreground">Add this program to Records &amp; Renewal. You can leave dates blank if you don’t know them.</p>
       </header>

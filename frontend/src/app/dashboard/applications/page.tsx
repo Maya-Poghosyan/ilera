@@ -15,6 +15,7 @@ import { DocumentChecklist, type ChecklistItem } from "@/features/applications/c
 import { DocumentSidebar } from "@/features/applications/components/document-sidebar";
 import { autofillDocuments, guideFor, SUBMISSION_DOCUMENT_GUIDANCE, type DocumentGuide } from "@/features/applications/document-guide";
 import { QuestionScreen } from "@/features/applications/components/question-screen";
+import { programDisplayName } from "@/features/cases/program-benefits";
 import { APP_STATUS_LABELS, STEP_LABELS, applicationSteps, type ApplicationStep, type ApprovalDetails, type AppStatus } from "@/features/applications/types";
 import { useApplicationFlow } from "@/features/applications/use-application-flow";
 
@@ -49,15 +50,17 @@ function StepLayout({ flow, program, step, children }: {
   const sections = applicationSteps(flow.activeApp?.has_forms ?? false);
   const sectionIndex = Math.max(0, sections.indexOf(step));
   return (
-    <div className="space-y-6">
-      <Progress aria-label="Application progress" value={((sectionIndex + 1) / sections.length) * 100} />
-      <Button variant="ghost" size="lg" className="-ml-3 text-base" disabled={flow.busy} onClick={flow.close}>
-        <ArrowLeft aria-hidden="true" className="size-5" /> Applications
-      </Button>
-      <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-[8rem_minmax(0,1fr)_8rem] sm:gap-6">
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <Button variant="ghost" size="lg" className="-ml-3 -mt-2 text-base" disabled={flow.busy} onClick={flow.close}>
+          <ArrowLeft aria-hidden="true" className="size-5" /> Applications
+        </Button>
+        <Progress aria-label="Application progress" value={((sectionIndex + 1) / sections.length) * 100} />
+      </div>
+      <div className="grid grid-cols-2 items-start gap-4 pt-1 sm:grid-cols-[8rem_minmax(0,1fr)_8rem] sm:gap-6">
         <div className="col-start-1 row-start-1"><StepArrow direction="previous" step={flow.previousStep} disabled={flow.busy} onClick={flow.goToPreviousStep} /></div>
         <div className={`col-span-2 mx-auto w-full max-w-4xl sm:col-span-1 sm:col-start-2 sm:row-start-1 ${step === "update_information" ? "space-y-3" : "space-y-6"}`}>
-          <h1 className="page-title">{program}: {STEP_LABELS[step]}</h1>
+          <h1 className="page-title">{programDisplayName(program)}: {STEP_LABELS[step]}</h1>
           {children}
         </div>
         <div className="col-start-2 row-start-1 sm:col-start-3">
@@ -99,7 +102,7 @@ export default function ApplicationsPage() {
   const error = f.failure && <p role="alert" className="text-destructive">{f.failure}</p>;
 
   if (flow.step === "loading") {
-    return <p role="status" className="py-8">Preparing your {flow.program} application…</p>;
+    return <p role="status" className="py-8">Preparing your {programDisplayName(flow.program)} application…</p>;
   }
 
   if (flow.step === "status" && activeApp && showApproval && !activeApp.renewal_record_id) {

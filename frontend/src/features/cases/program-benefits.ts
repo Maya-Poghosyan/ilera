@@ -1,3 +1,16 @@
+export const PROGRAM_DISPLAY_NAMES: Record<string, string> = {
+  IHSS: "In-Home Supportive Services (IHSS)",
+  "IHSS Provider": "In-Home Supportive Services (IHSS) Provider",
+  "VA Caregiver Support": "Veterans Affairs (VA) Caregiver Support",
+  CHAMPVA: "Civilian Health and Medical Program of the Department of Veterans Affairs (CHAMPVA)",
+  "CFRA / FMLA": "California Family Rights Act (CFRA) / Family and Medical Leave Act (FMLA)",
+  PFL: "Paid Family Leave (PFL)",
+};
+
+export function programDisplayName(program: string): string {
+  return PROGRAM_DISPLAY_NAMES[program] ?? program;
+}
+
 export const PROGRAM_BENEFITS: Record<string, string> = {
   "IHSS": "Pays for eligible in-home help with daily care.",
   "Medi-Cal": "Health coverage that can include long-term services and supports.",

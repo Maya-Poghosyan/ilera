@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
+import { programDisplayName } from "@/features/cases/program-benefits";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -128,7 +129,7 @@ export function RenewalsSection({ records }: { records: Records }) {
               <CardContent className="space-y-2 px-4 py-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-semibold">{r.program}</span>
+                    <span className="text-base font-semibold">{programDisplayName(r.program)}</span>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}>{badge.label}</span>
                   </div>
                   <div className="flex items-center gap-1">
