@@ -93,15 +93,43 @@ const DOCUMENT_MESSAGES: Record<string, string> = {
   rate_limited: "We're reading a lot of documents right now. Please try again later or enter your answers.",
 };
 
+export interface NameMismatch {
+  document_names: string[];
+  recipient_name: string;
+  caregiver_name: string;
+  message: string;
+}
+
+export interface CardValidation {
+  expected_card_type: string;
+  valid_card: boolean;
+  detected_doc_type: string;
+  confidence: number | null;
+  expired: boolean;
+  message: string;
+}
+
 export type DocumentReadResult =
-  | { ok: true; answers: Record<string, AnswerValue>; pages: Record<string, number> }
+  | {
+    ok: true;
+    answers: Record<string, AnswerValue>;
+    pages: Record<string, number>;
+    nameMismatch?: NameMismatch | null;
+    cardValidation?: CardValidation | null;
+  }
   | { ok: false; message: string };
 
 /** Reads one document and proposes answers to this application's questions. Nothing is saved. */
-export async function readApplicationDocument(caseId: string, program: string, file: Blob): Promise<DocumentReadResult> {
+export async function readApplicationDocument(
+  caseId: string,
+  program: string,
+  file: Blob,
+  documentItem?: string,
+): Promise<DocumentReadResult> {
+  const query = documentItem ? `?document_item=${encodeURIComponent(documentItem)}` : "";
   let res: Response;
   try {
-    res = await fetch(`/api/applications/${caseId}/${encodeURIComponent(program)}/documents`, {
+    res = await fetch(`/api/applications/${caseId}/${encodeURIComponent(program)}/documents${query}`, {
       method: "POST",
       headers: { "content-type": file.type || "application/octet-stream" },
       body: file,
@@ -109,10 +137,22 @@ export async function readApplicationDocument(caseId: string, program: string, f
   } catch {
     return { ok: false, message: "We couldn't reach Ilera. Check your connection and try again." };
   }
-  const body = await res.json().catch(() => null) as { answers?: Record<string, AnswerValue>; pages?: Record<string, number>; detail?: unknown } | null;
+  const body = await res.json().catch(() => null) as {
+    answers?: Record<string, AnswerValue>;
+    pages?: Record<string, number>;
+    name_mismatch?: NameMismatch | null;
+    card_validation?: CardValidation | null;
+    detail?: unknown;
+  } | null;
   if (!res.ok) {
     const code = typeof body?.detail === "string" ? body.detail : "";
     return { ok: false, message: DOCUMENT_MESSAGES[code] ?? "We couldn't read this document. Please enter your answers." };
   }
-  return { ok: true, answers: body?.answers ?? {}, pages: body?.pages ?? {} };
+  return {
+    ok: true,
+    answers: body?.answers ?? {},
+    pages: body?.pages ?? {},
+    nameMismatch: body?.name_mismatch ?? null,
+    cardValidation: body?.card_validation ?? null,
+  };
 }

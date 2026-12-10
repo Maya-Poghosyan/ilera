@@ -190,11 +190,11 @@ export function useApplicationFlow(caseId: string | null) {
   }
 
   /** Reads one file and fills the blank answers it gives; answers already given are kept. */
-  function readDocument(program: string, file: File, session: number) {
+  function readDocument(program: string, file: File, session: number, target?: { item: string; previewUrl: string }) {
     if (!caseId) return;
     const id = crypto.randomUUID();
     setDocuments((prev) => [...prev, { id, name: file.name, status: "reading" }]);
-    void readApplicationDocument(caseId, program, file).then((result) => {
+    void readApplicationDocument(caseId, program, file, target?.item).then((result) => {
       if (uploadSession.current !== session) return;
       if (!result.ok) {
         setDocuments((prev) => prev.map((d) => d.id === id ? { id, name: d.name, status: "failed", message: result.message } : d));
@@ -207,6 +207,20 @@ export function useApplicationFlow(caseId: string | null) {
       setAnswers((prev) => ({ ...prev, ...Object.fromEntries(blank.filter(([field]) => isBlank(prev[field]))) }));
       setFilledFrom((prev) => ({ ...prev, ...Object.fromEntries(blank.map(([field]) => [field, `${file.name}, page ${result.pages[field] ?? 1}`])) }));
       setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([field]) => !blank.some(([f]) => f === field))));
+      if (target) {
+        setUploads((prev) => {
+          const existing = prev[target.item];
+          if (!existing || existing.previewUrl !== target.previewUrl) return prev;
+          return {
+            ...prev,
+            [target.item]: {
+              ...existing,
+              nameMismatch: result.nameMismatch ?? null,
+              cardValidation: result.cardValidation ?? null,
+            },
+          };
+        });
+      }
       setDocuments((prev) => prev.map((d) => d.id === id ? { id, name: d.name, status: "read", filled: blank.length, kept } : d));
     });
   }
@@ -226,12 +240,13 @@ export function useApplicationFlow(caseId: string | null) {
   function uploadFor(item: string, file: File) {
     if (!caseId || flow.step !== "documents") return;
     const { program } = flow;
+    const previewUrl = URL.createObjectURL(file);
     setUploads((prev) => {
       if (prev[item]) URL.revokeObjectURL(prev[item].previewUrl);
-      return { ...prev, [item]: { name: file.name, previewUrl: URL.createObjectURL(file), type: file.type } };
+      return { ...prev, [item]: { name: file.name, previewUrl, type: file.type, nameMismatch: null, cardValidation: null } };
     });
     setChecked((prev) => prev.includes(item) ? prev : [...prev, item]);
-    readDocument(program, file, uploadSession.current);
+    readDocument(program, file, uploadSession.current, { item, previewUrl });
   }
 
   /** Frees every kept preview and forgets the uploads. */

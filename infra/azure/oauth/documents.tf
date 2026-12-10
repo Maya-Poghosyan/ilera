@@ -73,3 +73,40 @@ output "document_openai_deployment" {
   description = "DOCUMENT_OPENAI_DEPLOYMENT for the API Container App."
   value       = azurerm_cognitive_deployment.documents.name
 }
+
+# Dedicated Azure AI Document Intelligence resource for validating uploaded ID / insurance cards.
+resource "azurerm_cognitive_account" "document_intelligence" {
+  name                  = "ilera-docintel"
+  location              = var.location
+  resource_group_name   = var.resource_group
+  kind                  = "FormRecognizer"
+  sku_name              = "S0"
+  custom_subdomain_name = "ilera-docintel-01a341d5"
+
+  local_auth_enabled                 = false # managed identity only, no shared keys
+  public_network_access_enabled      = true  # the API egresses publicly; Entra auth gates access
+  outbound_network_access_restricted = true
+
+  tags = var.tags
+}
+
+resource "azurerm_role_assignment" "api_docintel_user" {
+  scope                = azurerm_cognitive_account.document_intelligence.id
+  role_definition_name = "Cognitive Services User"
+  principal_id         = data.azapi_resource.api_identity.output.identity.principalId
+}
+
+resource "azurerm_monitor_diagnostic_setting" "document_intelligence" {
+  name                       = "ilera-docintel-audit"
+  target_resource_id         = azurerm_cognitive_account.document_intelligence.id
+  log_analytics_workspace_id = local.log_analytics_workspace_id
+
+  enabled_log {
+    category_group = "audit"
+  }
+}
+
+output "document_intelligence_endpoint" {
+  description = "DOCUMENT_INTELLIGENCE_ENDPOINT for the API Container App."
+  value       = "https://${azurerm_cognitive_account.document_intelligence.custom_subdomain_name}.cognitiveservices.azure.com"
+}

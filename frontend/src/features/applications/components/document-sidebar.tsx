@@ -1,8 +1,9 @@
 "use client";
 
-import { CheckCircle2, FileText, Upload, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileText, ShieldCheck, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import type { CardValidation, NameMismatch } from "@/features/applications/api";
 import { DocumentGuideDetails } from "@/features/applications/components/document-guide-item";
 import type { DocumentGuide } from "@/features/applications/document-guide";
 
@@ -15,6 +16,10 @@ export interface DocumentUpload {
   /** Object URL for the file, used for the preview. */
   previewUrl: string;
   type: string;
+  /** Set when names found on the uploaded document do not match care recipient or caregiver. */
+  nameMismatch?: NameMismatch | null;
+  /** Set when Azure AI Document Intelligence checked whether this upload matches the expected card type. */
+  cardValidation?: CardValidation | null;
 }
 
 /** A right-side panel for one checklist item: what it is, where to get it, and an upload field. */
@@ -80,11 +85,71 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onClose 
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
           {upload && (
-            <div className="space-y-2">
+            <div className="space-y-3">
               <p className="flex items-center gap-2 text-sm text-foreground">
-                <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                {upload.nameMismatch || (upload.cardValidation && (!upload.cardValidation.valid_card || upload.cardValidation.expired)) ? (
+                  <AlertTriangle aria-hidden="true" className="size-4 shrink-0 text-amber-600" />
+                ) : (
+                  <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                )}
                 <span className="truncate">{upload.name}</span>
               </p>
+              {upload.cardValidation && (!upload.cardValidation.valid_card || upload.cardValidation.expired) && (
+                <div
+                  role="alert"
+                  className="space-y-1.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+                >
+                  <p className="flex items-center gap-1.5 font-medium">
+                    <AlertTriangle aria-hidden="true" className="size-4 shrink-0 text-amber-700" />
+                    {upload.cardValidation.expired
+                      ? "Expired document flag"
+                      : ["photo_id", "social_security_card", "health_insurance_card"].includes(upload.cardValidation.expected_card_type)
+                        ? "Card check flag"
+                        : "Document check flag"}
+                  </p>
+                  <p className="text-xs leading-relaxed text-amber-900">
+                    {upload.cardValidation.message}
+                  </p>
+                </div>
+              )}
+              {upload.cardValidation && upload.cardValidation.valid_card && !upload.cardValidation.expired && (
+                <p className="flex items-center gap-1.5 text-xs text-primary">
+                  <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0" />
+                  <span>{upload.cardValidation.message}</span>
+                </p>
+              )}
+              {upload.nameMismatch && (
+                <div
+                  role="alert"
+                  className="space-y-1.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+                >
+                  <p className="flex items-center gap-1.5 font-medium">
+                    <AlertTriangle aria-hidden="true" className="size-4 shrink-0 text-amber-700" />
+                    Name mismatch flag
+                  </p>
+                  <p className="text-xs leading-relaxed text-amber-900">
+                    {upload.nameMismatch.message}
+                  </p>
+                  <dl className="space-y-0.5 text-xs text-amber-900">
+                    <div>
+                      <dt className="inline font-medium">On document: </dt>
+                      <dd className="inline">{upload.nameMismatch.document_names.join(", ")}</dd>
+                    </div>
+                    {upload.nameMismatch.recipient_name && (
+                      <div>
+                        <dt className="inline font-medium">Care recipient: </dt>
+                        <dd className="inline">{upload.nameMismatch.recipient_name}</dd>
+                      </div>
+                    )}
+                    {upload.nameMismatch.caregiver_name && (
+                      <div>
+                        <dt className="inline font-medium">Caregiver: </dt>
+                        <dd className="inline">{upload.nameMismatch.caregiver_name}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </div>
+              )}
               <DocumentPreview upload={upload} />
             </div>
           )}

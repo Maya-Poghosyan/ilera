@@ -159,6 +159,11 @@ export default function ApplicationsPage() {
     const optionalGuides = flow.step === "documents" ? autofillDocuments(activeApp.program) : [];
     const optionalItems: ChecklistItem[] = optionalGuides.map((guide) => ({ key: guide.title, label: guide.title }));
     const uploadedKeys = new Set(Object.keys(f.uploads));
+    const flaggedKeys = new Set(
+      Object.entries(f.uploads)
+        .filter(([, u]) => Boolean(u.nameMismatch || (u.cardValidation && (!u.cardValidation.valid_card || u.cardValidation.expired))))
+        .map(([key]) => key),
+    );
     // The title and guide for the item whose side panel is open.
     const optionalByTitle = new Map(optionalGuides.map((guide) => [guide.title, guide]));
     const selectedGuide: DocumentGuide | undefined = selectedDoc
@@ -203,7 +208,7 @@ export default function ApplicationsPage() {
                 {items.length ? (
                   <DocumentChecklist
                     items={items.map((item) => ({ key: item, label: item }))}
-                    checked={f.checked} uploaded={uploadedKeys} disabled={f.busy}
+                    checked={f.checked} uploaded={uploadedKeys} flagged={flaggedKeys} disabled={f.busy}
                     onToggle={(key, selected) => f.setChecked((prev) => selected ? [...prev, key] : prev.filter((v) => v !== key))}
                     onOpen={setSelectedDoc}
                   />
@@ -215,7 +220,7 @@ export default function ApplicationsPage() {
                     <h3 className="text-xl">Optional documents for autofill</h3>
                     <DocumentChecklist
                       items={optionalItems}
-                      checked={f.checked} uploaded={uploadedKeys} disabled={f.busy}
+                      checked={f.checked} uploaded={uploadedKeys} flagged={flaggedKeys} disabled={f.busy}
                       onToggle={(key, selected) => f.setChecked((prev) => selected ? [...prev, key] : prev.filter((v) => v !== key))}
                       onOpen={setSelectedDoc}
                     />

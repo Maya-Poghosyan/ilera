@@ -1,0 +1,88 @@
+{
+  "sources": [
+    {
+      "document_id": "CDSS-IHSS-PROGRAM-OVERVIEW-WEB",
+      "program": "ihss",
+      "agency": "CDSS",
+      "collection": "IHSS-Official-Web",
+      "title": "In-Home Supportive Services (IHSS) Program Overview (CDSS)",
+      "source_url": "https://www.cdss.ca.gov/in-home-supportive-services",
+      "priority": "P0",
+      "authority_level": "state_agency_guidance",
+      "distribution": "shareable",
+      "tags": ["ihss", "california", "eligibility", "application"],
+      "jurisdictions": ["CA"],
+      "applicable_programs": ["ihss"]
+    },
+    {
+      "document_id": "CDSS-IHSS-APPLY-WEB",
+      "program": "ihss",
+      "agency": "CDSS",
+      "collection": "IHSS-Official-Web",
+      "title": "How to Apply for In-Home Supportive Services (CDSS)",
+      "source_url": "https://www.cdss.ca.gov/inforesources/ihss/how-to-apply",
+      "priority": "P0",
+      "authority_level": "state_agency_guidance",
+      "distribution": "shareable",
+      "tags": ["ihss", "california", "apply", "soc-295", "soc-873"],
+      "jurisdictions": ["CA"],
+      "applicable_programs": ["ihss"]
+    },
+    {
+      "document_id": "COVEREDCA-IDENTITY-VERIFICATION-WEB",
+      "program": "medical",
+      "agency": "Covered-California",
+      "collection": "MediCal-CoveredCA-Web",
+      "title": "Covered California Accepted Identity Documents",
+      "source_url": "https://www.coveredca.com/enrollment/documents/identity",
+      "priority": "P1",
+      "authority_level": "state_agency_guidance",
+      "distribution": "shareable",
+      "tags": ["medi-cal", "covered-california", "identity", "documents"],
+      "jurisdictions": ["CA"],
+      "applicable_programs": ["medical"]
+    },
+    {
+      "document_id": "EDD-PFL-OVERVIEW-WEB",
+      "program": "pfl",
+      "agency": "California-EDD",
+      "collection": "PFL-Official-Web",
+      "title": "California Paid Family Leave (PFL) for Caregivers (EDD)",
+      "source_url": "https://edd.ca.gov/en/disability/paid_family_leave/",
+      "priority": "P0",
+      "authority_level": "state_agency_guidance",
+      "distribution": "shareable",
+      "tags": ["pfl", "california", "edd", "caregiver"],
+      "jurisdictions": ["CA"],
+      "applicable_programs": ["pfl"]
+    },
+    {
+      "document_id": "VA-CAREGIVER-CHAMPVA-DOCS-WEB",
+      "program": "va",
+      "agency": "VA",
+      "collection": "VA-Caregiver-Web",
+      "title": "CHAMPVA Supporting Documents and Eligibility (VA.gov)",
+      "source_url": "https://www.va.gov/family-and-caregiver-benefits/health-and-disability/champva/",
+      "priority": "P0",
+      "authority_level": "federal_agency_guidance",
+      "distribution": "shareable",
+      "tags": ["va", "champva", "caregiver", "documents"],
+      "jurisdictions": ["US"],
+      "applicable_programs": ["va"]
+    },
+    {
+      "document_id": "MEDICARE-CARD-OVERVIEW-WEB",
+      "program": "medicare",
+      "agency": "CMS",
+      "collection": "Medicare-Official-Web",
+      "title": "Your Medicare Card and Number (Medicare.gov)",
+      "source_url": "https://www.medicare.gov/basics/get-started-with-medicare/using-medicare/your-medicare-card",
+      "priority": "P1",
+      "authority_level": "federal_agency_guidance",
+      "distribution": "shareable",
+      "tags": ["medicare", "card", "coverage"],
+      "jurisdictions": ["US"],
+      "applicable_programs": ["medicare"]
+    }
+  ]
+}

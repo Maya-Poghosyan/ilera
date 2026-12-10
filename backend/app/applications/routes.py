@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, model_validator
@@ -294,7 +294,11 @@ def api_preview_stitched(
 
 @router.post("/api/applications/{case_id}/{program}/documents", response_model=DocumentAnswers)
 async def api_read_application_document(
-    case_id: str, program: str, request: Request, _: str = Depends(require_case_access)
+    case_id: str,
+    program: str,
+    request: Request,
+    document_item: str = Query(default="", max_length=200),
+    _: str = Depends(require_case_access),
 ) -> DocumentAnswers:
     """Read one document (the raw request body) in memory and propose answers to this application's questions.
 
@@ -307,6 +311,7 @@ async def api_read_application_document(
         upload = Upload.parse(await _read_body(request))
         if not spend_limit.allow():
             raise DocumentError(ErrorCode.RATE_LIMITED)
-        return await run_in_threadpool(read_application_document, upload, state.questions)
+        profile = get_profile(case_id)
+        return await run_in_threadpool(read_application_document, upload, state.questions, profile, document_item)
     except DocumentError as err:
         raise HTTPException(HTTP_STATUS[err.code], err.code.value) from None

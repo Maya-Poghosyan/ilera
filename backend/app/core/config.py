@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     # research and email scanning, reached with managed identity.
     document_openai_endpoint: str = ""      # e.g. https://<resource>.openai.azure.com
     document_openai_deployment: str = ""
+    # Dedicated Azure AI Document Intelligence resource for validating uploaded cards (Photo ID,
+    # Social Security card, Medi-Cal/insurance cards), reached with managed identity.
+    document_intelligence_endpoint: str = ""  # e.g. https://<resource>.cognitiveservices.azure.com
 
     # Public reference guides (PDFs fetched from agencies) in Azure Blob Storage, read with the
     # API's managed identity.
@@ -77,9 +80,13 @@ class Settings(BaseSettings):
     # identity. Keyed by a schema's pdf_path. Falls back to data/forms/ when unset (dev/tests).
     forms_blob_account_url: str = ""  # e.g. https://ilerastorage.blob.core.windows.net
 
+    # Firecrawl Zero-PHI policy ingestion (used offline/CI for scraping public .gov policy sources).
+    firecrawl_api_key: str = ""
+    firecrawl_base_url: str = "https://api.firecrawl.dev"
+
 
     @field_validator("openai_base_url", "azure_functions_url", "reference_guides_blob_account_url",
-                     "forms_blob_account_url")
+                     "forms_blob_account_url", "firecrawl_base_url")
     @classmethod
     def _https(cls, value: str) -> str:
         if value and urlparse(value).scheme != "https":
@@ -95,6 +102,17 @@ class Settings(BaseSettings):
                           and not u.username and not u.password and u.port in (None, 443)
                           and u.path in ("", "/") and not u.query and not u.fragment):
             raise ValueError("must be a bare https://<resource>.openai.azure.com origin")
+        return value
+
+    @field_validator("document_intelligence_endpoint")
+    @classmethod
+    def _document_intelligence(cls, value: str) -> str:
+        """A bare https://<resource>.cognitiveservices.azure.com origin, nothing else."""
+        u = urlparse(value)
+        if value and not (u.scheme == "https" and u.hostname and u.hostname.endswith(".cognitiveservices.azure.com")
+                          and not u.username and not u.password and u.port in (None, 443)
+                          and u.path in ("", "/") and not u.query and not u.fragment):
+            raise ValueError("must be a bare https://<resource>.cognitiveservices.azure.com origin")
         return value
 
     @field_validator("email_key_vault_url")

@@ -167,3 +167,183 @@ def test_ihss_application_flow_uses_form_plan_merges_questions_and_stitches_pdfs
     # Every IHSS form fills individually too.
     for fid in ALL_IHSS_FORMS:
         assert fill_pdf(fid, profile).startswith(b"%PDF")
+
+
+def test_document_name_mismatch_checks_recipient_and_caregiver(monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    import app.applications.documents as app_docs
+    from app.intake.documents.upload import Upload
+
+    profile = CaseProfile(
+        id="case-name-check",
+        care_recipient=CareRecipient(first_name="Maya", last_name="Poghosyan", name="Maya Poghosyan"),
+        caregiver=Caregiver(first_name="Armen", last_name="Poghosyan", name="Armen Poghosyan"),
+    )
+
+    assert app_docs.check_document_name_mismatch(["MAYA POGHOSYAN"], {}, profile) is None
+    assert app_docs.check_document_name_mismatch(["Poghosyan, Maya"], {}, profile) is None
+    assert app_docs.check_document_name_mismatch(["Maya S. Poghosyan"], {}, profile) is None
+    assert app_docs.check_document_name_mismatch(["Armen Poghosyan"], {}, profile) is None
+    assert app_docs.check_document_name_mismatch([], {}, profile) is None
+    assert app_docs.check_document_name_mismatch(["John Doe"], {}, CaseProfile(id="blank")) is None
+
+    mismatch = app_docs.check_document_name_mismatch(["Maria Elena Garcia"], {}, profile)
+    assert mismatch is not None
+    assert mismatch.document_names == ["Maria Elena Garcia"]
+    assert mismatch.recipient_name == "Maya Poghosyan"
+    assert mismatch.caregiver_name == "Armen Poghosyan"
+    assert "Maria Elena Garcia" in mismatch.message
+
+    answer_mismatch = app_docs.check_document_name_mismatch(
+        [],
+        {"recipient.first_name": "Maria", "recipient.last_name": "Garcia"},
+        profile,
+    )
+    assert answer_mismatch is not None
+    assert answer_mismatch.document_names == ["Maria Garcia"]
+
+    schema = app_docs.RawReading.model_json_schema()
+    assert set(schema["required"]) == {"values", "document_names"}
+
+    monkeypatch.setattr(app_docs, "get_settings", lambda: SimpleNamespace(
+        document_openai_endpoint="https://example.invalid",
+        document_openai_deployment="doc-model",
+    ))
+    monkeypatch.setattr(app_docs, "open_client", lambda *args, **kwargs: None)
+    monkeypatch.setattr(app_docs, "structured_completion", lambda *args, **kwargs: app_docs.RawReading(
+        values=[],
+        document_names=["Maria Elena Garcia"],
+    ))
+    monkeypatch.setattr(app_docs, "private_transport_logs", nullcontext)
+
+    import pymupdf
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((50, 72), "CALIFORNIA IDENTIFICATION CARD Full Legal Name: Maria Elena Garcia DOB 05/14/1948")
+    pdf_bytes = doc.tobytes()
+    doc.close()
+
+    result = app_docs.read_application_document(Upload.parse(pdf_bytes), [], profile)
+    assert result.name_mismatch is not None
+    assert result.name_mismatch.document_names == ["Maria Elena Garcia"]
+
+
+def test_azure_document_intelligence_card_validation(monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    import app.applications.document_intelligence as di
+    import app.applications.documents as app_docs
+    from app.core.config import Settings
+    from app.intake.documents.upload import Upload
+    import pymupdf
+    import pytest
+
+    assert Settings(document_intelligence_endpoint="https://ilera-docintel-01a341d5.cognitiveservices.azure.com").document_intelligence_endpoint
+    with pytest.raises(ValueError):
+        Settings(document_intelligence_endpoint="https://evil.example.com")
+
+    assert di.expected_card_type("Photo ID") == "photo_id"
+    assert di.expected_card_type("Social Security card") == "social_security_card"
+    assert di.expected_card_type("Social Security benefit letter") is None
+    assert di.expected_card_type("Medi-Cal card (Benefits Identification Card)") == "health_insurance_card"
+    assert di.expected_card_type("Proof of address") == "proof_of_address"
+    assert di.expected_card_type("IHSS Health Care Certification (form SOC 873)") is None
+
+    valid_dl = di._evaluate_result("photo_id", {
+        "analyzeResult": {
+            "documents": [{
+                "docType": "idDocument.driverLicense",
+                "confidence": 0.96,
+                "fields": {
+                    "FirstName": {"valueString": "MAYA"},
+                    "LastName": {"valueString": "POGHOSYAN"},
+                    "DateOfExpiration": {"valueDate": "2031-02-27"},
+                },
+            }],
+        },
+    })
+    assert valid_dl.validation.valid_card is True
+    assert valid_dl.validation.expired is False
+    assert valid_dl.extracted_names == ["MAYA POGHOSYAN"]
+
+    expired_dl = di._evaluate_result("photo_id", {
+        "analyzeResult": {
+            "documents": [{
+                "docType": "idDocument.driverLicense",
+                "confidence": 0.92,
+                "fields": {
+                    "FirstName": {"valueString": "MAYA"},
+                    "LastName": {"valueString": "POGHOSYAN"},
+                    "DateOfExpiration": {"valueDate": "2020-01-01"},
+                },
+            }],
+        },
+    })
+    assert expired_dl.validation.valid_card is True
+    assert expired_dl.validation.expired is True
+    assert "expired" in expired_dl.validation.message.lower()
+
+    not_a_card = di._evaluate_result("photo_id", {"analyzeResult": {"documents": []}})
+    assert not_a_card.validation.valid_card is False
+
+    wrong_card = di._evaluate_result("social_security_card", {
+        "analyzeResult": {
+            "documents": [{"docType": "idDocument.driverLicense", "confidence": 0.95, "fields": {}}],
+        },
+    })
+    assert wrong_card.validation.valid_card is False
+
+    valid_medi_cal = di._evaluate_result("health_insurance_card", {
+        "analyzeResult": {
+            "documents": [{
+                "docType": "healthInsuranceCard.us",
+                "confidence": 0.89,
+                "fields": {
+                    "Insurer": {"valueString": "MEDI-CAL"},
+                    "Member": {"valueObject": {"Name": {"valueString": "Maria Elena Garcia"}}},
+                },
+            }],
+        },
+    })
+    assert valid_medi_cal.validation.valid_card is True
+    assert valid_medi_cal.extracted_names == ["Maria Elena Garcia"]
+
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((50, 72), "MEDI-CAL BENEFITS IDENTIFICATION CARD Member: Maria Elena Garcia")
+    pdf_bytes = doc.tobytes()
+    doc.close()
+    upload = Upload.parse(pdf_bytes)
+
+    monkeypatch.setattr(di, "get_settings", lambda: SimpleNamespace(document_intelligence_endpoint="https://ilera-docintel-01a341d5.cognitiveservices.azure.com"))
+    monkeypatch.setattr(di, "_analyze_with_azure", lambda endpoint, model_id, up: {
+        "analyzeResult": {
+            "documents": [{
+                "docType": "healthInsuranceCard.us",
+                "confidence": 0.91,
+                "fields": {"Member": {"valueObject": {"Name": {"valueString": "Maria Elena Garcia"}}}},
+            }],
+        },
+    })
+    monkeypatch.setattr(app_docs, "get_settings", lambda: SimpleNamespace(
+        document_openai_endpoint="https://example.invalid",
+        document_openai_deployment="doc-model",
+    ))
+    monkeypatch.setattr(app_docs, "open_client", lambda *args, **kwargs: None)
+    monkeypatch.setattr(app_docs, "structured_completion", lambda *args, **kwargs: app_docs.RawReading(
+        values=[],
+        document_names=[],
+    ))
+    monkeypatch.setattr(app_docs, "private_transport_logs", nullcontext)
+
+    profile = CaseProfile(id="case-di", care_recipient=CareRecipient(first_name="Maya", last_name="Poghosyan", name="Maya Poghosyan"))
+    result = app_docs.read_application_document(upload, [], profile, document_item="Medi-Cal card (Benefits Identification Card)")
+    assert result.card_validation is not None
+    assert result.card_validation.valid_card is True
+    assert result.name_mismatch is not None
+    assert result.name_mismatch.document_names == ["Maria Elena Garcia"]
+
+    # Fail-open behavior if Azure endpoint fails transiently.
+    monkeypatch.setattr(di, "_analyze_with_azure", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("boom")))
+    assert di.validate_card_upload(upload, "Photo ID") is None

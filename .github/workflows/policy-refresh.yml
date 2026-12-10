@@ -1,0 +1,75 @@
+name: Policy Refresh (Firecrawl Zero-PHI)
+
+# Crawls curated official .gov / agency policy URLs declared in
+# backend/data/knowledge/firecrawl_sources.json via Firecrawl and uploads the refreshed
+# corpus files as a workflow artifact (or commits via PR when requested). Zero PHI ever leaves
+# the app: only public policy URLs are fetched.
+on:
+  workflow_dispatch:
+    inputs:
+      program:
+        description: Optional program filter (e.g. ihss, medical, pfl, va, medicare)
+        type: string
+        default: ""
+      dry_run:
+        description: Validate URLs and scope metadata without calling Firecrawl
+        type: boolean
+        default: false
+      include_manifest:
+        description: Also re-fetch existing manifest.json source URLs (including official policy PDFs)
+        type: boolean
+        default: false
+      pdf_mode:
+        description: Firecrawl v2 PDF parser mode (auto, fast, or ocr)
+        type: choice
+        default: auto
+        options: [auto, fast, ocr]
+      max_pages:
+        description: Optional PDF page cap per document (leave empty for unlimited)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: pip install --no-cache-dir -r requirements.txt
+
+      - name: Run Firecrawl Zero-PHI policy sync
+        working-directory: backend
+        env:
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+        run: |
+          args=(-m app.rag.firecrawl_ingest --pdf-mode "${{ inputs.pdf_mode }}")
+          if [ -n "${{ inputs.program }}" ]; then
+            args+=(--program "${{ inputs.program }}")
+          fi
+          if [ -n "${{ inputs.max_pages }}" ]; then
+            args+=(--max-pages "${{ inputs.max_pages }}")
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          if [ "${{ inputs.include_manifest }}" = "true" ]; then
+            args+=(--include-manifest)
+          fi
+          python "${args[@]}"
+
+      - name: Upload refreshed corpus diff
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: refreshed-knowledge-corpus
+          path: backend/data/knowledge/
+          retention-days: 14
