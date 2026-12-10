@@ -5,8 +5,138 @@
     "program": "IHSS-Provider",
     "agency": "CDSS",
     "pdf_path": "CDSS/IHSS-Provider/SOC-2256.pdf",
-    "total_fields": 43,
-    "notes": "Scaffold - field mappings not yet authored"
+    "total_fields": 41,
+    "notes": "Mapped to CaseProfile + question groups + skip_fields."
   },
-  "fields": {}
+  "fields": {
+    "IHSS Recipient Case Number": {"profile_path": null, "label": "IHSS Recipient Case Number", "needs_user_input": true},
+    "RECIPIENT NAME FIRST MIDDLE LAST": {"profile_path": "care_recipient.name", "label": "Recipient Name (First, Middle, Last)"},
+    "Provider Name Pg 1 1": {"profile_path": "caregiver.name", "label": "Provider 1 Name"},
+    "PROVIDER NUMBER1": {"profile_path": null, "label": "Provider 1 Number", "needs_user_input": true},
+    "HOURS ASSIGNED PER WEEK1": {"profile_path": null, "label": "Provider 1 Hours Assigned Per Week", "needs_user_input": true},
+    "Provider Name Pg 1 2": {"profile_path": null, "label": "Provider 2 Name", "needs_user_input": true},
+    "PROVIDER NUMBER2": {"profile_path": null, "label": "Provider 2 Number", "needs_user_input": true},
+    "HOURS ASSIGNED PER WEEK2": {"profile_path": null, "label": "Provider 2 Hours Assigned Per Week", "needs_user_input": true},
+    "Provider Name Pg 1 3": {"profile_path": null, "label": "Provider 3 Name", "needs_user_input": true},
+    "PROVIDER NUMBER3": {"profile_path": null, "label": "Provider 3 Number", "needs_user_input": true},
+    "HOURS ASSIGNED PER WEEK3": {"profile_path": null, "label": "Provider 3 Hours Assigned Per Week", "needs_user_input": true},
+    "Provider Name Pg 1 4": {"profile_path": null, "label": "Provider 4 Name", "needs_user_input": true},
+    "PROVIDER NUMBER4": {"profile_path": null, "label": "Provider 4 Number", "needs_user_input": true},
+    "HOURS ASSIGNED PER WEEK4": {"profile_path": null, "label": "Provider 4 Hours Assigned Per Week", "needs_user_input": true},
+    "Provider Name Pg 1 5": {"profile_path": null, "label": "Provider 5 Name", "needs_user_input": true},
+    "PROVIDER NUMBER5": {"profile_path": null, "label": "Provider 5 Number", "needs_user_input": true},
+    "HOURS ASSIGNED PER WEEK5": {"profile_path": null, "label": "Provider 5 Hours Assigned Per Week", "needs_user_input": true},
+    "Text1": {"profile_path": null, "label": "Recipient's total maximum weekly hours", "needs_user_input": true},
+    "DATE pg 2": {"profile_path": null, "label": "Recipient signature date", "needs_user_input": true},
+    "Recipient Name Pg 2": {"profile_path": "care_recipient.name", "label": "Recipient Name (Page 2)"},
+    "AUTHORIZED REPRESENTATIVE IF RECIPIENT CANNOT SIGN ON THEIR OWN BEHALF": {"profile_path": null, "label": "Authorized Representative Name", "needs_user_input": true},
+    "Relationship to Recipient": {"profile_path": null, "label": "Authorized Representative Relationship to Recipient", "needs_user_input": true},
+    "TELEPHONE NUMBER": {"profile_path": null, "label": "Authorized Representative Telephone Number", "needs_user_input": true},
+    "DATE_2": {"profile_path": null, "label": "Authorized Representative signature date", "needs_user_input": true},
+    "DATE_3": {"profile_path": null, "label": "Provider 1 signature date", "needs_user_input": true},
+    "PROVIDER 1 PRINTED NAME AND PROVIDER NUMBER": {"profile_path": null, "label": "Provider 1 Printed Name and Provider Number", "needs_user_input": true},
+    "TELEPHONE NUMBER_2": {"profile_path": "caregiver.phone", "label": "Provider 1 Telephone Number"},
+    "DATE_4": {"profile_path": null, "label": "Provider 2 signature date", "needs_user_input": true},
+    "PROVIDER 2 PRINTED NAME AND PROVIDER NUMBER": {"profile_path": null, "label": "Provider 2 Printed Name and Provider Number", "needs_user_input": true},
+    "TELEPHONE NUMBER_3": {"profile_path": null, "label": "Provider 2 Telephone Number", "needs_user_input": true},
+    "DATE_5": {"profile_path": null, "label": "Provider 3 signature date", "needs_user_input": true},
+    "PROVIDER 3 PRINTED NAME AND PROVIDER NUMBER": {"profile_path": null, "label": "Provider 3 Printed Name and Provider Number", "needs_user_input": true},
+    "TELEPHONE NUMBER_4": {"profile_path": null, "label": "Provider 3 Telephone Number", "needs_user_input": true},
+    "DATE_6": {"profile_path": null, "label": "Provider 4 signature date", "needs_user_input": true},
+    "PROVIDER 4 PRINTED NAME AND PROVIDER NUMBER": {"profile_path": null, "label": "Provider 4 Printed Name and Provider Number", "needs_user_input": true},
+    "TELEPHONE NUMBER_5": {"profile_path": null, "label": "Provider 4 Telephone Number", "needs_user_input": true},
+    "DATE_7": {"profile_path": null, "label": "Provider 5 signature date", "needs_user_input": true},
+    "PROVIDER 5 PRINTED NAME AND PROVIDER NUMBER": {"profile_path": null, "label": "Provider 5 Printed Name and Provider Number", "needs_user_input": true},
+    "TELEPHONE NUMBER_6": {"profile_path": null, "label": "Provider 5 Telephone Number", "needs_user_input": true},
+    "WORKER NAME FIRST MIDDLE LAST": {"profile_path": null, "label": "County Use Only: Worker Name", "needs_user_input": true},
+    "Worker Phone pg 3": {"profile_path": null, "label": "County Use Only: Worker Phone", "needs_user_input": true}
+  },
+  "groups": [
+    {
+      "id": "ihss_case_number",
+      "prompt": "What is the County IHSS Case number for the recipient (if known)?",
+      "inputs": [
+        {
+          "key": "ihss_case_number",
+          "label": "IHSS Recipient Case Number",
+          "fields": ["IHSS Recipient Case Number"],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "ihss_provider_number",
+      "prompt": "What is your IHSS Provider Number (if assigned)?",
+      "inputs": [
+        {
+          "key": "provider_number",
+          "label": "Provider 1 Number",
+          "fields": ["PROVIDER NUMBER1"],
+          "required": false
+        },
+        {
+          "key": "provider_name_and_number",
+          "label": "Provider 1 Printed Name and Provider Number (for signature acknowledgment)",
+          "fields": ["PROVIDER 1 PRINTED NAME AND PROVIDER NUMBER"],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "workweek_schedule",
+      "prompt": "What are the recipient's maximum weekly hours and hours assigned to Provider 1?",
+      "inputs": [
+        {"key": "recipient_max_weekly_hours", "label": "Recipient's total maximum weekly hours", "fields": ["Text1"]},
+        {"key": "provider_1_hours_per_week", "label": "Provider 1 hours assigned per week", "fields": ["HOURS ASSIGNED PER WEEK1"]}
+      ]
+    },
+    {
+      "id": "additional_providers_workweek",
+      "prompt": "Other providers sharing the recipient's authorized weekly hours",
+      "opt_in": "Does the recipient have additional providers (Providers 2–5) on this workweek agreement?",
+      "inputs": [
+        {"key": "p2_name", "label": "Provider 2 Name", "fields": ["Provider Name Pg 1 2"], "required": false},
+        {"key": "p2_num", "label": "Provider 2 Number", "fields": ["PROVIDER NUMBER2"], "required": false},
+        {"key": "p2_hrs", "label": "Provider 2 Hours/Week", "fields": ["HOURS ASSIGNED PER WEEK2"], "required": false},
+        {"key": "p2_ack", "label": "Provider 2 Printed Name & Number", "fields": ["PROVIDER 2 PRINTED NAME AND PROVIDER NUMBER"], "required": false},
+        {"key": "p2_phone", "label": "Provider 2 Phone", "fields": ["TELEPHONE NUMBER_3"], "required": false},
+        {"key": "p3_name", "label": "Provider 3 Name", "fields": ["Provider Name Pg 1 3"], "required": false},
+        {"key": "p3_num", "label": "Provider 3 Number", "fields": ["PROVIDER NUMBER3"], "required": false},
+        {"key": "p3_hrs", "label": "Provider 3 Hours/Week", "fields": ["HOURS ASSIGNED PER WEEK3"], "required": false},
+        {"key": "p3_ack", "label": "Provider 3 Printed Name & Number", "fields": ["PROVIDER 3 PRINTED NAME AND PROVIDER NUMBER"], "required": false},
+        {"key": "p3_phone", "label": "Provider 3 Phone", "fields": ["TELEPHONE NUMBER_4"], "required": false},
+        {"key": "p4_name", "label": "Provider 4 Name", "fields": ["Provider Name Pg 1 4"], "required": false},
+        {"key": "p4_num", "label": "Provider 4 Number", "fields": ["PROVIDER NUMBER4"], "required": false},
+        {"key": "p4_hrs", "label": "Provider 4 Hours/Week", "fields": ["HOURS ASSIGNED PER WEEK4"], "required": false},
+        {"key": "p4_ack", "label": "Provider 4 Printed Name & Number", "fields": ["PROVIDER 4 PRINTED NAME AND PROVIDER NUMBER"], "required": false},
+        {"key": "p4_phone", "label": "Provider 4 Phone", "fields": ["TELEPHONE NUMBER_5"], "required": false},
+        {"key": "p5_name", "label": "Provider 5 Name", "fields": ["Provider Name Pg 1 5"], "required": false},
+        {"key": "p5_num", "label": "Provider 5 Number", "fields": ["PROVIDER NUMBER5"], "required": false},
+        {"key": "p5_hrs", "label": "Provider 5 Hours/Week", "fields": ["HOURS ASSIGNED PER WEEK5"], "required": false},
+        {"key": "p5_ack", "label": "Provider 5 Printed Name & Number", "fields": ["PROVIDER 5 PRINTED NAME AND PROVIDER NUMBER"], "required": false},
+        {"key": "p5_phone", "label": "Provider 5 Phone", "fields": ["TELEPHONE NUMBER_6"], "required": false}
+      ]
+    },
+    {
+      "id": "authorized_representative_workweek",
+      "prompt": "If an Authorized Representative signs on the recipient's behalf, provide their name, relationship, and phone number",
+      "opt_in": "Is an Authorized Representative signing on the recipient's behalf?",
+      "inputs": [
+        {"key": "name", "label": "Authorized Representative Name", "fields": ["AUTHORIZED REPRESENTATIVE IF RECIPIENT CANNOT SIGN ON THEIR OWN BEHALF"]},
+        {"key": "relationship", "label": "Relationship to Recipient", "fields": ["Relationship to Recipient"]},
+        {"key": "phone", "label": "Telephone Number", "fields": ["TELEPHONE NUMBER"]}
+      ]
+    }
+  ],
+  "skip_fields": [
+    {"field": "DATE pg 2", "reason": "signed by hand on the printed form"},
+    {"field": "DATE_2", "reason": "signed by hand on the printed form"},
+    {"field": "DATE_3", "reason": "signed by hand on the printed form"},
+    {"field": "DATE_4", "reason": "signed by hand on the printed form"},
+    {"field": "DATE_5", "reason": "signed by hand on the printed form"},
+    {"field": "DATE_6", "reason": "signed by hand on the printed form"},
+    {"field": "DATE_7", "reason": "signed by hand on the printed form"},
+    {"field": "WORKER NAME FIRST MIDDLE LAST", "reason": "For county use only (Worker name)"},
+    {"field": "Worker Phone pg 3", "reason": "For county use only (Worker phone)"}
+  ]
 }

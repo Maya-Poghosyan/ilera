@@ -23,6 +23,27 @@
       "when": "caregiver.relationship != ''",
       "when_description": "Included when a caregiver who may serve as the paid provider is identified.",
       "facts": ["caregiver.relationship"]
+    },
+    {
+      "form_id": "soc-821",
+      "description": "SOC 821 — Assessment of Need for Protective Supervision, completed by a physician/clinician when 24-hour safety supervision is needed.",
+      "when": "'Supervision for safety' in care_recipient.care_needs",
+      "when_description": "Included when the recipient needs supervision for safety due to cognitive or mental impairment.",
+      "facts": ["care_recipient.care_needs"]
+    },
+    {
+      "form_id": "soc-825",
+      "description": "SOC 825 — Protective Supervision 24-Hours-a-Day Coverage Plan, documenting how continuous supervision is arranged.",
+      "when": "'Supervision for safety' in care_recipient.care_needs",
+      "when_description": "Included alongside SOC 821 when supervision for safety is needed.",
+      "facts": ["care_recipient.care_needs"]
+    },
+    {
+      "form_id": "soc-321",
+      "description": "SOC 321 — Request for Order and Consent for Paramedical Services, signed by a physician for skilled tasks.",
+      "when": "'Regular injections' in care_recipient.care_needs or 'Wound care' in care_recipient.care_needs or 'Catheter care' in care_recipient.care_needs",
+      "when_description": "Included when the recipient reports needing paramedical tasks such as injections, wound care, or catheter care.",
+      "facts": ["care_recipient.care_needs"]
     }
   ],
   "documents": [

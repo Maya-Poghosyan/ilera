@@ -32,6 +32,16 @@ def test_determine_forms_includes_gated_items_only_when_facts_support_them():
     assert any("county IHSS office" in step for step in result.next_steps)
 
 
+def test_determine_forms_includes_protective_supervision_and_paramedical_when_needed():
+    p = _profile()
+    write_fact(p, "care_recipient.state", "CA")
+    write_fact(p, "care_recipient.care_needs", ["Supervision for safety", "Wound care"])
+    write_fact(p, "caregiver.relationship", "Parent")
+
+    result = determine_forms(p, "ihss")
+    assert result.form_ids == ["soc-295", "soc-873", "soc-426a", "soc-821", "soc-825", "soc-321"]
+
+
 def test_determine_forms_excludes_gated_items_when_facts_unknown():
     p = _profile()
     write_fact(p, "care_recipient.state", "CA")  # nothing else known

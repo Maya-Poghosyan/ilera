@@ -34,6 +34,29 @@ def _sealed_ssn_specs() -> dict[str, Any]:
     return out
 
 
+@cache
+def _grouped_ssn_fields() -> dict[str, tuple[list[str], Any]]:
+    """Grouped question field_id (`<group.id>.<input.key>`) -> (pdf_field_ids, sealed_ssn spec)."""
+    from app.forms.schema_store import all_schemas
+
+    specs = _sealed_ssn_specs()
+    out: dict[str, tuple[list[str], Any]] = {}
+    for schema in all_schemas():
+        for group in schema.get("groups") or []:
+            gid = group.get("id")
+            if not gid:
+                continue
+            for inp in group.get("inputs") or []:
+                key = inp.get("key")
+                fields = [f for f in (inp.get("fields") or []) if f in specs]
+                if key and fields:
+                    qid = f"{gid}.{key}"
+                    existing_fields, _ = out.get(qid, ([], None))
+                    merged = list(dict.fromkeys([*existing_fields, *fields]))
+                    out[qid] = (merged, specs[fields[0]])
+    return out
+
+
 def sealed_ssn_subjects_for(form_ids: list[str], profile: CaseProfile) -> dict[str, str]:
     """Freeze each sealed-SSN field's subject against the current roster: field id -> subject.
 
@@ -61,35 +84,35 @@ def seal_application_ssns(
     """Encrypt any sealed-SSN form answers into `sealed_out` (subject -> envelope) and return
     the answers with those keys removed.
 
-    A plain string subject ("recipient") resolves directly. A member/spouse reference uses the
-    subject frozen in `bound_subjects` at form render; without a frozen binding it is dropped
-    unsealed rather than resolved live, so a roster reorder can never seal to the wrong member.
-    Key Vault I/O happens here, before any DB transaction. A blank/malformed SSN, or a field
-    whose subject cannot be resolved, is dropped without sealing, never stored as plaintext.
+    Accepts both raw PDF field keys (e.g. "SOC 295 6") and grouped question keys
+    (e.g. "recipient_social_security_number.ssn", "household_member_1.ssn").
+    A plain string subject ("recipient", "caregiver") resolves directly. A member/spouse
+    reference uses the subject frozen in `bound_subjects` at form render; without a frozen
+    binding it is dropped unsealed rather than resolved live, so a roster reorder can never
+    seal to the wrong member. Key Vault I/O happens here, before any DB transaction.
     """
     from app.core.field_crypto import encrypt_field
-    # `profile` is kept for signature stability; member/spouse subjects now come only from the
-    # frozen bindings, never from a live positional lookup.
     _ = profile
 
     specs = _sealed_ssn_specs()
+    grouped = _grouped_ssn_fields()
     bound = bound_subjects or {}
-    if not any(k in specs for k in answers):
+    if not any(k in specs or k in grouped for k in answers):
         return answers
     cleaned = dict(answers)
-    for field_id, spec in specs.items():
-        if field_id not in cleaned:
+    for answer_key in list(cleaned):
+        if answer_key in specs:
+            pdf_fields, spec = [answer_key], specs[answer_key]
+        elif answer_key in grouped:
+            pdf_fields, spec = grouped[answer_key]
+        else:
             continue
-        raw = cleaned.pop(field_id)  # remove plaintext regardless of validity
+        raw = cleaned.pop(answer_key)  # remove plaintext regardless of validity
         value = normalize_ssn(raw) if isinstance(raw, str) else None
-        # A plain string subject ("recipient") has no positional ambiguity, so live resolution is
-        # safe. A member/spouse reference must use the subject frozen at render; falling back to
-        # live positional resolution here could seal to the wrong member after a reorder, so an
-        # unbound reference is dropped unsealed instead.
         if isinstance(spec, str):
             subject = spec
         else:
-            subject = bound.get(field_id)
+            subject = next((bound[f] for f in pdf_fields if f in bound), None)
         if value is not None and subject:
             sealed_out[subject] = encrypt_field(value)
     return cleaned

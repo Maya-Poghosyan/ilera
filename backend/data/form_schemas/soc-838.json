@@ -5,8 +5,96 @@
     "program": "IHSS-Provider",
     "agency": "CDSS",
     "pdf_path": "CDSS/IHSS-Provider/SOC-838.pdf",
-    "total_fields": 21,
-    "notes": "Scaffold - field mappings not yet authored"
+    "total_fields": 17,
+    "notes": "Mapped to CaseProfile + question groups + skip_fields."
   },
-  "fields": {}
+  "fields": {
+    "Text Field 12": {"profile_path": null, "label": "IHSS Recipient Case Number", "needs_user_input": true},
+    "Text Field 13": {"profile_path": "care_recipient.name", "label": "Recipient Name (First, Middle, Last)"},
+    "Text Field 16": {"profile_path": "caregiver.name", "label": "Provider Name (First, Middle, Last)"},
+    "Text Field 19": {"profile_path": null, "label": "Provider Identification Number", "needs_user_input": true},
+    "Text Field 20": {"profile_path": null, "label": "Hours Assigned Per Month", "needs_user_input": true},
+    "Text Field 21": {"profile_path": null, "label": "Recipient signature mark box", "needs_user_input": true},
+    "Text Field 23": {"profile_path": null, "label": "Recipient signature date", "needs_user_input": true},
+    "Text Field 24": {"profile_path": null, "label": "Authorized Representative Name", "needs_user_input": true},
+    "Text Field 25": {"profile_path": null, "label": "Authorized Representative Relationship to Recipient", "needs_user_input": true},
+    "Text Field 26": {"profile_path": null, "label": "Authorized Representative Telephone Number", "needs_user_input": true},
+    "Text Field 27": {"profile_path": null, "label": "Authorized Representative signature mark box", "needs_user_input": true},
+    "Text Field 28": {"profile_path": null, "label": "Authorized Representative signature date", "needs_user_input": true},
+    "Text Field 29": {"profile_path": null, "label": "Provider signature mark box", "needs_user_input": true},
+    "Text Field 30": {"profile_path": null, "label": "Provider signature date", "needs_user_input": true},
+    "Text Field 31": {"profile_path": null, "label": "County use only — Comments", "needs_user_input": true},
+    "Text Field 32": {"profile_path": null, "label": "County use only — Social Worker Name", "needs_user_input": true},
+    "Text Field 35": {"profile_path": null, "label": "County use only — Social Worker Identification Number", "needs_user_input": true}
+  },
+  "groups": [
+    {
+      "id": "ihss_case_number",
+      "prompt": "What is the County IHSS Case number for the recipient (if known)?",
+      "inputs": [
+        {
+          "key": "ihss_case_number",
+          "label": "IHSS Recipient Case Number",
+          "fields": ["Text Field 12"],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "ihss_provider_number",
+      "prompt": "What is your IHSS Provider Identification Number (if assigned)?",
+      "inputs": [
+        {
+          "key": "provider_number",
+          "label": "Provider Identification Number",
+          "fields": ["Text Field 19"],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "assigned_hours",
+      "prompt": "How many authorized IHSS hours per month are being assigned to this provider?",
+      "inputs": [
+        {
+          "key": "hours_per_month",
+          "label": "Hours Assigned Per Month",
+          "fields": ["Text Field 20"]
+        }
+      ]
+    },
+    {
+      "id": "authorized_representative_hours_assignment",
+      "prompt": "If an Authorized Representative signs on the recipient's behalf, provide their name, relationship, and phone number",
+      "opt_in": "Is an Authorized Representative signing on the recipient's behalf?",
+      "inputs": [
+        {
+          "key": "name",
+          "label": "Authorized Representative Name",
+          "fields": ["Text Field 24"]
+        },
+        {
+          "key": "relationship",
+          "label": "Relationship to Recipient",
+          "fields": ["Text Field 25"]
+        },
+        {
+          "key": "phone",
+          "label": "Telephone Number",
+          "fields": ["Text Field 26"]
+        }
+      ]
+    }
+  ],
+  "skip_fields": [
+    {"field": "Text Field 21", "reason": "signed by hand on the printed form"},
+    {"field": "Text Field 23", "reason": "signed by hand on the printed form"},
+    {"field": "Text Field 27", "reason": "signed by hand on the printed form"},
+    {"field": "Text Field 28", "reason": "signed by hand on the printed form"},
+    {"field": "Text Field 29", "reason": "signed by hand on the printed form"},
+    {"field": "Text Field 30", "reason": "signed by hand on the printed form"},
+    {"field": "Text Field 31", "reason": "For county use only (Comments)"},
+    {"field": "Text Field 32", "reason": "For county use only (Social Worker Name)"},
+    {"field": "Text Field 35", "reason": "For county use only (Social Worker Identification Number)"}
+  ]
 }

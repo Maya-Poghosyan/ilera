@@ -5,8 +5,150 @@
     "program": "IHSS",
     "agency": "CDSS",
     "pdf_path": "CDSS/IHSS/SOC-825.pdf",
-    "total_fields": 0,
-    "notes": "Scaffold - field mappings not yet authored"
+    "total_fields": 15,
+    "notes": "Mapped to CaseProfile + question groups + skip_fields."
   },
-  "fields": {}
+  "fields": {
+    "name": {
+      "profile_path": "care_recipient.name",
+      "label": "Name of IHSS Recipient"
+    },
+    "phone": {
+      "profile_path": "care_recipient.phone",
+      "label": "Recipient's Telephone #"
+    },
+    "address": {
+      "composite": {
+        "format": "full_address",
+        "paths": [
+          "care_recipient.street_address",
+          "care_recipient.city",
+          "care_recipient.state",
+          "care_recipient.zip_code"
+        ]
+      },
+      "label": "Address of IHSS Recipient"
+    },
+    "name 2": {
+      "profile_path": "caregiver.name",
+      "label": "Name of Primary Contact Responsible"
+    },
+    "phone 2": {
+      "profile_path": "caregiver.phone",
+      "label": "Primary Contact's Telephone #"
+    },
+    "relationship": {
+      "profile_path": "caregiver.relationship",
+      "label": "Relationship to Recipient"
+    },
+    "name 3": {
+      "profile_path": null,
+      "label": "Name of Care Provider (1)",
+      "needs_user_input": true
+    },
+    "phone 3": {
+      "profile_path": null,
+      "label": "Care Provider (1) Contact Phone #",
+      "needs_user_input": true
+    },
+    "name 4": {
+      "profile_path": null,
+      "label": "Name of Care Provider (2)",
+      "needs_user_input": true
+    },
+    "phone 4": {
+      "profile_path": null,
+      "label": "Care Provider (2) Contact Phone #",
+      "needs_user_input": true
+    },
+    "name 5": {
+      "profile_path": null,
+      "label": "Name of Care Provider (3)",
+      "needs_user_input": true
+    },
+    "phone 5": {
+      "profile_path": null,
+      "label": "Care Provider (3) Contact Phone #",
+      "needs_user_input": true
+    },
+    "description 1": {
+      "profile_path": null,
+      "label": "Describe the implementation of the Protective Supervision 24-Hour-A-Day Coverage Plan",
+      "needs_user_input": true
+    },
+    "date": {
+      "profile_path": null,
+      "label": "Signature Date",
+      "needs_user_input": true
+    },
+    "phone 6": {
+      "profile_path": null,
+      "label": "Social Worker Contact Phone Number",
+      "needs_user_input": true
+    }
+  },
+  "groups": [
+    {
+      "id": "protective_supervision_coverage_providers",
+      "prompt": "Who are the care providers covering the 24-hour Protective Supervision plan?",
+      "inputs": [
+        {
+          "key": "provider_1_name",
+          "label": "Care Provider 1 Name",
+          "fields": ["name 3"]
+        },
+        {
+          "key": "provider_1_phone",
+          "label": "Care Provider 1 Phone",
+          "fields": ["phone 3"]
+        },
+        {
+          "key": "provider_2_name",
+          "label": "Care Provider 2 Name (if any)",
+          "fields": ["name 4"],
+          "required": false
+        },
+        {
+          "key": "provider_2_phone",
+          "label": "Care Provider 2 Phone",
+          "fields": ["phone 4"],
+          "required": false
+        },
+        {
+          "key": "provider_3_name",
+          "label": "Care Provider 3 Name (if any)",
+          "fields": ["name 5"],
+          "required": false
+        },
+        {
+          "key": "provider_3_phone",
+          "label": "Care Provider 3 Phone",
+          "fields": ["phone 5"],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "protective_supervision_coverage_plan",
+      "prompt": "Describe how 24-hour-a-day supervision will be covered (including caregivers, day programs, or respite)",
+      "inputs": [
+        {
+          "key": "description",
+          "label": "24-hour coverage plan description",
+          "type": "long_text",
+          "fields": ["description 1"]
+        }
+      ]
+    }
+  ],
+  "skip_fields": [
+    {
+      "field": "date",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "phone 6",
+      "reason": "For county use (Social Worker contact phone number)"
+    }
+  ]
 }

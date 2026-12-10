@@ -6,7 +6,7 @@
     "agency": "CDSS",
     "pdf_path": "CDSS/IHSS-Provider/SOC-426.pdf",
     "total_fields": 30,
-    "notes": "Scaffold - field mappings not yet authored"
+    "notes": "Mapped to CaseProfile + caregiver sealed SSN + question groups"
   },
   "fields": {
     "SOC 426 Pg 3 2": {
@@ -78,7 +78,7 @@
       "label": "Telephone number (with area code) for the provider"
     },
     "SOC 426 Pg 3 14": {
-      "profile_path": null,
+      "sealed_ssn": "caregiver",
       "label": "Social Security number",
       "needs_user_input": true,
       "confidence": "medium"
@@ -389,23 +389,13 @@
           }
         }
       ]
-    },
-    {
-      "id": "provider_signature_date",
-      "prompt": "What date did you (the provider) sign this form?",
-      "inputs": [
-        {
-          "key": "date",
-          "label": "Date signed",
-          "type": "date",
-          "fields": [
-            "SOC 426 Pg 5 1"
-          ]
-        }
-      ]
     }
   ],
   "skip_fields": [
+    {
+      "field": "SOC 426 Pg 5 1",
+      "reason": "signed by hand on the printed form"
+    },
     {
       "field": "SOC 426 Pg 5 3",
       "reason": "signed by hand on the printed form"

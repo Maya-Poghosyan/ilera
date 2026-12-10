@@ -6,7 +6,385 @@
     "agency": "CDSS",
     "pdf_path": "CDSS/IHSS/SOC-873.pdf",
     "total_fields": 42,
-    "notes": "Scaffold - field mappings not yet authored"
+    "notes": "Mapped to CaseProfile; county-use, signature, and clinician-only sections skipped."
   },
-  "fields": {}
+  "fields": {
+    "SOC 873  1": {
+      "profile_path": "care_recipient.name",
+      "label": "Applicant/Recipient Name"
+    },
+    "SOC 873  2": {
+      "profile_path": "care_recipient.date_of_birth",
+      "label": "Date of Birth",
+      "format": "date"
+    },
+    "SOC 873  3": {
+      "composite": {
+        "format": "full_address",
+        "paths": [
+          "care_recipient.street_address",
+          "care_recipient.city",
+          "care_recipient.state",
+          "care_recipient.zip_code"
+        ]
+      },
+      "label": "Address"
+    },
+    "SOC 873  4": {
+      "profile_path": "care_recipient.county",
+      "label": "County of Residence"
+    },
+    "SOC 873  5": {
+      "profile_path": null,
+      "label": "IHSS Case #",
+      "needs_user_input": true
+    },
+    "SOC 873  6": {
+      "profile_path": null,
+      "label": "IHSS Worker Name (for county use)",
+      "needs_user_input": true
+    },
+    "SOC 873  7": {
+      "profile_path": null,
+      "label": "IHSS Worker Phone # (for county use)",
+      "needs_user_input": true
+    },
+    "SOC 873  8": {
+      "profile_path": null,
+      "label": "IHSS Worker Fax # (for county use)",
+      "needs_user_input": true
+    },
+    "SOC 873  9": {
+      "profile_path": "care_recipient.name",
+      "label": "Applicant/Recipient Printed Name (Authorization to Release Health Care Information)"
+    },
+    "APPLICANTRECIPIENT OR LEGAL GUARDIANCONSERVATOR": {
+      "profile_path": null,
+      "label": "Signature of Applicant/Recipient or Legal Guardian/Conservator",
+      "needs_user_input": true
+    },
+    "SOC 873  10": {
+      "profile_path": null,
+      "label": "Authorization signature date (month)",
+      "needs_user_input": true
+    },
+    "SOC 873  11": {
+      "profile_path": null,
+      "label": "Authorization signature date (day)",
+      "needs_user_input": true
+    },
+    "SOC 873  12": {
+      "profile_path": null,
+      "label": "Authorization signature date (year)",
+      "needs_user_input": true
+    },
+    "Witness if the individual signs with an X": {
+      "profile_path": null,
+      "label": "Witness signature (if individual signs with an X)",
+      "needs_user_input": true
+    },
+    "SOC 873  14": {
+      "profile_path": null,
+      "label": "Witness signature date (month)",
+      "needs_user_input": true
+    },
+    "SOC 873  15": {
+      "profile_path": null,
+      "label": "Witness signature date (day)",
+      "needs_user_input": true
+    },
+    "SOC 873  16": {
+      "profile_path": null,
+      "label": "Witness signature date (year)",
+      "needs_user_input": true
+    },
+    "SOC 873  17": {
+      "profile_path": "care_recipient.name",
+      "label": "Applicant/Recipient Name (Page 2)"
+    },
+    "SOC 873  18": {
+      "profile_path": null,
+      "label": "IHSS Case # (Page 2)",
+      "needs_user_input": true
+    },
+    "soc 873 19": {
+      "profile_path": null,
+      "label": "Unable to independently perform ADL/IADL — Yes (clinician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "soc 873 20": {
+      "profile_path": null,
+      "label": "Unable to independently perform ADL/IADL — No (clinician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "soc 873 21": {
+      "profile_path": null,
+      "label": "IHSS recommended to prevent out-of-home care — Yes (clinician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "soc 873 22": {
+      "profile_path": null,
+      "label": "IHSS recommended to prevent out-of-home care — No (clinician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 873  23": {
+      "profile_path": null,
+      "label": "Description of physical/mental condition or functional limitation (clinician only)",
+      "needs_user_input": true
+    },
+    "soc 873 24": {
+      "profile_path": null,
+      "label": "Expected to last 12+ months or result in death within 12 months — Yes (clinician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "soc 873 25": {
+      "profile_path": null,
+      "label": "Expected to last 12+ months or result in death within 12 months — No (clinician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 873  26": {
+      "profile_path": null,
+      "label": "Nature of services provided (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873  27": {
+      "profile_path": null,
+      "label": "Length of time services provided (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873  28": {
+      "profile_path": null,
+      "label": "Frequency of contact (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873  29": {
+      "profile_path": null,
+      "label": "Date last provided services — month (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873 30": {
+      "profile_path": null,
+      "label": "Date last provided services — day (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873  31": {
+      "profile_path": null,
+      "label": "Date last provided services — year (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873  32": {
+      "profile_path": null,
+      "label": "Licensed Health Care Professional Name (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873  33": {
+      "profile_path": null,
+      "label": "Licensed Health Care Professional Title (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873  34": {
+      "profile_path": null,
+      "label": "Licensed Health Care Professional Address (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873  35": {
+      "profile_path": null,
+      "label": "Licensed Health Care Professional Phone (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873  36": {
+      "profile_path": null,
+      "label": "Licensed Health Care Professional Fax (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873  37": {
+      "profile_path": null,
+      "label": "Licensed Health Care Professional Signature Date (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873  38": {
+      "profile_path": null,
+      "label": "Professional License Number (clinician only)",
+      "needs_user_input": true
+    },
+    "SOC 873  39": {
+      "profile_path": null,
+      "label": "Licensing Authority (clinician only)",
+      "needs_user_input": true
+    },
+    "undefined": {
+      "profile_path": null,
+      "label": "Clinician section radio control (clinician only)",
+      "type": "radio",
+      "needs_user_input": true
+    },
+    "NO": {
+      "profile_path": null,
+      "label": "Clinician section radio control NO (clinician only)",
+      "type": "radio",
+      "needs_user_input": true
+    }
+  },
+  "groups": [
+    {
+      "id": "ihss_case_number",
+      "prompt": "What is the County IHSS Case number for the recipient (if known)?",
+      "inputs": [
+        {
+          "key": "ihss_case_number",
+          "label": "County IHSS Case #",
+          "fields": [
+            "SOC 873  5",
+            "SOC 873  18"
+          ],
+          "required": false,
+          "help": "Leave blank if you don't have a case number yet."
+        }
+      ]
+    }
+  ],
+  "skip_fields": [
+    {
+      "field": "SOC 873  6",
+      "reason": "To be completed by the county (IHSS Worker Name)"
+    },
+    {
+      "field": "SOC 873  7",
+      "reason": "To be completed by the county (IHSS Worker Phone #)"
+    },
+    {
+      "field": "SOC 873  8",
+      "reason": "To be completed by the county (IHSS Worker Fax #)"
+    },
+    {
+      "field": "APPLICANTRECIPIENT OR LEGAL GUARDIANCONSERVATOR",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 873  10",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 873  11",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 873  12",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "Witness if the individual signs with an X",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 873  14",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 873  15",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 873  16",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "soc 873 19",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "soc 873 20",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "soc 873 21",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "soc 873 22",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  23",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "soc 873 24",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "soc 873 25",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  26",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  27",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  28",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  29",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873 30",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  31",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  32",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  33",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  34",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  35",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  36",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  37",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  38",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "SOC 873  39",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "undefined",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    },
+    {
+      "field": "NO",
+      "reason": "To be completed by a Licensed Health Care Professional Only"
+    }
+  ]
 }

@@ -49,20 +49,17 @@
       "label": "Zip Code"
     },
     "SOC 295 11": {
-      "profile_path": null,
-      "label": "Telephone",
-      "needs_user_input": true,
-      "confidence": "medium"
+      "profile_path": "care_recipient.phone",
+      "label": "Telephone"
     },
     "SOC 295 12": {
-      "profile_path": null,
-      "label": "Email",
-      "needs_user_input": true,
-      "confidence": "medium"
+      "profile_path": "care_recipient.email",
+      "label": "Email"
     },
     "SOC 295 13": {
       "profile_path": "care_recipient.date_of_birth",
-      "label": "Date of Birth"
+      "label": "Date of Birth",
+      "format": "date"
     },
     "SOC 295 14": {
       "profile_path": null,
@@ -178,12 +175,14 @@
       "label": "Do you receive SSI/SSP benefits? Yes",
       "type": "checkbox",
       "check_when": "SSI",
+      "needs_user_input": true,
       "confidence": "medium"
     },
     "SOC 295 40": {
-      "profile_path": null,
+      "profile_path": "care_recipient.current_benefits",
       "label": "Do you receive SSI/SSP benefits? — No",
       "type": "checkbox",
+      "check_when_not": "SSI",
       "needs_user_input": true,
       "confidence": "medium"
     },
@@ -318,27 +317,47 @@
       "needs_user_input": true
     },
     "SOC 295 53": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 1,
+        "attr": "relationship"
+      },
       "label": "Household member 1: Parent (check if yes)",
       "type": "checkbox",
+      "check_when": "Parent",
       "needs_user_input": true
     },
     "SOC 295 54": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 1,
+        "attr": "relationship"
+      },
       "label": "Household member 1: Child (check if yes)",
       "type": "checkbox",
+      "check_when": "Child",
       "needs_user_input": true
     },
     "SOC 295 55": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 1,
+        "attr": "relationship"
+      },
       "label": "Household member 1: Other Relative (check if yes)",
       "type": "checkbox",
+      "check_when": ["Sibling", "Other relative", "Grandparent", "Grandchild", "Parent-in-law", "Child-in-law"],
       "needs_user_input": true
     },
     "SOC 295 56": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 1,
+        "attr": "relationship"
+      },
       "label": "Household member 1: Non-Relative (check if yes)",
       "type": "checkbox",
+      "check_when": ["Friend or neighbor", "Unrelated person"],
       "needs_user_input": true
     },
     "SOC 295 57": {
@@ -368,27 +387,47 @@
       "needs_user_input": true
     },
     "SOC 295 60": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 2,
+        "attr": "relationship"
+      },
       "label": "Household member 2: Parent (check if yes)",
       "type": "checkbox",
+      "check_when": "Parent",
       "needs_user_input": true
     },
     "SOC 295 61": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 2,
+        "attr": "relationship"
+      },
       "label": "Household member 2: Child (check if yes)",
       "type": "checkbox",
+      "check_when": "Child",
       "needs_user_input": true
     },
     "SOC 295 62": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 2,
+        "attr": "relationship"
+      },
       "label": "Household member 2: Other Relative (check if yes)",
       "type": "checkbox",
+      "check_when": ["Sibling", "Other relative", "Grandparent", "Grandchild", "Parent-in-law", "Child-in-law"],
       "needs_user_input": true
     },
     "SOC 295 63": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 2,
+        "attr": "relationship"
+      },
       "label": "Household member 2: Non-Relative (check if yes)",
       "type": "checkbox",
+      "check_when": ["Friend or neighbor", "Unrelated person"],
       "needs_user_input": true
     },
     "SOC 295 64": {
@@ -418,27 +457,47 @@
       "needs_user_input": true
     },
     "SOC 295 67": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 3,
+        "attr": "relationship"
+      },
       "label": "Household member 3: Parent (check if yes)",
       "type": "checkbox",
+      "check_when": "Parent",
       "needs_user_input": true
     },
     "SOC 295 68": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 3,
+        "attr": "relationship"
+      },
       "label": "Household member 3: Child (check if yes)",
       "type": "checkbox",
+      "check_when": "Child",
       "needs_user_input": true
     },
     "SOC 295 69": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 3,
+        "attr": "relationship"
+      },
       "label": "Household member 3: Other Relative (check if yes)",
       "type": "checkbox",
+      "check_when": ["Sibling", "Other relative", "Grandparent", "Grandchild", "Parent-in-law", "Child-in-law"],
       "needs_user_input": true
     },
     "SOC 295 70": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 3,
+        "attr": "relationship"
+      },
       "label": "Household member 3: Non-Relative (check if yes)",
       "type": "checkbox",
+      "check_when": ["Friend or neighbor", "Unrelated person"],
       "needs_user_input": true
     },
     "SOC 295 71": {
@@ -468,27 +527,47 @@
       "needs_user_input": true
     },
     "SOC 295 74": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 4,
+        "attr": "relationship"
+      },
       "label": "Household member 4: Parent (check if yes)",
       "type": "checkbox",
+      "check_when": "Parent",
       "needs_user_input": true
     },
     "SOC 295 75": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 4,
+        "attr": "relationship"
+      },
       "label": "Household member 4: Child (check if yes)",
       "type": "checkbox",
+      "check_when": "Child",
       "needs_user_input": true
     },
     "SOC 295 76": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 4,
+        "attr": "relationship"
+      },
       "label": "Household member 4: Other Relative (check if yes)",
       "type": "checkbox",
+      "check_when": ["Sibling", "Other relative", "Grandparent", "Grandchild", "Parent-in-law", "Child-in-law"],
       "needs_user_input": true
     },
     "SOC 295 77": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 4,
+        "attr": "relationship"
+      },
       "label": "Household member 4: Non-Relative (check if yes)",
       "type": "checkbox",
+      "check_when": ["Friend or neighbor", "Unrelated person"],
       "needs_user_input": true
     },
     "SOC 295 78": {
@@ -518,27 +597,47 @@
       "needs_user_input": true
     },
     "SOC 295 81": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 5,
+        "attr": "relationship"
+      },
       "label": "Household member 5: Parent (check if yes)",
       "type": "checkbox",
+      "check_when": "Parent",
       "needs_user_input": true
     },
     "SOC 295 82": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 5,
+        "attr": "relationship"
+      },
       "label": "Household member 5: Child (check if yes)",
       "type": "checkbox",
+      "check_when": "Child",
       "needs_user_input": true
     },
     "SOC 295 83": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 5,
+        "attr": "relationship"
+      },
       "label": "Household member 5: Other Relative (check if yes)",
       "type": "checkbox",
+      "check_when": ["Sibling", "Other relative", "Grandparent", "Grandchild", "Parent-in-law", "Child-in-law"],
       "needs_user_input": true
     },
     "SOC 295 84": {
-      "profile_path": null,
+      "household_member": {
+        "who": "member",
+        "index": 5,
+        "attr": "relationship"
+      },
       "label": "Household member 5: Non-Relative (check if yes)",
       "type": "checkbox",
+      "check_when": ["Friend or neighbor", "Unrelated person"],
       "needs_user_input": true
     },
     "SOC 295 85": {
@@ -867,7 +966,15 @@
       "label": "Representative's Telephone Number"
     },
     "SOC 295 1043": {
-      "profile_path": "caregiver.address",
+      "composite": {
+        "format": "full_address",
+        "paths": [
+          "caregiver.street_address",
+          "caregiver.city",
+          "caregiver.state",
+          "caregiver.zip_code"
+        ]
+      },
       "label": "Representative's Address"
     },
     "SOC 295 1044": {
@@ -1194,6 +1301,9 @@
             "No"
           ],
           "option_fields": {
+            "Yes": [
+              "SOC 295 39"
+            ],
             "No": [
               "SOC 295 40"
             ]
@@ -1809,9 +1919,9 @@
     },
     {
       "id": "communication_accommodations",
-      "prompt": "If you are blind or visually impaired, which alternative formats do you prefer for each type of document?",
+      "prompt": "If you are blind, which alternative formats do you prefer for each type of document?",
       "help": "Choose one option for each document type. Providing this information will not affect eligibility.",
-      "applies_when": "vision_status.recipient_visually_impaired == 'Yes'",
+      "applies_when": "vision_status.recipient_blind == 'Yes'",
       "inputs": [
         {
           "key": "notices_of_action_accommodation",
@@ -1919,8 +2029,7 @@
           "key": "timesheets_telephonic_ran",
           "label": "If Telephonic System, enter 4-digit RAN",
           "fields": [
-            "SOC 295 1010",
-            "SOC 295 1030"
+            "SOC 295 1010"
           ],
           "required": false,
           "help": "Enter the 4-digit RAN if you selected the Telephonic System."
@@ -2066,6 +2175,15 @@
           }
         },
         {
+          "key": "timesheets_telephonic_ran",
+          "label": "If Telephonic System, enter 4-digit RAN",
+          "fields": [
+            "SOC 295 1030"
+          ],
+          "required": false,
+          "help": "Enter the 4-digit RAN if you selected the Telephonic System."
+        },
+        {
           "key": "timesheets_county_support_details",
           "label": "If you selected County Support for Timesheets, describe the requested support (including blind‑only services)",
           "type": "long_text",
@@ -2079,6 +2197,10 @@
     }
   ],
   "skip_fields": [
+    {
+      "field": "SOC 295 1049",
+      "reason": "Agency use only — Medi-Cal Aid Code (for staff)"
+    },
     {
       "field": "SOC 295 88",
       "reason": "Instruction text shown on the page"

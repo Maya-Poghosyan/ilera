@@ -5,8 +5,275 @@
     "program": "IHSS",
     "agency": "CDSS",
     "pdf_path": "CDSS/IHSS/SOC-839.pdf",
-    "total_fields": 30,
-    "notes": "Scaffold - field mappings not yet authored"
+    "total_fields": 22,
+    "notes": "Mapped to CaseProfile + question groups + skip_fields."
   },
-  "fields": {}
+  "fields": {
+    "SOC 839 3": {
+      "profile_path": "care_recipient.name",
+      "label": "Applicant’s/Recipient’s Name"
+    },
+    "SOC 839 4": {
+      "profile_path": null,
+      "label": "IHSS Case Number",
+      "needs_user_input": true
+    },
+    "SOC 839 5": {
+      "profile_path": null,
+      "label": "Date",
+      "needs_user_input": true
+    },
+    "SOC 839 6": {
+      "profile_path": null,
+      "label": "Who is completing this form: I am the IHSS Applicant/Recipient",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 839 7": {
+      "profile_path": null,
+      "label": "Who is completing this form: I am the Legal Representative of the Applicant/Recipient",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 839 8": {
+      "profile_path": null,
+      "label": "Legal Representative relationship: Conservator (of an adult)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 839 11": {
+      "profile_path": null,
+      "label": "Authorized Representative’s Name",
+      "needs_user_input": true
+    },
+    "SOC 839 12": {
+      "profile_path": null,
+      "label": "Authorized Representative’s Street Address",
+      "needs_user_input": true
+    },
+    "SOC 839 13": {
+      "profile_path": null,
+      "label": "Authorized Representative’s City",
+      "needs_user_input": true
+    },
+    "SOC 839 14": {
+      "profile_path": null,
+      "label": "Authorized Representative’s State",
+      "needs_user_input": true
+    },
+    "SOC 839 15": {
+      "profile_path": null,
+      "label": "Authorized Representative’s Zip Code",
+      "needs_user_input": true
+    },
+    "SOC 839 16": {
+      "profile_path": null,
+      "label": "Authorized Representative’s Email Address",
+      "needs_user_input": true
+    },
+    "SOC 839 17": {
+      "profile_path": null,
+      "label": "Authorized Representative’s Telephone Number",
+      "needs_user_input": true
+    },
+    "SOC 839 20": {
+      "profile_path": null,
+      "label": "Digital signature marker for Applicant/Recipient",
+      "needs_user_input": true
+    },
+    "SOC 839 22": {
+      "profile_path": null,
+      "label": "Date Signed (Applicant/Recipient or Legal Representative)",
+      "needs_user_input": true
+    },
+    "SOC 839 23": {
+      "profile_path": null,
+      "label": "Printed Name of Applicant/Recipient or Legal Representative",
+      "needs_user_input": true
+    },
+    "SOC 839 24": {
+      "profile_path": null,
+      "label": "Digital signature marker for Authorized Representative",
+      "needs_user_input": true
+    },
+    "SOC 839 26": {
+      "profile_path": null,
+      "label": "Date Signed (Authorized Representative)",
+      "needs_user_input": true
+    },
+    "SOC 839 27": {
+      "profile_path": null,
+      "label": "Witness/Notary instruction marker",
+      "needs_user_input": true
+    },
+    "SOC 839 28": {
+      "profile_path": null,
+      "label": "Name of Witness/Notary Public",
+      "needs_user_input": true
+    },
+    "SOC 839 29": {
+      "profile_path": null,
+      "label": "Digital signature marker for Witness/Notary Public",
+      "needs_user_input": true
+    },
+    "SOC 839 31": {
+      "profile_path": null,
+      "label": "Date Signed (Witness/Notary Public)",
+      "needs_user_input": true
+    }
+  },
+  "groups": [
+    {
+      "id": "ihss_case_number",
+      "prompt": "What is the County IHSS Case number for the recipient (if known)?",
+      "inputs": [
+        {
+          "key": "ihss_case_number",
+          "label": "County IHSS Case #",
+          "fields": [
+            "SOC 839 4"
+          ],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "authorized_representative_completer",
+      "prompt": "Who is completing this Authorized Representative designation?",
+      "inputs": [
+        {
+          "key": "role",
+          "label": "Completing as",
+          "type": "single_select",
+          "options": [
+            "Applicant/Recipient",
+            "Legal Representative"
+          ],
+          "option_fields": {
+            "Applicant/Recipient": [
+              "SOC 839 6"
+            ],
+            "Legal Representative": [
+              "SOC 839 7"
+            ]
+          }
+        },
+        {
+          "key": "is_conservator",
+          "label": "If Legal Representative, are you the conservator of an adult?",
+          "type": "boolean",
+          "fields": [
+            "SOC 839 8"
+          ],
+          "required": false
+        },
+        {
+          "key": "printed_name",
+          "label": "Printed name of Applicant/Recipient or Legal Representative",
+          "fields": [
+            "SOC 839 23"
+          ]
+        },
+        {
+          "key": "date",
+          "label": "Date",
+          "type": "date",
+          "fields": [
+            "SOC 839 5"
+          ],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "authorized_representative_contact",
+      "prompt": "Who is being designated as the Authorized Representative?",
+      "inputs": [
+        {
+          "key": "name",
+          "label": "Authorized Representative’s Name",
+          "fields": [
+            "SOC 839 11"
+          ]
+        },
+        {
+          "key": "street_address",
+          "label": "Street Address",
+          "fields": [
+            "SOC 839 12"
+          ]
+        },
+        {
+          "key": "city",
+          "label": "City",
+          "fields": [
+            "SOC 839 13"
+          ]
+        },
+        {
+          "key": "state",
+          "label": "State",
+          "fields": [
+            "SOC 839 14"
+          ]
+        },
+        {
+          "key": "zip_code",
+          "label": "ZIP Code",
+          "fields": [
+            "SOC 839 15"
+          ]
+        },
+        {
+          "key": "phone",
+          "label": "Telephone Number",
+          "fields": [
+            "SOC 839 17"
+          ]
+        },
+        {
+          "key": "email",
+          "label": "Email Address",
+          "fields": [
+            "SOC 839 16"
+          ],
+          "required": false
+        }
+      ]
+    }
+  ],
+  "skip_fields": [
+    {
+      "field": "SOC 839 20",
+      "reason": "Digital signature marker — signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 839 22",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 839 24",
+      "reason": "Digital signature marker — signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 839 26",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 839 27",
+      "reason": "Instruction marker for witness/notary signature"
+    },
+    {
+      "field": "SOC 839 28",
+      "reason": "Witness/Notary name — filled at signing if recipient signs with a mark"
+    },
+    {
+      "field": "SOC 839 29",
+      "reason": "Digital signature marker — signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 839 31",
+      "reason": "signed by hand on the printed form"
+    }
+  ]
 }

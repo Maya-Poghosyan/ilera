@@ -6,7 +6,7 @@
     "agency": "CDSS",
     "pdf_path": "CDSS/IHSS-Provider/SOC-426A.pdf",
     "total_fields": 23,
-    "notes": "Scaffold - field mappings not yet authored"
+    "notes": "Mapped to CaseProfile + caregiver sealed SSN + question groups"
   },
   "fields": {
     "pg1-1": {
@@ -29,10 +29,15 @@
       "confidence": "medium"
     },
     "pg1-5": {
-      "profile_path": null,
-      "label": "Provider’s City, State, and ZIP Code",
-      "needs_user_input": true,
-      "confidence": "medium"
+      "composite": {
+        "format": "city_state_zip",
+        "paths": [
+          "caregiver.city",
+          "caregiver.state",
+          "caregiver.zip_code"
+        ]
+      },
+      "label": "Provider’s City, State, and ZIP Code"
     },
     "pg1-6": {
       "profile_path": "caregiver.phone",
@@ -45,7 +50,7 @@
       "format": "date"
     },
     "pg1-8": {
-      "profile_path": null,
+      "sealed_ssn": "caregiver",
       "label": "Provider’s Social Security Number",
       "needs_user_input": true
     },
@@ -86,8 +91,17 @@
       "confidence": "medium"
     },
     "pg1-11": {
-      "profile_path": null,
+      "profile_path": "caregiver.relationship",
       "label": "If Other, Specify Relationship",
+      "value_map": {
+        "Parent-in-law": "Child-in-law",
+        "Sibling": "Sibling",
+        "Grandparent": "Grandchild",
+        "Grandchild": "Grandparent",
+        "Other relative": "Other relative",
+        "Friend": "Friend",
+        "Neighbor": "Neighbor"
+      },
       "needs_user_input": true,
       "confidence": "medium"
     },
@@ -133,7 +147,16 @@
       "profile_path": "caregiver.relationship",
       "label": "Provider’s Relationship to Recipient: Other",
       "type": "checkbox",
-      "check_when": "Other",
+      "check_when": [
+        "Parent-in-law",
+        "Sibling",
+        "Grandparent",
+        "Grandchild",
+        "Other relative",
+        "Friend",
+        "Neighbor",
+        "Other"
+      ],
       "confidence": "medium"
     }
   },
@@ -147,20 +170,6 @@
           "label": "County IHSS Case #",
           "fields": [
             "pg1-2"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "provider_address",
-      "prompt": "Provider's mailing address",
-      "help": "Enter the street address, and then the city, state, and ZIP.",
-      "inputs": [
-        {
-          "key": "city_state_zip",
-          "label": "City, State, ZIP",
-          "fields": [
-            "pg1-5"
           ]
         }
       ]
@@ -188,7 +197,11 @@
           "options": [
             "Male",
             "Female"
-          ]
+          ],
+          "option_values": {
+            "Male": "/Male",
+            "Female": "/Female"
+          }
         },
         {
           "key": "start_date",

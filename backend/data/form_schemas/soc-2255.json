@@ -5,8 +5,252 @@
     "program": "IHSS-Provider",
     "agency": "CDSS",
     "pdf_path": "CDSS/IHSS-Provider/SOC-2255.pdf",
-    "total_fields": 94,
-    "notes": "Scaffold - field mappings not yet authored"
+    "total_fields": 90,
+    "notes": "Mapped to CaseProfile + question groups + skip_fields."
   },
-  "fields": {}
+  "fields": {
+    "SOC 2255 2": {"profile_path": null, "label": "Provider Number (header p.1)", "needs_user_input": true},
+    "SOC 2255 3": {"profile_path": "caregiver.name", "label": "Provider Name"},
+    "SOC 2255 4": {"profile_path": null, "label": "Provider Number (p.1)", "needs_user_input": true},
+    "SOC 2255 5": {"profile_path": null, "label": "Provider Number (p.2)", "needs_user_input": true},
+    "SOC 2255 6": {"profile_path": null, "label": "Provider Number (p.3)", "needs_user_input": true},
+    "SOC 2255 8": {"profile_path": "care_recipient.name", "label": "Recipient 1 Name"},
+    "SOC 2255 9": {"profile_path": null, "label": "Recipient 1 Case Number", "needs_user_input": true},
+    "SOC 2255 10": {"profile_path": null, "label": "Recipient 1 Start Date", "needs_user_input": true},
+    "SOC 2255 11": {"profile_path": "care_recipient.street_address", "label": "Recipient 1 Street Address"},
+    "SOC 2255 12": {"profile_path": "care_recipient.city", "label": "Recipient 1 City"},
+    "SOC 2255 13": {"profile_path": "care_recipient.zip_code", "label": "Recipient 1 ZIP Code"},
+    "SOC 2255 14": {"profile_path": null, "label": "Recipient 1 Sunday hours", "needs_user_input": true},
+    "SOC 2255 15": {"profile_path": null, "label": "Recipient 1 Monday hours", "needs_user_input": true},
+    "SOC 2255 16": {"profile_path": null, "label": "Recipient 1 Tuesday hours", "needs_user_input": true},
+    "SOC 2255 17": {"profile_path": null, "label": "Recipient 1 Wednesday hours", "needs_user_input": true},
+    "SOC 2255 18": {"profile_path": null, "label": "Recipient 1 Thursday hours", "needs_user_input": true},
+    "SOC 2255 19": {"profile_path": null, "label": "Recipient 1 Friday hours", "needs_user_input": true},
+    "SOC 2255 20": {"profile_path": null, "label": "Recipient 1 Saturday hours", "needs_user_input": true},
+    "SOC 2255 21": {"profile_path": null, "label": "Recipient 1 Total weekly hours", "needs_user_input": true},
+    "SOC 2255 22": {"profile_path": null, "label": "Recipient 2 Name", "needs_user_input": true},
+    "SOC 2255 23": {"profile_path": null, "label": "Recipient 2 Case Number", "needs_user_input": true},
+    "SOC 2255 24": {"profile_path": null, "label": "Recipient 2 Start Date", "needs_user_input": true},
+    "SOC 2255 25": {"profile_path": null, "label": "Recipient 2 Street Address", "needs_user_input": true},
+    "SOC 2255 26": {"profile_path": null, "label": "Recipient 2 City", "needs_user_input": true},
+    "SOC 2255 27": {"profile_path": null, "label": "Recipient 2 ZIP Code", "needs_user_input": true},
+    "SOC 2255 28": {"profile_path": null, "label": "Recipient 2 Sunday hours", "needs_user_input": true},
+    "SOC 2255 29": {"profile_path": null, "label": "Recipient 2 Monday hours", "needs_user_input": true},
+    "SOC 2255 30": {"profile_path": null, "label": "Recipient 2 Tuesday hours", "needs_user_input": true},
+    "SOC 2255 31": {"profile_path": null, "label": "Recipient 2 Wednesday hours", "needs_user_input": true},
+    "SOC 2255 32": {"profile_path": null, "label": "Recipient 2 Thursday hours", "needs_user_input": true},
+    "SOC 2255 33": {"profile_path": null, "label": "Recipient 2 Friday hours", "needs_user_input": true},
+    "SOC 2255 34": {"profile_path": null, "label": "Recipient 2 Saturday hours", "needs_user_input": true},
+    "SOC 2255 35": {"profile_path": null, "label": "Recipient 2 Total weekly hours", "needs_user_input": true},
+    "SOC 2255 36": {"profile_path": null, "label": "Total hours per week for all recipients", "needs_user_input": true},
+    "SOC 2255 37": {"profile_path": null, "label": "Provider Number (p.4)", "needs_user_input": true},
+    "SOC 2255 39": {"profile_path": null, "label": "Plan to travel directly between recipients on same day — Yes", "type": "checkbox", "needs_user_input": true},
+    "SOC 2255 40": {"profile_path": null, "label": "Plan to travel directly between recipients on same day — No", "type": "checkbox", "needs_user_input": true},
+    "SOC 2255 41": {"profile_path": null, "label": "Provider Number (p.5)", "needs_user_input": true},
+    "SOC 2255 42": {"profile_path": null, "label": "Provider Number (p.6)", "needs_user_input": true},
+    "SOC 2255 43": {"profile_path": null, "label": "Travel instance 1: From recipient", "needs_user_input": true},
+    "SOC 2255 44": {"profile_path": null, "label": "Travel instance 1: To recipient", "needs_user_input": true},
+    "SOC 2255 45": {"profile_path": null, "label": "Travel instance 1: Start date", "needs_user_input": true},
+    "SOC 2255 46": {"profile_path": null, "label": "Travel instance 1: Distance (miles)", "needs_user_input": true},
+    "SOC 2255 47": {"profile_path": null, "label": "Travel instance 1: Estimated time (minutes)", "needs_user_input": true},
+    "SOC 2255 48": {"profile_path": null, "label": "Travel instance 1: Days per workweek", "needs_user_input": true},
+    "SOC 2255 49": {"profile_path": null, "label": "Travel instance 1: Total weekly travel time", "needs_user_input": true},
+    "SOC 2255 50": {"profile_path": null, "label": "Travel instance 2: From recipient", "needs_user_input": true},
+    "SOC 2255 51": {"profile_path": null, "label": "Travel instance 2: To recipient", "needs_user_input": true},
+    "SOC 2255 52": {"profile_path": null, "label": "Travel instance 2: Start date", "needs_user_input": true},
+    "SOC 2255 53": {"profile_path": null, "label": "Travel instance 2: Distance (miles)", "needs_user_input": true},
+    "SOC 2255 54": {"profile_path": null, "label": "Travel instance 2: Estimated time (minutes)", "needs_user_input": true},
+    "SOC 2255 55": {"profile_path": null, "label": "Travel instance 2: Days per workweek", "needs_user_input": true},
+    "SOC 2255 56": {"profile_path": null, "label": "Travel instance 2: Total weekly travel time", "needs_user_input": true},
+    "SOC 2255 57": {"profile_path": null, "label": "Travel instance 3: From recipient", "needs_user_input": true},
+    "SOC 2255 58": {"profile_path": null, "label": "Travel instance 3: To recipient", "needs_user_input": true},
+    "SOC 2255 59": {"profile_path": null, "label": "Travel instance 3: Start date", "needs_user_input": true},
+    "SOC 2255 60": {"profile_path": null, "label": "Travel instance 3: Distance (miles)", "needs_user_input": true},
+    "SOC 2255 61": {"profile_path": null, "label": "Travel instance 3: Estimated time (minutes)", "needs_user_input": true},
+    "SOC 2255 62": {"profile_path": null, "label": "Travel instance 3: Days per workweek", "needs_user_input": true},
+    "SOC 2255 63": {"profile_path": null, "label": "Travel instance 3: Total weekly travel time", "needs_user_input": true},
+    "SOC 2255 64": {"profile_path": null, "label": "Travel instance 4: From recipient", "needs_user_input": true},
+    "SOC 2255 65": {"profile_path": null, "label": "Travel instance 4: To recipient", "needs_user_input": true},
+    "SOC 2255 66": {"profile_path": null, "label": "Travel instance 4: Start date", "needs_user_input": true},
+    "SOC 2255 67": {"profile_path": null, "label": "Travel instance 4: Distance (miles)", "needs_user_input": true},
+    "SOC 2255 68": {"profile_path": null, "label": "Travel instance 4: Estimated time (minutes)", "needs_user_input": true},
+    "SOC 2255 69": {"profile_path": null, "label": "Travel instance 4: Days per workweek", "needs_user_input": true},
+    "SOC 2255 70": {"profile_path": null, "label": "Travel instance 4: Total weekly travel time", "needs_user_input": true},
+    "SOC 2255 71": {"profile_path": null, "label": "Travel instance 5: From recipient", "needs_user_input": true},
+    "SOC 2255 72": {"profile_path": null, "label": "Travel instance 5: To recipient", "needs_user_input": true},
+    "SOC 2255 73": {"profile_path": null, "label": "Travel instance 5: Start date", "needs_user_input": true},
+    "SOC 2255 74": {"profile_path": null, "label": "Travel instance 5: Distance (miles)", "needs_user_input": true},
+    "SOC 2255 75": {"profile_path": null, "label": "Travel instance 5: Estimated time (minutes)", "needs_user_input": true},
+    "SOC 2255 76": {"profile_path": null, "label": "Travel instance 5: Days per workweek", "needs_user_input": true},
+    "SOC 2255 77": {"profile_path": null, "label": "Travel instance 5: Total weekly travel time", "needs_user_input": true},
+    "SOC 2255 78": {"profile_path": null, "label": "Total estimated travel time each workweek", "needs_user_input": true},
+    "SOC 2255 79": {"profile_path": null, "label": "Travel mode: Car", "type": "checkbox", "needs_user_input": true},
+    "SOC 2255 80": {"profile_path": null, "label": "Travel mode: Public Transit", "type": "checkbox", "needs_user_input": true},
+    "SOC 2255 81": {"profile_path": null, "label": "Travel mode: Other", "type": "checkbox", "needs_user_input": true},
+    "SOC 2255 82": {"profile_path": null, "label": "Travel mode: Specify other transportation", "needs_user_input": true},
+    "SOC 2255 83": {"profile_path": null, "label": "Provider Number (p.7)", "needs_user_input": true},
+    "SOC 2255 85": {"profile_path": null, "label": "Provider Signature", "needs_user_input": true},
+    "SOC 2255 86": {"profile_path": null, "label": "Provider Signature Date", "needs_user_input": true},
+    "SOC 2255 87": {"profile_path": "caregiver.name", "label": "Provider's Printed Name"},
+    "SOC 2255 88": {"profile_path": null, "label": "Worker Name (county use)", "needs_user_input": true},
+    "SOC 2255 89": {"profile_path": null, "label": "Worker Date (county use)", "needs_user_input": true},
+    "SOC 2255 90": {"profile_path": null, "label": "Estimated Travel Time Reviewed — Yes (county use)", "type": "checkbox", "needs_user_input": true},
+    "SOC 2255 91": {"profile_path": null, "label": "Estimated Travel Time Reviewed — No (county use)", "type": "checkbox", "needs_user_input": true},
+    "SOC 2255 92": {"profile_path": null, "label": "Source Used to Verify Travel Time (county use)", "needs_user_input": true},
+    "SOC 2255 93": {"profile_path": null, "label": "County Notes (county use)", "needs_user_input": true},
+    "SOC 2255 94": {"profile_path": null, "label": "End of form marker", "needs_user_input": true}
+  },
+  "groups": [
+    {
+      "id": "ihss_provider_number",
+      "prompt": "What is your IHSS Provider Number (if assigned)?",
+      "inputs": [
+        {
+          "key": "provider_number",
+          "label": "Provider Number",
+          "fields": ["SOC 2255 2", "SOC 2255 4", "SOC 2255 5", "SOC 2255 6", "SOC 2255 37", "SOC 2255 41", "SOC 2255 42", "SOC 2255 83"],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "ihss_case_number",
+      "prompt": "What is the County IHSS Case number for the first recipient?",
+      "inputs": [
+        {
+          "key": "ihss_case_number",
+          "label": "Recipient 1 Case Number",
+          "fields": ["SOC 2255 9"],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "provider_workweek_recipient_1",
+      "prompt": "What is your weekly work schedule for the first recipient?",
+      "inputs": [
+        {"key": "start_date", "label": "Start Date", "type": "date", "fields": ["SOC 2255 10"]},
+        {"key": "sun", "label": "Sunday hours", "fields": ["SOC 2255 14"]},
+        {"key": "mon", "label": "Monday hours", "fields": ["SOC 2255 15"]},
+        {"key": "tue", "label": "Tuesday hours", "fields": ["SOC 2255 16"]},
+        {"key": "wed", "label": "Wednesday hours", "fields": ["SOC 2255 17"]},
+        {"key": "thu", "label": "Thursday hours", "fields": ["SOC 2255 18"]},
+        {"key": "fri", "label": "Friday hours", "fields": ["SOC 2255 19"]},
+        {"key": "sat", "label": "Saturday hours", "fields": ["SOC 2255 20"]},
+        {"key": "total_hours", "label": "Total weekly hours for recipient 1", "fields": ["SOC 2255 21"]},
+        {"key": "all_recipients_total", "label": "Total weekly hours across all recipients", "fields": ["SOC 2255 36"]}
+      ]
+    },
+    {
+      "id": "provider_workweek_recipient_2",
+      "prompt": "Details and weekly schedule for a second recipient",
+      "opt_in": "Do you have a second IHSS recipient to list on this schedule?",
+      "inputs": [
+        {"key": "name", "label": "Recipient 2 Name", "fields": ["SOC 2255 22"]},
+        {"key": "case_number", "label": "Recipient 2 Case Number", "fields": ["SOC 2255 23"], "required": false},
+        {"key": "start_date", "label": "Recipient 2 Start Date", "type": "date", "fields": ["SOC 2255 24"]},
+        {"key": "street_address", "label": "Street Address", "fields": ["SOC 2255 25"]},
+        {"key": "city", "label": "City", "fields": ["SOC 2255 26"]},
+        {"key": "zip_code", "label": "ZIP Code", "fields": ["SOC 2255 27"]},
+        {"key": "sun", "label": "Sunday hours", "fields": ["SOC 2255 28"]},
+        {"key": "mon", "label": "Monday hours", "fields": ["SOC 2255 29"]},
+        {"key": "tue", "label": "Tuesday hours", "fields": ["SOC 2255 30"]},
+        {"key": "wed", "label": "Wednesday hours", "fields": ["SOC 2255 31"]},
+        {"key": "thu", "label": "Thursday hours", "fields": ["SOC 2255 32"]},
+        {"key": "fri", "label": "Friday hours", "fields": ["SOC 2255 33"]},
+        {"key": "sat", "label": "Saturday hours", "fields": ["SOC 2255 34"]},
+        {"key": "total_hours", "label": "Total weekly hours for recipient 2", "fields": ["SOC 2255 35"]}
+      ]
+    },
+    {
+      "id": "travel_between_recipients",
+      "prompt": "Do you plan to travel directly from one recipient's location to another recipient's location on the same day?",
+      "inputs": [
+        {
+          "key": "travels_same_day",
+          "label": "Travel directly between recipients on the same day?",
+          "type": "single_select",
+          "options": ["Yes", "No"],
+          "option_fields": {
+            "Yes": ["SOC 2255 39"],
+            "No": ["SOC 2255 40"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "travel_schedule_details",
+      "prompt": "Provide your estimated travel time and transportation mode between recipients",
+      "applies_when": "travel_between_recipients.travels_same_day == \"Yes\"",
+      "inputs": [
+        {"key": "trip1_from", "label": "Trip 1: From recipient", "fields": ["SOC 2255 43"]},
+        {"key": "trip1_to", "label": "Trip 1: To recipient", "fields": ["SOC 2255 44"]},
+        {"key": "trip1_start", "label": "Trip 1: Start date", "type": "date", "fields": ["SOC 2255 45"]},
+        {"key": "trip1_miles", "label": "Trip 1: Distance (miles)", "fields": ["SOC 2255 46"]},
+        {"key": "trip1_minutes", "label": "Trip 1: Estimated time (minutes)", "fields": ["SOC 2255 47"]},
+        {"key": "trip1_days", "label": "Trip 1: Days per workweek", "fields": ["SOC 2255 48"]},
+        {"key": "trip1_total", "label": "Trip 1: Total weekly travel time", "fields": ["SOC 2255 49"]},
+        {"key": "total_travel_time", "label": "Total estimated travel time each workweek", "fields": ["SOC 2255 78"]},
+        {
+          "key": "mode",
+          "label": "How will you travel between recipients' locations?",
+          "type": "single_select",
+          "options": ["Car", "Public Transit", "Other"],
+          "option_fields": {
+            "Car": ["SOC 2255 79"],
+            "Public Transit": ["SOC 2255 80"],
+            "Other": ["SOC 2255 81"]
+          }
+        },
+        {"key": "mode_other", "label": "If Other, specify transportation", "fields": ["SOC 2255 82"], "required": false}
+      ]
+    },
+    {
+      "id": "travel_schedule_extra_trips",
+      "prompt": "Additional travel routes between recipients (optional)",
+      "applies_when": "travel_between_recipients.travels_same_day == \"Yes\"",
+      "opt_in": "Do you have additional travel routes (trips 2–5) to report?",
+      "inputs": [
+        {"key": "trip2_from", "label": "Trip 2: From", "fields": ["SOC 2255 50"], "required": false},
+        {"key": "trip2_to", "label": "Trip 2: To", "fields": ["SOC 2255 51"], "required": false},
+        {"key": "trip2_start", "label": "Trip 2: Start date", "type": "date", "fields": ["SOC 2255 52"], "required": false},
+        {"key": "trip2_miles", "label": "Trip 2: Miles", "fields": ["SOC 2255 53"], "required": false},
+        {"key": "trip2_minutes", "label": "Trip 2: Minutes", "fields": ["SOC 2255 54"], "required": false},
+        {"key": "trip2_days", "label": "Trip 2: Days/week", "fields": ["SOC 2255 55"], "required": false},
+        {"key": "trip2_total", "label": "Trip 2: Weekly total", "fields": ["SOC 2255 56"], "required": false},
+        {"key": "trip3_from", "label": "Trip 3: From", "fields": ["SOC 2255 57"], "required": false},
+        {"key": "trip3_to", "label": "Trip 3: To", "fields": ["SOC 2255 58"], "required": false},
+        {"key": "trip3_start", "label": "Trip 3: Start date", "type": "date", "fields": ["SOC 2255 59"], "required": false},
+        {"key": "trip3_miles", "label": "Trip 3: Miles", "fields": ["SOC 2255 60"], "required": false},
+        {"key": "trip3_minutes", "label": "Trip 3: Minutes", "fields": ["SOC 2255 61"], "required": false},
+        {"key": "trip3_days", "label": "Trip 3: Days/week", "fields": ["SOC 2255 62"], "required": false},
+        {"key": "trip3_total", "label": "Trip 3: Weekly total", "fields": ["SOC 2255 63"], "required": false},
+        {"key": "trip4_from", "label": "Trip 4: From", "fields": ["SOC 2255 64"], "required": false},
+        {"key": "trip4_to", "label": "Trip 4: To", "fields": ["SOC 2255 65"], "required": false},
+        {"key": "trip4_start", "label": "Trip 4: Start date", "type": "date", "fields": ["SOC 2255 66"], "required": false},
+        {"key": "trip4_miles", "label": "Trip 4: Miles", "fields": ["SOC 2255 67"], "required": false},
+        {"key": "trip4_minutes", "label": "Trip 4: Minutes", "fields": ["SOC 2255 68"], "required": false},
+        {"key": "trip4_days", "label": "Trip 4: Days/week", "fields": ["SOC 2255 69"], "required": false},
+        {"key": "trip4_total", "label": "Trip 4: Weekly total", "fields": ["SOC 2255 70"], "required": false},
+        {"key": "trip5_from", "label": "Trip 5: From", "fields": ["SOC 2255 71"], "required": false},
+        {"key": "trip5_to", "label": "Trip 5: To", "fields": ["SOC 2255 72"], "required": false},
+        {"key": "trip5_start", "label": "Trip 5: Start date", "type": "date", "fields": ["SOC 2255 73"], "required": false},
+        {"key": "trip5_miles", "label": "Trip 5: Miles", "fields": ["SOC 2255 74"], "required": false},
+        {"key": "trip5_minutes", "label": "Trip 5: Minutes", "fields": ["SOC 2255 75"], "required": false},
+        {"key": "trip5_days", "label": "Trip 5: Days/week", "fields": ["SOC 2255 76"], "required": false},
+        {"key": "trip5_total", "label": "Trip 5: Weekly total", "fields": ["SOC 2255 77"], "required": false}
+      ]
+    }
+  ],
+  "skip_fields": [
+    {"field": "SOC 2255 85", "reason": "signed by hand on the printed form"},
+    {"field": "SOC 2255 86", "reason": "signed by hand on the printed form"},
+    {"field": "SOC 2255 88", "reason": "For county use only (Worker name)"},
+    {"field": "SOC 2255 89", "reason": "For county use only (Date)"},
+    {"field": "SOC 2255 90", "reason": "For county use only (Estimated travel time reviewed Yes)"},
+    {"field": "SOC 2255 91", "reason": "For county use only (Estimated travel time reviewed No)"},
+    {"field": "SOC 2255 92", "reason": "For county use only (Source used to verify travel time)"},
+    {"field": "SOC 2255 93", "reason": "For county use only (Notes)"},
+    {"field": "SOC 2255 94", "reason": "Form control text: end-of-form marker — not for applicant input."}
+  ]
 }

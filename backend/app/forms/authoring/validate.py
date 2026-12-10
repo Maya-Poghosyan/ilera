@@ -47,17 +47,25 @@ def validate_fields(
             continue
 
         path = spec.get("profile_path")
+        composite = spec.get("composite")
+        has_auto_source = bool(path or spec.get("sealed_ssn") or spec.get("household_member") or composite)
         if path is not None and path not in allowed_paths:
             problems.append(
                 f'"{name}": profile_path "{path}" is not a profile field intake fills, '
                 "so it would print blank and never be asked"
             )
+        if composite:
+            for cpath in composite.get("paths") or []:
+                if cpath not in allowed_paths:
+                    problems.append(
+                        f'"{name}": composite path "{cpath}" is not a profile field intake fills'
+                    )
         if path is not None and _NOT_OURS.search(str(spec.get("label") or "")):
             problems.append(
                 f'"{name}": "{spec.get("label")}" is about someone the applicant has '
                 "to name, or a box they have to sign; it takes profile_path: null"
             )
-        if path is None and not spec.get("needs_user_input"):
+        if not has_auto_source and not spec.get("needs_user_input"):
             problems.append(
                 f'"{name}": has no profile_path, so it must set needs_user_input: true '
                 "or it will print blank and never be asked"
@@ -77,12 +85,16 @@ def validate_fields(
         # boolean paths, while the value sets are spelled out as text.
         expected = known_values.get(path or "")
         if expected:
-            check_when = spec.get("check_when")
-            if check_when is not None and str(check_when) not in expected:
-                problems.append(
-                    f'"{name}": check_when {check_when!r} is never a value of {path}; '
-                    f"it is one of {expected}"
-                )
+            for key in ("check_when", "check_when_not"):
+                val = spec.get(key)
+                if val is not None:
+                    items = val if isinstance(val, list) else [val]
+                    bad_items = [item for item in items if str(item) not in expected]
+                    if bad_items:
+                        problems.append(
+                            f'"{name}": {key} {bad_items!r} is never a value of {path}; '
+                            f"it is one of {expected}"
+                        )
             bad_keys = [k for k in value_map if str(k) not in expected]
             if bad_keys:
                 problems.append(
@@ -94,5 +106,69 @@ def validate_fields(
         missing = [name for name in by_name if name not in fields]
         if missing:
             problems.append(f"no entry for: {missing}")
+
+    return problems
+
+
+def validate_groups(schema: dict[str, Any], *, require_all_askable: bool = True) -> list[str]:
+    """Validate `groups` and `skip_fields` against `fields` in a committed schema."""
+    from app.forms.groups import is_profile_path, load_groups, load_skips, parse_condition
+
+    fields = schema.get("fields") or {}
+    groups = load_groups(schema)
+    skips = load_skips(schema)
+    if not groups and not skips:
+        return []
+
+    allowed_paths = set(profile_paths())
+    answer_paths = {f"{g.id}.{i.key}" for g in groups for i in g.inputs}
+    problems: list[str] = []
+    claimed: dict[str, str] = {}
+
+    for field_name in skips:
+        if field_name not in fields:
+            problems.append(f'skip_fields: "{field_name}" is not in fields')
+        elif field_name in claimed:
+            problems.append(f'"{field_name}" appears in skip_fields more than once')
+        else:
+            claimed[field_name] = "skip_fields"
+
+    for group in groups:
+        if group.applies_when:
+            parsed = parse_condition(group.applies_when)
+            if parsed is None:
+                problems.append(
+                    f'group "{group.id}": unparseable applies_when {group.applies_when!r}'
+                )
+            elif is_profile_path(parsed[0]):
+                if parsed[0] not in allowed_paths:
+                    problems.append(
+                        f'group "{group.id}": applies_when uses unknown profile path {parsed[0]!r}'
+                    )
+            elif parsed[0] not in answer_paths:
+                problems.append(
+                    f'group "{group.id}": applies_when uses unknown question path {parsed[0]!r}'
+                )
+        for inp in group.inputs:
+            for target in dict.fromkeys(inp.target_fields()):
+                if target not in fields:
+                    problems.append(
+                        f'group "{group.id}.{inp.key}": "{target}" is not in fields'
+                    )
+                elif target in claimed:
+                    problems.append(
+                        f'"{target}" is claimed by both {claimed[target]} and {group.id}.{inp.key}'
+                    )
+                else:
+                    claimed[target] = f"{group.id}.{inp.key}"
+
+    if require_all_askable:
+        askable = {
+            name for name, spec in fields.items()
+            if isinstance(spec, dict) and not spec.get("profile_path") and not spec.get("composite")
+        }
+        unaccounted = sorted(askable - set(claimed))
+        if unaccounted:
+            problems.append(f"unaccounted askable fields (neither grouped nor skipped): {unaccounted}")
 
     return problems

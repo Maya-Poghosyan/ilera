@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.forms import filler, schema_store  # noqa: E402
 from app.forms.extract import extract_fields  # noqa: E402
-from app.forms.authoring.validate import validate_fields  # noqa: E402
+from app.forms.authoring.validate import validate_fields, validate_groups  # noqa: E402
 from app.cases.models import CareRecipient, Caregiver, CaseProfile, Household  # noqa: E402
 
 
@@ -45,6 +45,8 @@ def _filled_profile() -> CaseProfile:
             city="Los Angeles",
             county="Los Angeles",
             zip_code="90001",
+            phone="555-0199",
+            email="recipient@example.com",
             conditions=["Dementia"],
             veteran=True,
             insurance="medi-cal",
@@ -92,19 +94,32 @@ def test_mapped_fields_resolve_from_a_complete_profile():
         claimed = {
             name
             for name, spec in schema["fields"].items()
-            if isinstance(spec, dict) and spec.get("profile_path")
+            if isinstance(spec, dict) and (spec.get("profile_path") or spec.get("composite"))
         }
-        # check_when fields legitimately resolve to nothing when the condition is unmet.
+        # check_when / check_when_not / optional value_map fields legitimately resolve to nothing when unmet.
         conditional = {
             name
             for name, spec in schema["fields"].items()
-            if isinstance(spec, dict) and "check_when" in spec
+            if isinstance(spec, dict)
+            and (
+                "check_when" in spec
+                or "check_when_not" in spec
+                or ("value_map" in spec and spec.get("needs_user_input"))
+            )
         }
         blank = sorted(claimed - conditional - set(result["resolved"]))
         assert not blank, (
             f"{form_id}: mapped to a profile_path but empty for a fully populated "
             f"profile, so the PDF prints blank and the user is never asked: {blank}"
         )
+
+
+def test_committed_groups_are_valid():
+    """Every committed group/skip_fields entry must reference real schema fields and valid conditions."""
+    for form_id in _mapped_form_ids():
+        schema = schema_store.load_schema(form_id)
+        problems = validate_groups(schema, require_all_askable=form_id.startswith("soc-"))
+        assert not problems, f"{form_id}:\n  " + "\n  ".join(problems)
 
 
 def test_every_mapped_form_still_fills():

@@ -31,6 +31,8 @@ FACTS: dict[str, tuple[str, str]] = {
     "recipient.address.city": (RECIPIENT_GROUP, "City"),
     "recipient.address.state": (RECIPIENT_GROUP, "State"),
     "recipient.address.zip": (RECIPIENT_GROUP, "ZIP code"),
+    "recipient.phone": (RECIPIENT_GROUP, "Phone number"),
+    "recipient.email": (RECIPIENT_GROUP, "Email address"),
     "caregiver.first_name": (CAREGIVER_GROUP, "First name"),
     "caregiver.last_name": (CAREGIVER_GROUP, "Last name"),
     "caregiver.date_of_birth": (CAREGIVER_GROUP, "Date of birth"),
@@ -43,9 +45,10 @@ FACTS: dict[str, tuple[str, str]] = {
     "caregiver.address.zip": (CAREGIVER_GROUP, "ZIP code"),
 }
 
-# Contact details kept on the caregiver directly (from the account), not as intake answers.
+# Contact details kept on the caregiver directly (from the account), not as intake answers,
+# plus optional recipient contact fields.
 CONTACT = {"caregiver.phone": "phone", "caregiver.email": "email"}
-OPTIONAL = set(CONTACT)
+OPTIONAL = set(CONTACT) | {"recipient.phone", "recipient.email"}
 
 _ADDRESS = {"street_address": "street", "city": "city", "state": "state", "zip_code": "zip"}
 _NAME = ("first_name", "last_name")
@@ -67,6 +70,16 @@ def _facts_for_path(path: str) -> list[str]:
     return [fact] if fact in FACTS else []
 
 
+def _facts_for_spec(spec: dict) -> list[str]:
+    paths: list[str] = []
+    if spec.get("profile_path"):
+        paths.append(spec["profile_path"])
+    composite = spec.get("composite")
+    if isinstance(composite, dict):
+        paths.extend(composite.get("paths") or [])
+    return [fact for path in paths for fact in _facts_for_path(path)]
+
+
 def program_facts(form_ids: list[str], profile: CaseProfile) -> list[str]:
     """Facts the program's forms use, in screen order.
 
@@ -74,7 +87,8 @@ def program_facts(form_ids: list[str], profile: CaseProfile) -> list[str]:
     """
     used = {fact for form_id in form_ids
             for spec in (load_schema(form_id).get("fields") or {}).values()
-            for fact in _facts_for_path(spec.get("profile_path") or "")}
+            if isinstance(spec, dict)
+            for fact in _facts_for_spec(spec)}
     if profile.answers.get("caregiver.coresidence") == "Yes":
         used = {f.replace("recipient.address.", "caregiver.address.", 1) for f in used}
     return [fact for fact in FACTS if fact in used]

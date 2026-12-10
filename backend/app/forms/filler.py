@@ -52,8 +52,22 @@ def _sealed_subject(profile: CaseProfile, spec: Any) -> str | None:
     return None
 
 
+def _household_slot_exists(profile: CaseProfile, spec: Any) -> bool:
+    """Whether a spouse or Nth other-member slot exists when household.members was reported."""
+    members = profile.answers.get("household.members")
+    if not isinstance(members, list) or not members:
+        return True  # household roster wasn't collected; fall back to asking
+    if isinstance(spec, dict):
+        if spec.get("who") == "spouse":
+            return any(isinstance(m, dict) and m.get("kind") == "spouse" for m in members)
+        if spec.get("who") == "member":
+            idx = spec.get("index", 1) - 1
+            return 0 <= idx < len(_roster_members(profile))
+    return True
+
+
 def _household_value(profile: CaseProfile, spec: dict) -> Any:
-    """Resolve a household_member spec: {"who": "spouse"|"member", "index": N, "attr": "name"|"date_of_birth"}."""
+    """Resolve a household_member spec: {"who": "spouse"|"member", "index": N, "attr": "name"|"date_of_birth"|"relationship"}."""
     who = spec.get("who")
     members = profile.answers.get("household.members")
     members = members if isinstance(members, list) else []
@@ -79,6 +93,53 @@ def _dig(obj: Any, path: str) -> Any:
     return cur
 
 
+def _matches_check(value: Any, check_when: Any) -> bool:
+    """Whether a profile or household value satisfies a checkbox check_when / check_when_not condition."""
+    targets = check_when if isinstance(check_when, list) else [check_when]
+    if isinstance(value, list):
+        return any(target in value for target in targets)
+    for target in targets:
+        if isinstance(value, bool) or isinstance(target, bool):
+            if str(value).lower() == str(target).lower():
+                return True
+        elif value == target or str(value) == str(target):
+            return True
+    return False
+
+
+def _format_composite(profile: CaseProfile, composite: dict) -> str | None:
+    """Build a single string (e.g. City, State ZIP or full address) from multiple profile paths."""
+    paths = composite.get("paths") or []
+    values: dict[str, str] = {}
+    for path in paths:
+        raw = _dig(profile, path)
+        values[path.rsplit(".", 1)[-1]] = str(raw).strip() if raw not in (None, "", []) else ""
+    if not any(values.values()):
+        return None
+    fmt = composite.get("format")
+    if fmt == "city_state_zip":
+        tail = " ".join(p for p in (values.get("state", ""), values.get("zip_code", "")) if p)
+        return ", ".join(p for p in (values.get("city", ""), tail) if p) or None
+    if fmt == "full_address":
+        tail = " ".join(p for p in (values.get("state", ""), values.get("zip_code", "")) if p)
+        return ", ".join(p for p in (values.get("street_address", ""), values.get("city", ""), tail) if p) or None
+    template = composite.get("template", "")
+    if not template:
+        return ", ".join(v for v in values.values() if v) or None
+    return " ".join(template.format(**values).split()).strip(" ,") or None
+
+
+def _date_part(value: Any, part: str) -> Any:
+    from datetime import date
+    if not isinstance(value, str) or not value:
+        return value
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return value
+    return {"month": parsed.strftime("%m"), "day": parsed.strftime("%d"), "year": parsed.strftime("%Y")}.get(part, value)
+
+
 def _transform(value: Any, transform: str) -> Any:
     if transform == "join_list" and isinstance(value, list):
         return ", ".join(str(v) for v in value)
@@ -93,7 +154,10 @@ def list_schemas() -> list[dict]:
     for data in all_schemas():
         meta = data.get("_meta", {})
         fields = data.get("fields", {})
-        mapped_count = sum(1 for f in fields.values() if f.get("profile_path"))
+        mapped_count = sum(
+            1 for f in fields.values()
+            if f.get("profile_path") or f.get("sealed_ssn") or f.get("household_member") or f.get("composite")
+        )
         total_in_map = len(fields)
         schemas.append({
             "form_id": meta.get("form_id", ""),
@@ -126,6 +190,9 @@ def resolve_fields(form_id: str, profile: CaseProfile) -> dict[str, Any]:
         # A sealed SSN: decrypt only here, at fill time. Absent/undecryptable -> user supplies it.
         sealed_subject = spec.get("sealed_ssn")
         if sealed_subject:
+            if not _household_slot_exists(profile, sealed_subject):
+                missing.append(pdf_field)
+                continue
             subject = _sealed_subject(profile, sealed_subject)
             envelope = profile.sealed_ssns.get(subject) if subject else None
             if envelope:
@@ -138,11 +205,18 @@ def resolve_fields(form_id: str, profile: CaseProfile) -> dict[str, Any]:
                 needs_user_input.append({"field": pdf_field, "label": label, "type": field_type})
             continue
 
-        # A household roster field (member/spouse name or date of birth).
+        # A household roster field (member/spouse name, date of birth, or relationship).
         household = spec.get("household_member")
         if household:
+            if not _household_slot_exists(profile, household):
+                missing.append(pdf_field)
+                continue
             value = _household_value(profile, household)
             if value:
+                if field_type == "checkbox" and "check_when" in spec:
+                    if _matches_check(value, spec["check_when"]):
+                        resolved[pdf_field] = "/Yes"
+                    continue
                 if household.get("attr") == "date_of_birth":
                     from datetime import date
                     try:
@@ -154,6 +228,18 @@ def resolve_fields(form_id: str, profile: CaseProfile) -> dict[str, Any]:
                 needs_user_input.append({"field": pdf_field, "label": label, "type": field_type})
             continue
 
+        # A composite field built from multiple profile paths (e.g. City, State ZIP).
+        composite = spec.get("composite")
+        if composite:
+            value = _format_composite(profile, composite)
+            if value:
+                resolved[pdf_field] = value
+            elif spec.get("needs_user_input"):
+                needs_user_input.append({"field": pdf_field, "label": label, "type": field_type})
+            else:
+                missing.append(pdf_field)
+            continue
+
         if spec.get("needs_user_input") and not profile_path:
             needs_user_input.append({"field": pdf_field, "label": label, "type": field_type})
             continue
@@ -163,8 +249,10 @@ def resolve_fields(form_id: str, profile: CaseProfile) -> dict[str, Any]:
             continue
 
         value = _dig(profile, profile_path)
+        fact_meta = profile.fact_metadata.get(profile_path)
+        known_empty_list = value == [] and fact_meta is not None and fact_meta.availability == "known"
 
-        if value in (None, "", []):
+        if value in (None, "") or (value == [] and not (known_empty_list and field_type == "checkbox" and ("check_when" in spec or "check_when_not" in spec))):
             if spec.get("needs_user_input"):
                 needs_user_input.append({"field": pdf_field, "label": label, "type": field_type})
             else:
@@ -175,28 +263,35 @@ def resolve_fields(form_id: str, profile: CaseProfile) -> dict[str, Any]:
         if transform:
             value = _transform(value, transform)
 
-        if spec.get("format") == "date" and isinstance(value, str) and value:
+        if spec.get("date_part"):
+            value = _date_part(value, spec["date_part"])
+        elif spec.get("format") == "date" and isinstance(value, str) and value:
             from datetime import date
             try:
                 value = date.fromisoformat(value).strftime("%m/%d/%Y")
             except ValueError:
                 pass
 
-        # Handle checkbox fields with check_when
+        # Handle checkbox fields with check_when / check_when_not
         if field_type == "checkbox" and "check_when" in spec:
-            check_when = spec["check_when"]
-            if value == check_when:
+            if _matches_check(value, spec["check_when"]):
+                resolved[pdf_field] = "/Yes"
+            continue
+        if field_type == "checkbox" and "check_when_not" in spec:
+            if not _matches_check(value, spec["check_when_not"]):
                 resolved[pdf_field] = "/Yes"
             continue
 
-        # Handle radio/checkbox with value_map
+        # Handle radio/checkbox/text with value_map
         value_map = spec.get("value_map")
         if value_map and isinstance(value_map, dict):
             mapped = value_map.get(str(value))
             if mapped is not None:
                 resolved[pdf_field] = mapped
+            elif spec.get("needs_user_input"):
+                needs_user_input.append({"field": pdf_field, "label": label, "type": field_type})
             else:
-                resolved[pdf_field] = str(value)
+                missing.append(pdf_field)
             continue
 
         if isinstance(value, bool):

@@ -179,3 +179,42 @@ def test_unbound_member_ssn_is_dropped_not_misattributed(fake_vault):
     sealed2: dict[str, str] = {}
     seal_application_ssns({"SOC 295 6": "222-33-4444"}, sealed2, profile, bound_subjects={})
     assert list(sealed2) == ["recipient"]
+
+
+def test_grouped_ssn_answers_seal_and_fill_caregiver_forms(fake_vault):
+    """Grouped question ids (e.g. recipient_social_security_number.ssn, provider_personal.ssn,
+    household_member_1.ssn) seal into sealed_ssns, strip plaintext, and autofill SOC-426A/SOC-426."""
+    from app.applications.ssn import seal_application_ssns, sealed_ssn_subjects_for
+    from app.forms.filler import resolve_fields
+
+    profile = CaseProfile(id="t")
+    profile.answers["household.members"] = [
+        {"id": "r1", "kind": "recipient", "name": "", "date_of_birth": "", "relationship": "Self",
+         "age": 70, "lives_with_recipient": True, "tax_link": "Neither", "employment_status": "Retired",
+         "gross_monthly_income": 0, "income_sources": ["No income"], "income_other": "", "income_varies": "No"},
+        {"id": "m1", "kind": "other", "name": "Jane", "date_of_birth": "1990-01-01",
+         "relationship": "Child", "age": 35, "lives_with_recipient": True, "tax_link": "Neither",
+         "employment_status": "Not working", "gross_monthly_income": 0, "income_sources": ["No income"],
+         "income_other": "", "income_varies": "No"},
+    ]
+    bound = sealed_ssn_subjects_for(["soc-295", "soc-426a"], profile)
+    sealed: dict[str, str] = {}
+    cleaned = seal_application_ssns(
+        {
+            "recipient_social_security_number.ssn": "111-22-3333",
+            "household_member_1.ssn": "444-55-6666",
+            "provider_personal.ssn": "777-88-9999",
+            "ihss_case_number.ihss_case_number": "CASE-1",
+        },
+        sealed,
+        profile,
+        bound_subjects=bound,
+    )
+    assert cleaned == {"ihss_case_number.ihss_case_number": "CASE-1"}
+    assert field_crypto.decrypt_field(sealed["recipient"]) == "111223333"
+    assert field_crypto.decrypt_field(sealed["household:m1"]) == "444556666"
+    assert field_crypto.decrypt_field(sealed["caregiver"]) == "777889999"
+
+    profile.sealed_ssns.update(sealed)
+    assert resolve_fields("soc-426a", profile)["resolved"].get("pg1-8") == "777889999"
+    assert resolve_fields("soc-426", profile)["resolved"].get("SOC 426 Pg 3 14") == "777889999"

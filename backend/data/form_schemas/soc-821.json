@@ -6,7 +6,379 @@
     "agency": "CDSS",
     "pdf_path": "CDSS/IHSS/SOC-821.pdf",
     "total_fields": 50,
-    "notes": "Scaffold - field mappings not yet authored"
+    "notes": "Mapped to CaseProfile; county-use and physician-only clinical fields skipped."
   },
-  "fields": {}
+  "fields": {
+    "SOC 821 1": {
+      "profile_path": null,
+      "label": "Release of Information Attached",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 2": {
+      "profile_path": null,
+      "label": "Attending Physician/Medical Professional Mailing Address (line 1)",
+      "needs_user_input": true
+    },
+    "SOC 821 3": {
+      "profile_path": null,
+      "label": "Attending Physician/Medical Professional Mailing Address (line 2)",
+      "needs_user_input": true
+    },
+    "SOC 821 4": {
+      "profile_path": null,
+      "label": "Attending Physician/Medical Professional Mailing Address (line 3)",
+      "needs_user_input": true
+    },
+    "SOC 821 5": {
+      "profile_path": null,
+      "label": "Attending Physician/Medical Professional Mailing Address (line 4)",
+      "needs_user_input": true
+    },
+    "SOC 821 6": {
+      "profile_path": "care_recipient.name",
+      "label": "Patient's Name"
+    },
+    "SOC 821 7": {
+      "profile_path": "care_recipient.date_of_birth",
+      "label": "Patient's Date of Birth — Month",
+      "date_part": "month"
+    },
+    "SOC 821 8": {
+      "profile_path": "care_recipient.date_of_birth",
+      "label": "Patient's Date of Birth — Day",
+      "date_part": "day"
+    },
+    "SOC 821 9": {
+      "profile_path": "care_recipient.date_of_birth",
+      "label": "Patient's Date of Birth — Year",
+      "date_part": "year"
+    },
+    "SOC 821 10": {
+      "profile_path": null,
+      "label": "Medi-Cal ID # (if available)",
+      "needs_user_input": true
+    },
+    "SOC 821 11": {
+      "profile_path": null,
+      "label": "County ID # (for county use)",
+      "needs_user_input": true
+    },
+    "SOC 821 12": {
+      "profile_path": null,
+      "label": "IHSS Social Worker's Name (for county use)",
+      "needs_user_input": true
+    },
+    "SOC 821 13": {
+      "profile_path": null,
+      "label": "County Contact Telephone # (for county use)",
+      "needs_user_input": true
+    },
+    "SOC 821 14": {
+      "profile_path": null,
+      "label": "County Fax # (for county use)",
+      "needs_user_input": true
+    },
+    "SOC 821 15": {
+      "profile_path": null,
+      "label": "Date patient last seen (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 16": {
+      "profile_path": null,
+      "label": "Length of time treated patient (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 17": {
+      "profile_path": null,
+      "label": "Diagnosis/Mental condition (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 18": {
+      "profile_path": null,
+      "label": "Prognosis: Permanent (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 19": {
+      "profile_path": null,
+      "label": "Prognosis: Temporary (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 20": {
+      "profile_path": null,
+      "label": "Temporary prognosis timeframe (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 21": {
+      "profile_path": null,
+      "label": "Memory: No deficit problem (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 22": {
+      "profile_path": null,
+      "label": "Memory: Moderate or intermittent deficit (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 23": {
+      "profile_path": null,
+      "label": "Memory: Severe memory deficit (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 24": {
+      "profile_path": null,
+      "label": "Memory explanation line 1 (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 25": {
+      "profile_path": null,
+      "label": "Memory explanation line 2 (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 26": {
+      "profile_path": null,
+      "label": "Orientation: No disorientation (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 27": {
+      "profile_path": null,
+      "label": "Orientation: Moderate disorientation/confusion (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 28": {
+      "profile_path": null,
+      "label": "Orientation: Severe disorientation (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 29": {
+      "profile_path": null,
+      "label": "Orientation explanation line 1 (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 30": {
+      "profile_path": null,
+      "label": "Orientation explanation line 2 (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 31": {
+      "profile_path": null,
+      "label": "Judgment: Unimpaired (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 32": {
+      "profile_path": null,
+      "label": "Judgment: Mildly impaired (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 33": {
+      "profile_path": null,
+      "label": "Judgment: Severely impaired (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 34": {
+      "profile_path": null,
+      "label": "Judgment explanation line 1 (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 35": {
+      "profile_path": null,
+      "label": "Judgment explanation line 2 (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 36": {
+      "profile_path": null,
+      "label": "Injury or accident due to deficits — Yes (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 37": {
+      "profile_path": null,
+      "label": "Injury or accident due to deficits — No (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 38": {
+      "profile_path": null,
+      "label": "Injury or accident specification (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 39": {
+      "profile_path": null,
+      "label": "Retains mobility/capacity for hazard — Yes (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 40": {
+      "profile_path": null,
+      "label": "Retains mobility/capacity for hazard — No (physician only)",
+      "type": "checkbox",
+      "needs_user_input": true
+    },
+    "SOC 821 41": {
+      "profile_path": null,
+      "label": "Additional comments line 1 (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 42": {
+      "profile_path": null,
+      "label": "Additional comments line 2 (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 43": {
+      "profile_path": null,
+      "label": "Signature of physician or medical professional (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 44": {
+      "profile_path": null,
+      "label": "Medical specialty (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 45": {
+      "profile_path": null,
+      "label": "Date of physician signature (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 46": {
+      "profile_path": null,
+      "label": "Physician office address (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 47": {
+      "profile_path": null,
+      "label": "Physician license number (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 48": {
+      "profile_path": null,
+      "label": "Physician phone area code (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 49": {
+      "profile_path": null,
+      "label": "Physician telephone number (physician only)",
+      "needs_user_input": true
+    },
+    "SOC 821 50": {
+      "profile_path": null,
+      "label": "County return mailing address (for county use)",
+      "needs_user_input": true
+    }
+  },
+  "groups": [
+    {
+      "id": "medi_cal_id",
+      "prompt": "What is the recipient's Medi-Cal ID number (if available)?",
+      "inputs": [
+        {
+          "key": "medi_cal_id",
+          "label": "Medi-Cal ID #",
+          "fields": [
+            "SOC 821 10"
+          ],
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "protective_supervision_physician",
+      "prompt": "Attending physician or medical professional who will complete the Protective Supervision assessment",
+      "opt_in": "Do you want to prefill the attending physician's mailing address?",
+      "inputs": [
+        {
+          "key": "name_and_address_line1",
+          "label": "Physician name / clinic",
+          "fields": [
+            "SOC 821 2"
+          ],
+          "required": false
+        },
+        {
+          "key": "address_line2",
+          "label": "Street address",
+          "fields": [
+            "SOC 821 3"
+          ],
+          "required": false
+        },
+        {
+          "key": "address_line3",
+          "label": "City, State ZIP",
+          "fields": [
+            "SOC 821 4"
+          ],
+          "required": false
+        },
+        {
+          "key": "address_line4",
+          "label": "Additional address line",
+          "fields": [
+            "SOC 821 5"
+          ],
+          "required": false
+        },
+        {
+          "key": "release_attached",
+          "label": "Release of information attached",
+          "type": "boolean",
+          "fields": [
+            "SOC 821 1"
+          ],
+          "required": false
+        }
+      ]
+    }
+  ],
+  "skip_fields": [
+    {"field": "SOC 821 11", "reason": "For county use (County ID #)"},
+    {"field": "SOC 821 12", "reason": "For county use (IHSS Social Worker Name)"},
+    {"field": "SOC 821 13", "reason": "For county use (County Contact Phone)"},
+    {"field": "SOC 821 14", "reason": "For county use (County Fax)"},
+    {"field": "SOC 821 50", "reason": "For county use (County Return Mailing Address)"},
+    {"field": "SOC 821 15", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 16", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 17", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 18", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 19", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 20", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 21", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 22", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 23", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 24", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 25", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 26", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 27", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 28", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 29", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 30", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 31", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 32", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 33", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 34", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 35", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 36", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 37", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 38", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 39", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 40", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 41", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 42", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 43", "reason": "To be completed and signed by attending physician/medical professional"},
+    {"field": "SOC 821 44", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 45", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 46", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 47", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 48", "reason": "To be completed by attending physician/medical professional"},
+    {"field": "SOC 821 49", "reason": "To be completed by attending physician/medical professional"}
+  ]
 }

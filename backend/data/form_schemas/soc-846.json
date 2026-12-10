@@ -5,8 +5,68 @@
     "program": "IHSS-Provider",
     "agency": "CDSS",
     "pdf_path": "CDSS/IHSS-Provider/SOC-846.pdf",
-    "total_fields": 7,
-    "notes": "Scaffold - field mappings not yet authored"
+    "total_fields": 6,
+    "notes": "Mapped to CaseProfile + question groups + skip_fields."
   },
-  "fields": {}
+  "fields": {
+    "SOC 846 2": {
+      "profile_path": null,
+      "label": "Provider Number",
+      "needs_user_input": true
+    },
+    "SOC 846 3": {
+      "profile_path": "caregiver.name",
+      "label": "Provider Name (First, Middle, Last)"
+    },
+    "SOC 846 9": {
+      "profile_path": null,
+      "label": "IHSS Provider's Signature",
+      "needs_user_input": true
+    },
+    "SOC 846 10": {
+      "profile_path": null,
+      "label": "Signature Date",
+      "needs_user_input": true
+    },
+    "SOC 846 11": {
+      "profile_path": "caregiver.name",
+      "label": "Provider Name (First, Middle, Last) (Page 6)"
+    },
+    "SOC 846 12": {
+      "profile_path": null,
+      "label": "End of form marker",
+      "needs_user_input": true
+    }
+  },
+  "groups": [
+    {
+      "id": "ihss_provider_number",
+      "prompt": "What is your IHSS Provider Number (if you have already been assigned one)?",
+      "inputs": [
+        {
+          "key": "provider_number",
+          "label": "Provider Number",
+          "fields": [
+            "SOC 846 2"
+          ],
+          "required": false,
+          "help": "Leave blank if you have not yet been assigned a provider number."
+        }
+      ]
+    }
+  ],
+  "skip_fields": [
+    {
+      "field": "SOC 846 9",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 846 10",
+      "reason": "signed by hand on the printed form"
+    },
+    {
+      "field": "SOC 846 12",
+      "reason": "Form control text: end-of-form marker — not for applicant input."
+    }
+  ]
 }

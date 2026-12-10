@@ -12,6 +12,7 @@ from pypdf import PdfWriter
 
 from app.forms.discovery import discover_fields, field_index
 from app.forms.filler import load_schema, pdf_path, resolve_fields, write_values
+from app.forms.plan_engine import determine_forms
 from app.applications.questions import (build_question, group_questions, grouped_values, merge_question, same_fact,
                                          to_pdf_value)
 from app.applications.profile_facts import fact_questions, fact_value, is_fact, program_facts
@@ -28,7 +29,7 @@ PROGRAM_FORMS: dict[str, list[str]] = {
     "Medi-Cal": ["ccfrm604"],
     "CHAMPVA": ["va-10-7959c"],
     "CFRA / FMLA": ["cfra-cert"],
-    "IHSS Provider": ["soc-426", "soc-829"],
+    "IHSS Provider": ["soc-426", "soc-846", "soc-829"],
 }
 
 
@@ -55,6 +56,17 @@ def canonical_program(program: str) -> str:
 def get_program_forms(program: str) -> list[str]:
     forms = PROGRAM_FORMS.get(canonical_program(program), [])
     return list(forms) if all(pdf_path(form) for form in forms) else []
+
+
+def forms_for_application(profile: CaseProfile, program: str) -> list[str]:
+    """Forms for an application: use the authored FormPlan when one exists, else PROGRAM_FORMS."""
+    canon = canonical_program(program)
+    plan = determine_forms(profile, canon.lower())
+    if plan is not None:
+        forms = [f for f in plan.form_ids if pdf_path(f)]
+        if len(forms) == len(plan.form_ids):
+            return forms
+    return get_program_forms(canon)
 
 
 def program_is_active(profile: CaseProfile, program: str) -> bool:
@@ -116,7 +128,7 @@ def start_application(
     - Questions answered on an earlier visit come back with their saved answers
     - Questions answered on another program's application come back as `profile_answers`"""
     from app.applications.ssn import sealed_ssn_subjects_for
-    form_ids = get_program_forms(program)
+    form_ids = forms_for_application(profile, program)
     if not form_ids:
         return {
             "program": program,
@@ -255,7 +267,7 @@ def submit_answers(
     save_app_state(state)
 
     questions_by_id = {q.field_id: q for q in state.questions}
-    form_ids = get_program_forms(program)
+    form_ids = forms_for_application(profile, program)
     filled_pdfs: list[bytes] = []
 
     for form_id in form_ids:

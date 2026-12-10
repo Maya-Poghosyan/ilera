@@ -6,7 +6,7 @@
     "agency": "CDSS",
     "pdf_path": "CDSS/IHSS-Provider/SOC-829.pdf",
     "total_fields": 20,
-    "notes": "Scaffold - field mappings not yet authored"
+    "notes": "Mapped to CaseProfile + question groups"
   },
   "fields": {
     "SOC 829 7": {
