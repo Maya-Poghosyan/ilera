@@ -198,6 +198,13 @@ export function useApplicationFlow(caseId: string | null) {
       if (uploadSession.current !== session) return;
       if (!result.ok) {
         setDocuments((prev) => prev.map((d) => d.id === id ? { id, name: d.name, status: "failed", message: result.message } : d));
+        if (target) {
+          setUploads((prev) => {
+            const existing = prev[target.item];
+            if (!existing || existing.previewUrl !== target.previewUrl) return prev;
+            return { ...prev, [target.item]: { ...existing, readError: result.message } };
+          });
+        }
         return;
       }
       const current = answersRef.current;

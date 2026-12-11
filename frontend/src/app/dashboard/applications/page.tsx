@@ -10,7 +10,6 @@ import { Progress } from "@/components/ui/progress";
 import { useCaseId } from "@/features/accounts/auth-context";
 import { APPLICATION_GROUPS, ApplicationList, EMPTY_GROUP_MESSAGES, applicationGroup, type ApplicationGroup } from "@/features/applications/components/application-list";
 import { ApprovalForm } from "@/features/applications/components/approval-form";
-import { DocumentAutofill } from "@/features/applications/components/document-autofill";
 import { DocumentChecklist, type ChecklistItem } from "@/features/applications/components/document-checklist";
 import { DocumentSidebar } from "@/features/applications/components/document-sidebar";
 import { autofillDocuments, guideFor, SUBMISSION_DOCUMENT_GUIDANCE, type DocumentGuide } from "@/features/applications/document-guide";
@@ -158,7 +157,6 @@ export default function ApplicationsPage() {
     // Optional documents that can autofill answers, shown as a second checklist.
     const optionalGuides = flow.step === "documents" ? autofillDocuments(activeApp.program) : [];
     const optionalItems: ChecklistItem[] = optionalGuides.map((guide) => ({ key: guide.title, label: guide.title }));
-    const uploadedKeys = new Set(Object.keys(f.uploads));
     const flaggedKeys = new Set(
       Object.entries(f.uploads)
         .filter(([, u]) => Boolean(u.nameMismatch || (u.cardValidation && (!u.cardValidation.valid_card || u.cardValidation.expired))))
@@ -208,7 +206,7 @@ export default function ApplicationsPage() {
                 {items.length ? (
                   <DocumentChecklist
                     items={items.map((item) => ({ key: item, label: item }))}
-                    checked={f.checked} uploaded={uploadedKeys} flagged={flaggedKeys} disabled={f.busy}
+                    checked={f.checked} flagged={flaggedKeys} disabled={f.busy}
                     onToggle={(key, selected) => f.setChecked((prev) => selected ? [...prev, key] : prev.filter((v) => v !== key))}
                     onOpen={setSelectedDoc}
                   />
@@ -220,13 +218,12 @@ export default function ApplicationsPage() {
                     <h3 className="text-xl">Optional documents for autofill</h3>
                     <DocumentChecklist
                       items={optionalItems}
-                      checked={f.checked} uploaded={uploadedKeys} flagged={flaggedKeys} disabled={f.busy}
+                      checked={f.checked} flagged={flaggedKeys} disabled={f.busy}
                       onToggle={(key, selected) => f.setChecked((prev) => selected ? [...prev, key] : prev.filter((v) => v !== key))}
                       onOpen={setSelectedDoc}
                     />
                   </div>
                 )}
-                <DocumentAutofill documents={f.documents} />
                 <div className="flex flex-col items-end gap-2">
                   {!f.stepComplete && items.length > 0 && (
                     <p className="text-sm text-muted-foreground">Upload every mandatory document to continue.</p>

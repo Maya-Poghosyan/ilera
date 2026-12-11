@@ -20,6 +20,8 @@ export interface DocumentUpload {
   nameMismatch?: NameMismatch | null;
   /** Set when Azure AI Document Intelligence checked whether this upload matches the expected card type. */
   cardValidation?: CardValidation | null;
+  /** Set when the document could not be read for autofill. */
+  readError?: string | null;
 }
 
 /** A right-side panel for one checklist item: what it is, where to get it, and an upload field. */
@@ -76,24 +78,20 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onClose 
         <div className="space-y-3 border-t pt-5">
           <input ref={inputRef} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1}
             aria-label={`Upload ${title}`} onChange={(e) => handleFiles(e.target.files)} />
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="outline" disabled={busy} onClick={() => inputRef.current?.click()}>
-              <Upload aria-hidden="true" /> {upload ? "Replace document" : "Upload document"}
-            </Button>
-            <span className="text-xs text-muted-foreground">PDF, JPG or PNG, up to 10 MB</span>
-          </div>
+          <Button variant="outline" disabled={busy} onClick={() => inputRef.current?.click()}>
+            <Upload aria-hidden="true" /> {upload ? "Replace document" : "Upload document"}
+          </Button>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
           {upload && (
             <div className="space-y-3">
               <p className="flex items-center gap-2 text-sm text-foreground">
-                {upload.nameMismatch || (upload.cardValidation && (!upload.cardValidation.valid_card || upload.cardValidation.expired)) ? (
-                  <AlertTriangle aria-hidden="true" className="size-4 shrink-0 text-amber-600" />
-                ) : (
+                {!(upload.readError || upload.nameMismatch || (upload.cardValidation && (!upload.cardValidation.valid_card || upload.cardValidation.expired))) && (
                   <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
                 )}
                 <span className="truncate">{upload.name}</span>
               </p>
+              {upload.readError && <p role="alert" className="text-sm text-destructive">{upload.readError}</p>}
               {upload.cardValidation && (!upload.cardValidation.valid_card || upload.cardValidation.expired) && (
                 <div
                   role="alert"
@@ -103,9 +101,7 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onClose 
                     <AlertTriangle aria-hidden="true" className="size-4 shrink-0 text-amber-700" />
                     {upload.cardValidation.expired
                       ? "Expired document flag"
-                      : ["photo_id", "social_security_card", "health_insurance_card"].includes(upload.cardValidation.expected_card_type)
-                        ? "Card check flag"
-                        : "Document check flag"}
+                      : "Possible error detected"}
                   </p>
                   <p className="text-xs leading-relaxed text-amber-900">
                     {upload.cardValidation.message}
@@ -153,6 +149,7 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onClose 
               <DocumentPreview upload={upload} />
             </div>
           )}
+          <p className="text-xs text-muted-foreground">PDF, JPG or PNG, up to 10 MB</p>
         </div>
 
         <div className="mt-auto flex justify-end border-t pt-5">
