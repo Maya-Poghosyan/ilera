@@ -65,7 +65,7 @@ http.createServer((req, res) => {
     const empty = schemaName === "care_events"
       ? { events: [] }
       : schemaName === "application_document_answers"
-        ? { values: [], document_names: [] }
+        ? { values: [], document_names: [], detected_document_type: "", matches_expected_document: true }
         : { document_kind: "other", suggestions: [] };
     const content = JSON.stringify(marker ? REPLIES[marker] : empty);
     res.writeHead(200, { "content-type": "application/json" });

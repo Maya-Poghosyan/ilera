@@ -137,6 +137,8 @@ def test_expanded_document_intelligence_models_and_ocr(monkeypatch):
     monkeypatch.setattr(app_docs, "structured_completion", lambda *args, **kwargs: app_docs.RawReading(
         values=[],
         document_names=[],
+        detected_document_type="Pay stub",
+        matches_expected_document=True,
     ))
     monkeypatch.setattr(app_docs, "private_transport_logs", nullcontext)
 

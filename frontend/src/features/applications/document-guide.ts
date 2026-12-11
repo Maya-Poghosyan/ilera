@@ -173,7 +173,7 @@ export const SUBMISSION_DOCUMENT_GUIDANCE: Record<string, { title: string; instr
 
 /** The guide for a program's own name for a document, when one matches. */
 export function guideFor(name: string, program: string): DocumentGuide | undefined {
-  const text = name.toLowerCase();
+  const text = name.toLowerCase().replace(/[\u2010-\u2015\u2212]+/g, "-").replace(/_/g, " ");
   // Whole words (or their plurals) only, so "ssi" doesn't match "assistance".
   const has = (k: string) => new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?([^a-z0-9]|$)`).test(text);
   // The same "medical certification" means a different form for IHSS than for family leave.

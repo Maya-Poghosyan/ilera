@@ -9,6 +9,7 @@
 
 import base64
 import logging
+import re
 import time
 from contextlib import ExitStack
 from datetime import date
@@ -39,6 +40,7 @@ ExpectedCardType = Literal[
     "pay_stub",
     "tax_document",
     "proof_of_address",
+    "general_document",
 ]
 
 _DOC_LABELS: dict[ExpectedCardType, str] = {
@@ -49,9 +51,16 @@ _DOC_LABELS: dict[ExpectedCardType, str] = {
     "pay_stub": "pay stub",
     "tax_document": "W-2 or Form 1040 tax return",
     "proof_of_address": "proof of address bill or statement",
+    "general_document": "requested document",
 }
 
 _CARD_ONLY_TYPES = frozenset({"photo_id", "social_security_card", "health_insurance_card"})
+_UNICODE_DASHES_RE = re.compile(r"[\u2010-\u2015\u2212]+")
+
+
+def normalize_checklist_label(document_item: str) -> str:
+    """Normalize Unicode dashes and whitespace in checklist item titles/doc_ids."""
+    return " ".join(_UNICODE_DASHES_RE.sub("-", document_item.lower()).split())
 
 
 class CardValidation(BaseModel):
@@ -75,25 +84,29 @@ class AzureCardAnalysis(BaseModel):
 
 def expected_card_type(document_item: str) -> ExpectedCardType | None:
     """Return the Azure Document Intelligence document category for a checklist item, or None."""
-    text = " ".join(document_item.lower().split())
+    text = normalize_checklist_label(document_item)
     if not text:
         return None
+    spaced = text.replace("-", " ").replace("_", " ")
+    spaced = " ".join(spaced.split())
     if any(k in text for k in ("medi-cal card", "benefits identification", "medi-cal id", "medicare card",
-                               "insurance card", "other health insurance", "health plan")):
+                               "insurance card", "other health insurance", "health plan")) or any(
+        k in spaced for k in ("medi cal card", "medi cal id", "medi cal")
+    ) and not any(k in spaced for k in ("application", "notice")):
         return "health_insurance_card"
-    if "social security card" in text or "ssn card" in text:
+    if any(k in spaced for k in ("social security card", "ssn card")):
         return "social_security_card"
-    if "social security" in text and not any(k in text for k in ("benefit", "award", "letter", "income", "statement")):
+    if "social security" in spaced and not any(k in spaced for k in ("benefit", "award", "letter", "income", "statement")):
         return "social_security_card"
-    if any(k in text for k in ("photo id", "identification", "driver", "license", "passport", "proof of identity", "id card")):
+    if any(k in spaced for k in ("photo id", "identification", "driver", "license", "passport", "proof of identity", "id card")):
         return "photo_id"
-    if any(k in text for k in ("citizenship", "immigration", "green card")):
+    if any(k in spaced for k in ("citizenship", "immigration", "green card")):
         return "citizenship"
-    if any(k in text for k in ("pay stub", "paystub", "earnings", "wage", "proof of income", "income verification")):
+    if any(k in spaced for k in ("pay stub", "paystub", "earnings", "wage", "proof of income", "income verification")):
         return "pay_stub"
-    if any(k in text for k in ("tax return", "1040", "w-2", "w2")):
+    if any(k in text for k in ("tax return", "1040", "w-2", "w2")) or "w 2" in spaced:
         return "tax_document"
-    if any(k in text for k in ("proof of address", "utility bill", "proof of residence")):
+    if any(k in spaced for k in ("proof of address", "utility bill", "proof of residence")):
         return "proof_of_address"
     return None
 

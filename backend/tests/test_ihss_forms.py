@@ -204,7 +204,12 @@ def test_document_name_mismatch_checks_recipient_and_caregiver(monkeypatch):
     assert answer_mismatch.document_names == ["Maria Garcia"]
 
     schema = app_docs.RawReading.model_json_schema()
-    assert set(schema["required"]) == {"values", "document_names"}
+    assert set(schema["required"]) == {
+        "values",
+        "document_names",
+        "detected_document_type",
+        "matches_expected_document",
+    }
 
     monkeypatch.setattr(app_docs, "get_settings", lambda: SimpleNamespace(
         document_openai_endpoint="https://example.invalid",
@@ -214,6 +219,8 @@ def test_document_name_mismatch_checks_recipient_and_caregiver(monkeypatch):
     monkeypatch.setattr(app_docs, "structured_completion", lambda *args, **kwargs: app_docs.RawReading(
         values=[],
         document_names=["Maria Elena Garcia"],
+        detected_document_type="California identification card",
+        matches_expected_document=True,
     ))
     monkeypatch.setattr(app_docs, "private_transport_logs", nullcontext)
 
@@ -244,9 +251,13 @@ def test_azure_document_intelligence_card_validation(monkeypatch):
         Settings(document_intelligence_endpoint="https://evil.example.com")
 
     assert di.expected_card_type("Photo ID") == "photo_id"
+    assert di.expected_card_type("photo_id") == "photo_id"
     assert di.expected_card_type("Social Security card") == "social_security_card"
+    assert di.expected_card_type("social_security_card") == "social_security_card"
     assert di.expected_card_type("Social Security benefit letter") is None
     assert di.expected_card_type("Medi-Cal card (Benefits Identification Card)") == "health_insurance_card"
+    assert di.expected_card_type("medi_cal_card") == "health_insurance_card"
+    assert di.expected_card_type("Recipient Medi\u2011Cal ID or award letter") == "health_insurance_card"
     assert di.expected_card_type("Proof of address") == "proof_of_address"
     assert di.expected_card_type("IHSS Health Care Certification (form SOC 873)") is None
 
@@ -334,6 +345,8 @@ def test_azure_document_intelligence_card_validation(monkeypatch):
     monkeypatch.setattr(app_docs, "structured_completion", lambda *args, **kwargs: app_docs.RawReading(
         values=[],
         document_names=[],
+        detected_document_type="Medi-Cal Benefits Identification Card",
+        matches_expected_document=True,
     ))
     monkeypatch.setattr(app_docs, "private_transport_logs", nullcontext)
 
@@ -343,6 +356,40 @@ def test_azure_document_intelligence_card_validation(monkeypatch):
     assert result.card_validation.valid_card is True
     assert result.name_mismatch is not None
     assert result.name_mismatch.document_names == ["Maria Elena Garcia"]
+
+    # Wrong document uploaded for "Recipient Medi‑Cal ID or award letter" (with non-breaking hyphen) flags clearly
+    monkeypatch.setattr(di, "_analyze_with_azure", lambda endpoint, model_id, up: {"analyzeResult": {"documents": []}})
+    monkeypatch.setattr(app_docs, "structured_completion", lambda *args, **kwargs: app_docs.RawReading(
+        values=[],
+        document_names=[],
+        detected_document_type="Utility bill",
+        matches_expected_document=False,
+    ))
+    wrong_doc_res = app_docs.read_application_document(
+        upload, [], profile, document_item="Recipient Medi\u2011Cal ID or award letter"
+    )
+    assert wrong_doc_res.card_validation is not None
+    assert wrong_doc_res.card_validation.valid_card is False
+
+    # Semantic mismatch also catches totally unrelated uploads on non-card items (like SOC 873)
+    unrelated_res = app_docs.read_application_document(
+        upload, [], profile, document_item="Signed SOC 873 Health Care Certification"
+    )
+    assert unrelated_res.card_validation is not None
+    assert unrelated_res.card_validation.valid_card is False
+    assert "Utility bill" in unrelated_res.card_validation.message
+
+    # Legitimate award letter for compound item "Recipient Medi‑Cal ID or award letter" is not falsely flagged
+    monkeypatch.setattr(app_docs, "structured_completion", lambda *args, **kwargs: app_docs.RawReading(
+        values=[],
+        document_names=[],
+        detected_document_type="Medi-Cal approval award letter",
+        matches_expected_document=True,
+    ))
+    letter_res = app_docs.read_application_document(
+        upload, [], profile, document_item="Recipient Medi\u2011Cal ID or award letter"
+    )
+    assert letter_res.card_validation is None
 
     # Fail-open behavior if Azure endpoint fails transiently.
     monkeypatch.setattr(di, "_analyze_with_azure", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("boom")))
