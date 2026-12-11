@@ -18,6 +18,9 @@ import { programDisplayName } from "@/features/cases/program-benefits";
 import { APP_STATUS_LABELS, STEP_LABELS, applicationSteps, type ApplicationStep, type ApprovalDetails, type AppStatus } from "@/features/applications/types";
 import { useApplicationFlow } from "@/features/applications/use-application-flow";
 
+/** Brings a message into view when it appears. */
+const scrollToMessage = (element: HTMLElement | null) => element?.scrollIntoView({ block: "center" });
+
 function StepArrow({ direction, step, disabled, onClick }: {
   direction: "previous" | "next";
   step: ApplicationStep | null;
@@ -63,7 +66,7 @@ function StepLayout({ flow, program, step, children }: {
           {children}
         </div>
         <div className="col-start-2 row-start-1 sm:col-start-3">
-          <StepArrow direction="next" step={flow.nextStep} disabled={flow.busy || flow.readingDocuments || !flow.stepComplete} onClick={flow.goToNextStep} />
+          <StepArrow direction="next" step={flow.nextStep} disabled={flow.busy || flow.readingDocuments || (step !== "gather_documents" && !flow.stepComplete)} onClick={flow.goToNextStep} />
         </div>
       </div>
     </div>
@@ -157,11 +160,7 @@ export default function ApplicationsPage() {
     // Optional documents that can autofill answers, shown as a second checklist.
     const optionalGuides = flow.step === "documents" ? autofillDocuments(activeApp.program) : [];
     const optionalItems: ChecklistItem[] = optionalGuides.map((guide) => ({ key: guide.title, label: guide.title }));
-    const flaggedKeys = new Set(
-      Object.entries(f.uploads)
-        .filter(([, u]) => Boolean(u.nameMismatch || (u.cardValidation && (!u.cardValidation.valid_card || u.cardValidation.expired))))
-        .map(([key]) => key),
-    );
+    const flaggedKeys = new Set(f.flaggedDocuments);
     // The title and guide for the item whose side panel is open.
     const optionalByTitle = new Map(optionalGuides.map((guide) => [guide.title, guide]));
     const selectedGuide: DocumentGuide | undefined = selectedDoc
@@ -192,7 +191,19 @@ export default function ApplicationsPage() {
         )}
         {(flow.step === "documents" || flow.step === "follow_up") && (
           <>
-            {flow.step === "documents" && <h3 className="text-xl">Mandatory documents</h3>}
+            {flow.step === "documents" && (
+              <div className="space-y-1">
+                <h3 className="text-xl">Mandatory documents</h3>
+                {f.showMissing && (
+                  <p ref={scrollToMessage} role="alert" className="text-sm text-destructive">Upload every mandatory document to continue.</p>
+                )}
+                {f.showFlagged && (
+                  <p ref={scrollToMessage} role="alert" className="text-sm text-destructive">
+                    Some documents need review. Replace or delete them, or check them off if they&rsquo;re correct.
+                  </p>
+                )}
+              </div>
+            )}
             {submissionGuide && (
               <section className="space-y-2 rounded-lg border p-4">
                 <h3 className="font-sans text-base font-semibold">{submissionGuide.title}</h3>
@@ -224,11 +235,8 @@ export default function ApplicationsPage() {
                     />
                   </div>
                 )}
-                <div className="flex flex-col items-end gap-2">
-                  {!f.stepComplete && items.length > 0 && (
-                    <p className="text-sm text-muted-foreground">Upload every mandatory document to continue.</p>
-                  )}
-                  <Button size="lg" disabled={f.busy || f.readingDocuments || !f.stepComplete} onClick={f.continueFromDocuments}>
+                <div className="flex justify-end">
+                  <Button size="lg" disabled={f.busy || f.readingDocuments} onClick={f.continueFromDocuments}>
                     {f.readingDocuments ? "Reading documents…" : "Continue"}
                   </Button>
                 </div>
@@ -283,6 +291,7 @@ export default function ApplicationsPage() {
             upload={f.uploads[selectedDoc]}
             busy={f.busy || f.readingDocuments}
             onUpload={(file) => f.uploadFor(selectedDoc, file)}
+            onDelete={() => f.deleteUpload(selectedDoc)}
             onClose={() => setSelectedDoc(null)}
           />
         )}

@@ -26,7 +26,8 @@ export function DocumentChecklist({ items, checked, flagged, disabled, onToggle,
       {items.map((item) => {
         const hasFlag = flagged?.has(item.key) ?? false;
         return (
-          <li key={item.key} className="flex items-center gap-3 pl-4">
+          <li key={item.key}
+            className="group flex items-center gap-3 pl-4 transition-[background-color,box-shadow] duration-200 first:rounded-t-lg last:rounded-b-lg hover:bg-muted/40 hover:shadow-[inset_3px_0_0_var(--primary)]">
             <input
               type="checkbox"
               className="size-4 shrink-0 accent-primary"
@@ -46,7 +47,7 @@ export function DocumentChecklist({ items, checked, flagged, disabled, onToggle,
                   </span>
                 )}
               </span>
-              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:text-primary motion-safe:group-hover:translate-x-1" />
             </button>
           </li>
         );

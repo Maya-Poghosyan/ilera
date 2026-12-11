@@ -1,10 +1,11 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, FileText, ShieldCheck, Upload, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileText, ShieldCheck, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { CardValidation, NameMismatch } from "@/features/applications/api";
 import { DocumentGuideDetails } from "@/features/applications/components/document-guide-item";
+import type { Answers } from "@/features/intake/schema";
 import type { DocumentGuide } from "@/features/applications/document-guide";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -16,6 +17,8 @@ export interface DocumentUpload {
   /** Object URL for the file, used for the preview. */
   previewUrl: string;
   type: string;
+  /** Answers this item's documents filled in, cleared again if the upload is deleted. */
+  filled: Answers;
   /** Set when names found on the uploaded document do not match care recipient or caregiver. */
   nameMismatch?: NameMismatch | null;
   /** Set when Azure AI Document Intelligence checked whether this upload matches the expected card type. */
@@ -24,8 +27,13 @@ export interface DocumentUpload {
   readError?: string | null;
 }
 
+/** Whether an upload has a card, document-type, expiry or name-mismatch flag to look at. */
+export function needsReview({ nameMismatch, cardValidation }: Pick<DocumentUpload, "nameMismatch" | "cardValidation">): boolean {
+  return Boolean(nameMismatch || (cardValidation && (!cardValidation.valid_card || cardValidation.expired)));
+}
+
 /** A right-side panel for one checklist item: what it is, where to get it, and an upload field. */
-export function DocumentSidebar({ title, guide, upload, busy, onUpload, onClose }: {
+export function DocumentSidebar({ title, guide, upload, busy, onUpload, onDelete, onClose }: {
   title: string;
   /** What the document is and where to find it, when a guide matches. */
   guide?: DocumentGuide;
@@ -33,6 +41,7 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onClose 
   upload?: DocumentUpload;
   busy: boolean;
   onUpload: (file: File) => void;
+  onDelete: () => void;
   onClose: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -85,12 +94,16 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onClose 
 
           {upload && (
             <div className="space-y-3">
-              <p className="flex items-center gap-2 text-sm text-foreground">
-                {!(upload.readError || upload.nameMismatch || (upload.cardValidation && (!upload.cardValidation.valid_card || upload.cardValidation.expired))) && (
+              <div className="flex items-center gap-2 text-sm text-foreground">
+                {!upload.readError && !needsReview(upload) && (
                   <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
                 )}
-                <span className="truncate">{upload.name}</span>
-              </p>
+                <span className="min-w-0 flex-1 truncate">{upload.name}</span>
+                <Button variant="ghost" size="icon-sm" aria-label={`Delete ${upload.name}`} disabled={busy}
+                  onClick={() => { onDelete(); panelRef.current?.focus(); }}>
+                  <Trash2 aria-hidden="true" />
+                </Button>
+              </div>
               {upload.readError && <p role="alert" className="text-sm text-destructive">{upload.readError}</p>}
               {upload.cardValidation && (!upload.cardValidation.valid_card || upload.cardValidation.expired) && (
                 <div

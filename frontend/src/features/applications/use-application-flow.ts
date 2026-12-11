@@ -6,7 +6,7 @@ import { visibleScreens } from "@/features/applications/screens";
 import type { AppQuestion, ApplicationEntry, ApplicationStep, ApprovalDetails, AppStatus } from "@/features/applications/types";
 import { applicationSteps } from "@/features/applications/types";
 import { type Answers, type AnswerValue, type Question, validateQuestions } from "@/features/intake/schema";
-import type { DocumentUpload } from "@/features/applications/components/document-sidebar";
+import { needsReview, type DocumentUpload } from "@/features/applications/components/document-sidebar";
 
 type Flow =
   | { step: "list" }
@@ -49,6 +49,8 @@ export function useApplicationFlow(caseId: string | null) {
   const [documents, setDocuments] = useState<AppDocument[]>([]);
   // The last file uploaded for each checklist item, kept in memory for its preview.
   const [uploads, setUploads] = useState<Record<string, DocumentUpload>>({});
+  // Set when the caregiver tries to continue with a document missing or still flagged.
+  const [triedToContinue, setTriedToContinue] = useState(false);
   const [questions, setQuestions] = useState<AppQuestion[]>([]);
   const uploadSession = useRef(0);
   const pending = useRef(false);
@@ -189,6 +191,9 @@ export function useApplicationFlow(caseId: string | null) {
     }, "Could not save your answers. Please try again.");
   }
 
+  const tick = (item: string) => setChecked((prev) => prev.includes(item) ? prev : [...prev, item]);
+  const untick = (item: string) => setChecked((prev) => prev.filter((value) => value !== item));
+
   /** Reads one file and fills the blank answers it gives; answers already given are kept. */
   function readDocument(program: string, file: File, session: number, target?: { item: string; previewUrl: string }) {
     if (!caseId) return;
@@ -204,6 +209,7 @@ export function useApplicationFlow(caseId: string | null) {
             if (!existing || existing.previewUrl !== target.previewUrl) return prev;
             return { ...prev, [target.item]: { ...existing, readError: result.message } };
           });
+          tick(target.item);
         }
         return;
       }
@@ -222,11 +228,15 @@ export function useApplicationFlow(caseId: string | null) {
             ...prev,
             [target.item]: {
               ...existing,
+              filled: { ...existing.filled, ...Object.fromEntries(blank) },
               nameMismatch: result.nameMismatch ?? null,
               cardValidation: result.cardValidation ?? null,
             },
           };
         });
+        // A flagged document stays unticked until the caregiver reviews it and ticks it.
+        if (needsReview(result)) untick(target.item);
+        else tick(target.item);
       }
       setDocuments((prev) => prev.map((d) => d.id === id ? { id, name: d.name, status: "read", filled: blank.length, kept } : d));
     });
@@ -241,8 +251,8 @@ export function useApplicationFlow(caseId: string | null) {
   }
 
   /**
-   * Uploads one document for a checklist item: keeps it for preview, ticks the item, and
-   * reads it for autofill. Replacing an item's document frees the previous preview.
+   * Uploads one document for a checklist item: keeps it for preview, reads it for
+   * autofill, and ticks the item once it is read with no flags. Replacing an item's document frees the previous preview.
    */
   function uploadFor(item: string, file: File) {
     if (!caseId || flow.step !== "documents") return;
@@ -250,14 +260,38 @@ export function useApplicationFlow(caseId: string | null) {
     const previewUrl = URL.createObjectURL(file);
     setUploads((prev) => {
       if (prev[item]) URL.revokeObjectURL(prev[item].previewUrl);
-      return { ...prev, [item]: { name: file.name, previewUrl, type: file.type, nameMismatch: null, cardValidation: null } };
+      return { ...prev, [item]: { name: file.name, previewUrl, type: file.type, filled: prev[item]?.filled ?? {}, nameMismatch: null, cardValidation: null } };
     });
-    setChecked((prev) => prev.includes(item) ? prev : [...prev, item]);
+    untick(item);
     readDocument(program, file, uploadSession.current, { item, previewUrl });
+  }
+
+  /**
+   * Deletes an item's upload, unticks it, and clears the answers it filled in.
+   * Answers the caregiver has changed since are kept.
+   */
+  function deleteUpload(item: string) {
+    const upload = uploads[item];
+    if (!upload || !activeApp) return;
+    const { program, stage } = activeApp;
+    const cleared: Answers = Object.fromEntries(Object.entries(upload.filled)
+      .filter(([field, value]) => JSON.stringify(answers[field]) === JSON.stringify(value))
+      .map(([field]) => [field, null]));
+    void run(async () => {
+      // Past this step the answers may already be saved, so they are cleared there too.
+      if (stage !== "gather_documents" && Object.keys(cleared).length) await save(program, { stage, answers: cleared });
+      URL.revokeObjectURL(upload.previewUrl);
+      setUploads((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => key !== item)));
+      setAnswers((prev) => ({ ...prev, ...cleared }));
+      setFilledFrom((prev) => Object.fromEntries(Object.entries(prev).filter(([field]) => !(field in cleared))));
+      untick(item);
+      setTriedToContinue(false);
+    }, "Could not delete this document. Please try again.");
   }
 
   /** Frees every kept preview and forgets the uploads. */
   function clearUploads() {
+    setTriedToContinue(false);
     setUploads((prev) => {
       for (const upload of Object.values(prev)) URL.revokeObjectURL(upload.previewUrl);
       return {};
@@ -286,7 +320,7 @@ export function useApplicationFlow(caseId: string | null) {
 
   function continueFromDocuments() {
     if (!activeApp || readingDocuments) return;
-    if (![...new Set(activeApp.required_documents)].every((item) => uploads[item])) return;
+    if (!stepComplete) return setTriedToContinue(true);
     const { program } = activeApp;
     void run(async () => {
       await save(program, { stage: questions.length ? "update_information" : "review_forms", ready_documents: checked });
@@ -352,15 +386,17 @@ export function useApplicationFlow(caseId: string | null) {
   const previousStep = stepAt > 0 ? steps[stepAt - 1] : null;
   const nextStep = stepAt >= 0 && stepAt < steps.length - 1 ? steps[stepAt + 1] : null;
 
-  // The mandatory documents for the gather-documents step, de-duped.
-  const mandatoryDocuments = activeApp ? [...new Set(activeApp.required_documents)] : [];
+  // Whether a mandatory document for the gather-documents step has no upload.
+  const documentsMissing = (activeApp?.required_documents ?? []).some((item) => !uploads[item]);
+  // Uploads with a flag the caregiver has yet to review. Ticking the item marks it reviewed.
+  const flaggedDocuments = Object.keys(uploads).filter((item) => needsReview(uploads[item]) && !checked.includes(item));
   /**
    * Whether the current step is finished, which is what lets the application move forward.
-   * Documents: every mandatory document has a file uploaded. Questions: every visible screen's
+   * Documents: every mandatory document has a file uploaded and no flag is left to review. Questions: every visible screen's
    * required answers are given. Follow-up: every step is ticked. Review has nothing to finish.
    */
   const stepComplete = (() => {
-    if (flow.step === "documents") return mandatoryDocuments.every((item) => uploads[item]);
+    if (flow.step === "documents") return !documentsMissing && !flaggedDocuments.length;
     if (flow.step === "questions") return screens.every((screen) => Object.keys(validateQuestions(screen.flat() as Question[], answers)).length === 0);
     if (flow.step === "follow_up") return activeApp ? [...new Set(activeApp.next_steps)].every((item) => checked.includes(item)) : true;
     return true;
@@ -368,9 +404,9 @@ export function useApplicationFlow(caseId: string | null) {
 
   /** Moving forward saves the step like its own continue button; moving back keeps the saved stage. */
   function goToNextStep() {
+    if (flow.step === "documents") return continueFromDocuments();
     if (!activeApp || !stepComplete) return;
     if (flow.step === "questions") return finishQuestions();
-    if (flow.step === "documents") return continueFromDocuments();
     if (flow.step === "preview") return followUp();
     if (flow.step === "follow_up") {
       const { program, stage, completed_follow_ups } = activeApp;
@@ -405,7 +441,8 @@ export function useApplicationFlow(caseId: string | null) {
     apps, loading: Boolean(caseId && loadedCase !== caseId), activeApp, flow, failure, busy,
     answers, errors, stepIndex, screens, currentScreen, checked, setChecked,
     filledFrom, documents, addDocuments, removeDocument: (id: string) => setDocuments((prev) => prev.filter((d) => d.id !== id)),
-    uploads, uploadFor,
+    uploads, uploadFor, deleteUpload, flaggedDocuments,
+    showMissing: triedToContinue && documentsMissing, showFlagged: triedToContinue && flaggedDocuments.length > 0,
     start, answer, next, continueFromDocuments, readingDocuments, download, followUp, saveFollowUps, updateStatus,
     previousStep, nextStep, goToPreviousStep, goToNextStep, stepComplete,
     reopenPreview: () => { if (activeApp) void run(() => showPreview(activeApp.program), "Could not open your forms. Please try again."); },
