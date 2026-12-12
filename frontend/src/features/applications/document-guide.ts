@@ -205,7 +205,8 @@ const AUTOFILL_DOCUMENTS: Record<string, string[]> = {
   IHSS: ["recipient_photo_id", "caregiver_photo_id", "medi_cal_card", "social_security_card", "medicare_card", "benefit_letter"],
   "Medi-Cal": ["recipient_photo_id", "social_security_card", "pay_stubs", "benefit_letter", "tax_return", "medicare_card", "health_insurance_card", "bank_statements"],
   "VA Caregiver Support": ["recipient_photo_id", "caregiver_photo_id", "dd214", "va_rating_letter"],
-  CHAMPVA: ["dd214", "va_rating_letter", "medicare_card", "health_insurance_card"],
+  CHAMPVA: ["recipient_photo_id", "caregiver_photo_id", "dd214", "va_rating_letter", "medicare_card", "health_insurance_card"],
+  "Paid Family Leave": ["caregiver_photo_id", "pay_stubs", "pfl_medical_certification"],
   "IHSS Provider": ["caregiver_photo_id", "social_security_card"],
 };
 
@@ -240,6 +241,14 @@ export function guideFor(name: string, program: string): DocumentGuide | undefin
     .replace(/['’]s\b/g, "");
   // Whole words (or their plurals) only, so "ssi" doesn't match "assistance".
   const has = (k: string) => new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?([^a-z0-9]|$)`).test(text);
+  // Role-specific Photo IDs match regardless of word order or parentheses (e.g. "Photo ID (caregiver)").
+  const isPhotoId = DOCUMENT_GUIDES.photo_id.keywords.some(has);
+  if (isPhotoId) {
+    const hasCaregiver = has("caregiver") || has("provider");
+    const hasRecipient = has("recipient") || has("applicant") || has("patient");
+    if (hasCaregiver && !hasRecipient) return DOCUMENT_GUIDES.caregiver_photo_id;
+    if (hasRecipient && !hasCaregiver) return DOCUMENT_GUIDES.recipient_photo_id;
+  }
   // The same "medical certification" means a different form for IHSS than for family leave.
   const preferred = program.startsWith("IHSS") ? "ihss_health_certification" : "pfl_medical_certification";
   const matches = Object.values(DOCUMENT_GUIDES).filter((g) => g.keywords.some(has));

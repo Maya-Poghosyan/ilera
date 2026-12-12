@@ -26,6 +26,79 @@ from app.records.service import RenewalItem, list_renewal_items, save_renewal_it
 
 router = APIRouter()
 
+_CAREGIVER_PROGRAMS = frozenset({"IHSS", "IHSS Provider", "VA Caregiver Support", "Paid Family Leave", "CFRA / FMLA", "CHAMPVA"})
+_PHOTO_ID_TRIGGERS = (
+    "photo id",
+    "photo identification",
+    "government id",
+    "government identification",
+    "government-issued id",
+    "government-issued photo",
+    "driver's license",
+    "driver license",
+    "drivers license",
+    "state id",
+    "proof of identity",
+    "identification card",
+    "valid id",
+    "personal identification",
+    "copy of id",
+)
+_NON_PHOTO_ID_TERMS = (
+    "medi-cal",
+    "medi cal",
+    "medicare",
+    "benefits identification",
+    "insurance",
+    "social security",
+    "ssn",
+    "taxpayer",
+    "itin",
+    "ein",
+    "member id",
+)
+
+
+def _has_caregiver(profile: Any) -> bool:
+    cg = getattr(profile, "caregiver", None)
+    if cg is None:
+        return False
+    return bool((cg.name or cg.first_name or cg.last_name or cg.relationship).strip())
+
+
+def _is_photo_id_item(item: str) -> bool:
+    low = " ".join(item.lower().replace("\u2011", "-").replace("’", "'").split())
+    if any(term in low for term in _NON_PHOTO_ID_TERMS):
+        return False
+    return any(term in low for term in _PHOTO_ID_TRIGGERS)
+
+
+def _normalize_required_documents(documents: list[str], program: str, has_caregiver: bool) -> list[str]:
+    """Split generic or combined photo-ID checklist items into separate recipient and caregiver entries."""
+    out: list[str] = []
+    for item in documents:
+        if not _is_photo_id_item(item):
+            if item not in out:
+                out.append(item)
+            continue
+        low = item.lower()
+        has_caregiver_word = any(w in low for w in ("caregiver", "provider"))
+        has_recipient_word = any(w in low for w in ("recipient", "applicant", "patient"))
+        if has_caregiver_word and not has_recipient_word:
+            candidates = [item]
+        elif has_recipient_word and not has_caregiver_word:
+            candidates = [item]
+        elif program == "IHSS Provider":
+            candidates = ["Photo ID (caregiver)"]
+        elif has_caregiver or program in _CAREGIVER_PROGRAMS:
+            candidates = ["Photo ID (care recipient)", "Photo ID (caregiver)"]
+        else:
+            candidates = ["Photo ID (care recipient)"]
+        for candidate in candidates:
+            if candidate not in out:
+                out.append(candidate)
+    return out
+
 
 @router.get("/api/applications/programs")
 def api_list_programs() -> dict:
@@ -67,7 +140,8 @@ def api_list_applications(case_id: str, _: str = Depends(require_case_access)) -
         # the legacy static form list / specialist fields during migration.
         plan = determine_forms(profile, program_name)
         forms = plan.form_ids if plan else get_program_forms(program_name)
-        required_documents = plan.documents if plan else (eligibility.required_documents if eligibility else [])
+        raw_documents = plan.documents if plan else (eligibility.required_documents if eligibility else [])
+        required_documents = _normalize_required_documents(raw_documents, program_name, _has_caregiver(profile))
         next_steps = plan.next_steps if plan else (eligibility.next_steps if eligibility else [])
         decision_status = state.pre_archive_status if state and state.status == AppStatus.archived else state.status if state else None
         determination = {AppStatus.accepted: "approved", AppStatus.denied: "denied"}.get(decision_status)
@@ -136,7 +210,10 @@ def api_save_progress(
             raise HTTPException(422, "Invalid personal details") from None
         state.answers.update(stripped)
     if body.ready_documents is not None:
-        state.ready_documents = [item for item in dict.fromkeys(body.ready_documents) if item in result.required_documents]
+        allowed_docs = set(result.required_documents) | set(
+            _normalize_required_documents(result.required_documents, program, _has_caregiver(profile))
+        )
+        state.ready_documents = [item for item in dict.fromkeys(body.ready_documents) if item in allowed_docs]
     if body.completed_follow_ups is not None:
         state.completed_follow_ups = [item for item in dict.fromkeys(body.completed_follow_ups) if item in result.next_steps]
     state.stage = body.stage

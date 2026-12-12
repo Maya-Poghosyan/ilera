@@ -423,3 +423,19 @@ def test_role_aware_photo_id_name_mismatch():
     assert wrong_caregiver is not None
     assert "caregiver (Armen Poghosyan)" in wrong_caregiver.message
 
+
+def test_normalize_required_documents_splits_photo_ids():
+    from app.applications.routes import _normalize_required_documents
+
+    assert _normalize_required_documents(
+        ["Photo ID", "Medi-Cal card (Benefits Identification Card)"], "IHSS", False
+    ) == ["Photo ID (care recipient)", "Photo ID (caregiver)", "Medi-Cal card (Benefits Identification Card)"]
+
+    assert _normalize_required_documents(
+        ["Caregiver and recipient driver's license or state ID"], "Medi-Cal", True
+    ) == ["Photo ID (care recipient)", "Photo ID (caregiver)"]
+
+    assert _normalize_required_documents(["Photo ID"], "IHSS Provider", True) == ["Photo ID (caregiver)"]
+    assert _normalize_required_documents(["Photo ID"], "Medi-Cal", False) == ["Photo ID (care recipient)"]
+
+
