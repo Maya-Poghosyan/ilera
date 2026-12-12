@@ -34,7 +34,7 @@ export function MonthGrid({ year, month, cells, events, timezone, actions, onMon
   return (
     <div className="overflow-hidden rounded-xl border border-brand-subtle bg-card shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-brand-subtle bg-brand-subtle/40 px-4 py-3">
-        <h2 className="text-lg">{monthName} {year}</h2>
+        <h2 className="text-xl">{monthName} {year}</h2>
         <div className="flex items-center gap-3">
           {actions}
           <div className="flex items-center gap-1">
@@ -86,7 +86,7 @@ export function MonthGrid({ year, month, cells, events, timezone, actions, onMon
                   <div
                     key={e.title}
                     className={cn(
-                      "flex-1 rounded-md px-1.5 py-1 text-[11px] font-medium leading-tight",
+                      "flex-1 rounded-md px-1.5 py-1 text-[0.8125rem] font-medium leading-tight",
                       e.suggested
                         ? "border border-dashed border-primary/40 bg-brand-subtle/50 text-primary/70"
                         : "bg-brand-subtle text-primary",
