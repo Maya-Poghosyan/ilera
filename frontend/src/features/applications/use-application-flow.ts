@@ -107,7 +107,7 @@ export function useApplicationFlow(caseId: string | null) {
   }
 
   /** Loads the form questions, with any saved answers filled in. */
-  async function loadQuestions(app: ApplicationEntry, destination: "documents" | "questions") {
+  async function loadQuestions(app: ApplicationEntry, destination: "documents" | "questions", initialScreen = 0) {
     if (!caseId) return;
     const { program } = app;
     setFlow({ step: "loading", program });
@@ -115,15 +115,18 @@ export function useApplicationFlow(caseId: string | null) {
       const result = await startApplication(caseId, program);
       if (result.error) throw new Error(result.error);
       const known = result.profile_answers ?? {};
-      setAnswers({ ...known, ...result.answers });
+      const mergedAnswers = { ...known, ...result.answers };
+      setAnswers(mergedAnswers);
       setFilledFrom(Object.fromEntries(Object.keys(known).map((id) => [id, PROFILE_SOURCE])));
       setQuestions(result.questions);
       setErrors({});
-      setStepIndex(0);
       if (destination === "documents") {
+        setStepIndex(0);
         setChecked(app.ready_documents);
         setFlow({ step: "documents", program });
       } else {
+        const count = visibleScreens(result.questions, mergedAnswers).length;
+        setStepIndex(count > 0 ? Math.min(Math.max(initialScreen, 0), count - 1) : 0);
         setFlow({ step: "questions", program, questions: result.questions });
       }
     } catch (error) {
@@ -132,7 +135,7 @@ export function useApplicationFlow(caseId: string | null) {
     }
   }
 
-  function start(program: string) {
+  function start(program: string, initialStep?: ApplicationStep | null, initialScreen = 0) {
     const app = apps.find((item) => item.program === program);
     if (!caseId || !app) return;
     uploadSession.current += 1;
@@ -142,8 +145,20 @@ export function useApplicationFlow(caseId: string | null) {
     setAnswers({});
     setErrors({});
     setStepIndex(0);
+    const requestedStep = initialStep && applicationSteps(app.has_forms).includes(initialStep) ? initialStep : null;
     void run(async () => {
-      if (["pending_determination", "accepted", "denied", "archived"].includes(app.status)) {
+      if (requestedStep === "update_status") {
+        setFlow({ step: "status", program });
+      } else if (requestedStep === "follow_up") {
+        setChecked(app.completed_follow_ups);
+        setFlow({ step: "follow_up", program });
+      } else if (requestedStep === "review_forms") {
+        await showPreview(program);
+      } else if (requestedStep === "gather_documents") {
+        await loadQuestions(app, "documents");
+      } else if (requestedStep === "update_information") {
+        await loadQuestions(app, "questions", initialScreen);
+      } else if (["pending_determination", "accepted", "denied", "archived"].includes(app.status)) {
         setFlow({ step: "status", program });
       } else if (!app.has_forms || app.stage === "follow_up" || app.status === "completed") {
         setChecked(app.completed_follow_ups);
@@ -444,7 +459,7 @@ export function useApplicationFlow(caseId: string | null) {
     uploads, uploadFor, deleteUpload, flaggedDocuments,
     showMissing: triedToContinue && documentsMissing, showFlagged: triedToContinue && flaggedDocuments.length > 0,
     start, answer, next, continueFromDocuments, readingDocuments, download, followUp, saveFollowUps, updateStatus,
-    previousStep, nextStep, goToPreviousStep, goToNextStep, stepComplete,
+    previousStep, nextStep, currentStep: step, goToPreviousStep, goToNextStep, stepComplete,
     reopenPreview: () => { if (activeApp) void run(() => showPreview(activeApp.program), "Could not open your forms. Please try again."); },
     back: () => {
       setErrors({});

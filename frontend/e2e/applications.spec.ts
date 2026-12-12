@@ -23,6 +23,8 @@ test("an application can be marked pending, archived, restored, and accepted", a
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByRole("heading", { name: "IHSS: Program-Specific Questions" })).toBeVisible();
   await expect(page.getByText(/^Questions 1 of \d+$/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "IHSS: Program-Specific Questions" })).toBeVisible();
   await page.getByRole("button", { name: "Back to documents" }).click();
   await expect(page.getByRole("heading", { name: "IHSS: Gather Documents" })).toBeVisible();
 

@@ -88,18 +88,47 @@ export default function ApplicationsPage() {
   const [showApproval, setShowApproval] = useState(false);
   // The checklist item whose details panel is open, in the gather-documents step.
   const [selectedDoc, setSelectedDoc] = useState<string | null>(null);
-  const { flow, activeApp, apps, loading, start } = f;
+  const { flow, activeApp, apps, loading, start, currentStep, stepIndex } = f;
   const openedFromLink = useRef(false);
+  const pendingStart = useRef(false);
   useEffect(() => {
-    if (!caseId || loading || !apps.length || openedFromLink.current) return;
+    if (!caseId || loading || openedFromLink.current) return;
+    openedFromLink.current = true;
     const url = new URL(window.location.href);
     const program = url.searchParams.get("program");
     if (!program || !apps.some((app) => app.program === program)) return;
-    openedFromLink.current = true;
-    url.searchParams.delete("program");
-    window.history.replaceState(null, "", url);
-    start(program);
+    const rawStep = url.searchParams.get("step");
+    const initialStep = rawStep && rawStep in STEP_LABELS ? (rawStep as ApplicationStep) : null;
+    const rawScreen = Number(url.searchParams.get("q"));
+    const initialScreen = Number.isInteger(rawScreen) && rawScreen > 0 ? rawScreen - 1 : 0;
+    pendingStart.current = true;
+    start(program, initialStep, initialScreen);
   }, [caseId, loading, apps, start]);
+
+  // Keep the active application and step in the URL so reloading returns to the same screen.
+  useEffect(() => {
+    if (!openedFromLink.current || flow.step === "loading") return;
+    if (pendingStart.current) {
+      if (flow.step === "list") return;
+      pendingStart.current = false;
+    }
+    const url = new URL(window.location.href);
+    const before = url.toString();
+    if (flow.step === "list") {
+      url.searchParams.delete("program");
+      url.searchParams.delete("step");
+      url.searchParams.delete("q");
+    } else {
+      url.searchParams.set("program", flow.program);
+      if (currentStep) url.searchParams.set("step", currentStep);
+      else url.searchParams.delete("step");
+      if (currentStep === "update_information" && stepIndex > 0) url.searchParams.set("q", String(stepIndex + 1));
+      else url.searchParams.delete("q");
+    }
+    if (url.toString() !== before) {
+      window.history.replaceState(null, "", url);
+    }
+  }, [flow, currentStep, stepIndex]);
 
   const error = f.failure && <p role="alert" className="text-destructive">{f.failure}</p>;
 
