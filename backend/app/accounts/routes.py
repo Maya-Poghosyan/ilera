@@ -77,6 +77,29 @@ class VerifyOtpRequest(BaseModel):
     code: str
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(min_length=1)
+
+    @field_validator("email")
+    @classmethod
+    def _required_email(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("is required")
+        return value.strip()
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=1)
+    password: str = Field(min_length=6)
+
+    @field_validator("token")
+    @classmethod
+    def _required_token(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("is required")
+        return value.strip()
+
+
 class UpdateMeRequest(BaseModel):
     name: Optional[str] = None
     # The case the caller finished anonymously, to claim now that they have an account.
@@ -143,6 +166,30 @@ def verify_otp(req: VerifyOtpRequest) -> AuthResponse:
     if not valid:
         raise HTTPException(status_code=400, detail="Invalid code")
     return AuthResponse(token=create_token(user.id), user=_public(user))
+
+
+@router.post("/forgot-password", response_model=SignupResponse, status_code=202)
+def forgot_password(req: ForgotPasswordRequest) -> SignupResponse:
+    """Send a password reset link if an account exists; never reveals whether the email is registered."""
+    user = get_user_by_email(req.email)
+    if user is not None:
+        if user.email_verified:
+            mail.send_password_reset_link(user.email, codes.issue_password_reset_token(user.id))
+        else:
+            mail.send_verification_link(user.email, codes.issue_verification_token(user.id))
+    return SignupResponse(message="If an account exists for that email, we sent password reset instructions")
+
+
+@router.post("/reset-password", response_model=SignupResponse)
+def reset_password(req: ResetPasswordRequest) -> SignupResponse:
+    """Reset the user's password using a single-use reset token."""
+    user_id = codes.consume_password_reset_token(req.token)
+    user = get_user_by_id(user_id) if user_id else None
+    if user is None:
+        raise HTTPException(status_code=400, detail="Invalid or expired password reset link")
+    user.hashed_password = hash_password(req.password)
+    save_user(user)
+    return SignupResponse(message="Your password has been reset. You can now sign in.")
 
 
 @router.get("/me", response_model=UserPublic)

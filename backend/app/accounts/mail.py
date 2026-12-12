@@ -34,3 +34,14 @@ def send_verification_link(email: str, token: str) -> None:
         f'<p><a href="{verify_url}">Verify my email</a></p>'
         "<p>If you did not create an Ilera account, you can safely ignore this email.</p>"
     ))
+
+
+def send_password_reset_link(email: str, token: str) -> None:
+    reset_url = f"{APP_URL}/reset-password?token={token}"
+    _send(email, "Reset your Ilera password", (
+        "<p>We received a request to reset the password for your Ilera account.</p>"
+        "<p>Click the link below to choose a new password. "
+        "This link expires in 30 minutes and can only be used once.</p>"
+        f'<p><a href="{reset_url}">Reset my password</a></p>'
+        "<p>If you did not request a password reset, you can safely ignore this email.</p>"
+    ))

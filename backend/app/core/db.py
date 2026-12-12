@@ -40,6 +40,14 @@ CREATE TABLE IF NOT EXISTS verification_tokens (
     used       boolean NOT NULL DEFAULT false
 );
 
+-- Single-use, time-limited tokens e-mailed for password resets (stored hashed).
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    token_hash text PRIMARY KEY,
+    user_id    text NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    expires_at timestamptz NOT NULL,
+    used       boolean NOT NULL DEFAULT false
+);
+
 -- 6-digit OTP codes e-mailed at every login (2FA second factor).
 CREATE TABLE IF NOT EXISTS login_otps (
     id         text PRIMARY KEY,

@@ -15,7 +15,10 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
   photo_id: {
     id: "photo_id",
     title: "Photo ID",
-    what: ["A driver's license, state ID card or passport", "Shows legal name, date of birth and home address"],
+    what: [
+      "A laminated driver's license, state ID card, or passport booklet",
+      "Shows a portrait photo, full legal name, date of birth, ID number, home address, and expiration date",
+    ],
     where: ["In your wallet, or the wallet of the person you care for", "A replacement or first ID comes from the DMV"],
     example: { label: "California DMV ID cards", url: "https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/identification-id-cards/" },
     keywords: ["photo id", "identification", "driver", "license", "passport", "proof of identity", "id card"],
@@ -23,7 +26,10 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
   social_security_card: {
     id: "social_security_card",
     title: "Social Security card",
-    what: ["The card with a 9-digit Social Security number", "Most applications ask for the number of the person applying"],
+    what: [
+      "A small blue-and-white card with 'SOCIAL SECURITY' printed across the top",
+      "Shows the 9-digit Social Security number (XXX-XX-XXXX), printed legal name, and a signature line",
+    ],
     where: ["Kept with important papers at home", "A replacement comes from Social Security, online or at an office"],
     example: { label: "my Social Security account", url: "https://www.ssa.gov/myaccount/" },
     keywords: ["social security card", "social security number", "ssn"],
@@ -31,14 +37,20 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
   medi_cal_card: {
     id: "medi_cal_card",
     title: "Medi-Cal card (Benefits Identification Card)",
-    what: ["The plastic card the state mails to everyone with Medi-Cal", "Shows the Medi-Cal ID number and date of issue"],
+    what: [
+      "A white-and-blue plastic Benefits Identification Card (BIC) with 'Medi-Cal' or 'California' on top",
+      "Shows the member's full name, date of birth, 14-character Medi-Cal ID (BIC) number, and issue date",
+    ],
     where: ["Kept with the person's wallet or medical papers", "A replacement comes from the county social services office"],
     keywords: ["medi-cal card", "benefits identification", "bic", "medi-cal id", "proof of medi-cal"],
   },
   medicare_card: {
     id: "medicare_card",
     title: "Medicare card",
-    what: ["The red, white and blue card for Medicare", "Shows the Medicare number and Part A and Part B start dates"],
+    what: [
+      "A red, white, and blue card with 'Medicare' across the top banner",
+      "Shows the member's name, 11-character Medicare Number, and Part A / Part B coverage start dates",
+    ],
     where: ["Kept with the person's wallet or medical papers", "A replacement can be printed from a Medicare.gov account"],
     example: { label: "Your Medicare card (Medicare.gov)", url: "https://www.medicare.gov/basics/get-started-with-medicare/using-medicare/your-medicare-card" },
     keywords: ["medicare card", "medicare number"],
@@ -46,7 +58,10 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
   benefit_letter: {
     id: "benefit_letter",
     title: "Social Security benefit letter",
-    what: ["A letter showing monthly SSI, SSDI or retirement payments", "Also called an award letter or benefit verification letter"],
+    what: [
+      "An official Social Security Administration letter titled 'Benefit Verification Letter' or 'Notice of Award'",
+      "Shows the recipient's name, date of birth, benefit type (SSI, SSDI, or retirement), and monthly payment amount",
+    ],
     where: ["Mailed by Social Security each year", "Download any time from a my Social Security account"],
     example: { label: "my Social Security account", url: "https://www.ssa.gov/myaccount/" },
     keywords: ["benefit letter", "award letter", "benefit verification", "ssi", "ssdi", "social security income", "proof of benefits"],
@@ -54,14 +69,20 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
   pay_stubs: {
     id: "pay_stubs",
     title: "Recent pay stubs",
-    what: ["Pay statements from the last month or two", "Show gross pay, hours and deductions"],
+    what: [
+      "Recent payroll earnings statements (usually 1–2 pages per pay period)",
+      "Shows employer and employee names, pay period dates, gross/net pay, and deductions like CA SDI",
+    ],
     where: ["Given by the employer with each paycheck", "Often downloadable from the employer's payroll site"],
     keywords: ["pay stub", "paystub", "earnings", "wage", "proof of income", "income verification", "employment"],
   },
   tax_return: {
     id: "tax_return",
     title: "Tax return or W-2",
-    what: ["Last year's Form 1040 tax return, or the W-2 from an employer", "Shows yearly income and household filing status"],
+    what: [
+      "IRS Form 1040 ('U.S. Individual Income Tax Return') or Form W-2 ('Wage and Tax Statement')",
+      "Shows taxpayer name(s), filing status, tax year, and Adjusted Gross Income (1040) or Box 1–14 wages/deductions (W-2)",
+    ],
     where: ["Kept with tax papers, or from whoever prepared the taxes", "Past returns can be downloaded from an IRS online account"],
     example: { label: "About Form 1040 (IRS)", url: "https://www.irs.gov/forms-pubs/about-form-1040" },
     keywords: ["tax return", "1040", "w-2", "w2", "tax"],
@@ -69,28 +90,40 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
   bank_statements: {
     id: "bank_statements",
     title: "Bank statements",
-    what: ["Monthly statements for checking and savings accounts", "Some programs count savings and other assets"],
+    what: [
+      "Monthly checking or savings account summaries with the bank's header and logo",
+      "Shows the account holder's name, statement dates, account number, and ending balance",
+    ],
     where: ["Mailed by the bank, or downloaded from online banking"],
     keywords: ["bank", "asset", "savings", "account statement", "resources"],
   },
   health_insurance_card: {
     id: "health_insurance_card",
     title: "Other health insurance card",
-    what: ["A card for private, employer or Medicare Advantage coverage", "Shows the plan name and member ID"],
+    what: [
+      "A wallet-sized card with the insurer's logo (private, employer, or Medicare Advantage)",
+      "Shows the member name, member ID, group number, plan name, and insurer contact numbers on the back",
+    ],
     where: ["Kept with the person's wallet or medical papers"],
     keywords: ["insurance card", "other health insurance", "private insurance", "health plan"],
   },
   proof_of_address: {
     id: "proof_of_address",
     title: "Proof of address",
-    what: ["A recent utility bill, lease or bank statement with the home address"],
+    what: [
+      "A recent utility bill, lease agreement, or official statement",
+      "Shows the person's full name, residential street address, and a recent statement or lease date",
+    ],
     where: ["Mailed bills, or downloaded from the utility's website"],
     keywords: ["proof of address", "residency", "utility bill", "lease", "rental agreement", "proof of residence"],
   },
   citizenship: {
     id: "citizenship",
     title: "Proof of citizenship or immigration status",
-    what: ["A U.S. birth certificate or passport, or a green card or other immigration document"],
+    what: [
+      "A U.S. passport booklet, stamped birth certificate, Certificate of Naturalization, or Permanent Resident Card (green card)",
+      "Shows full legal name, date of birth, official seal or document number, and citizenship or immigration status",
+    ],
     where: ["Kept with important papers at home", "Birth certificates come from the county where the person was born"],
     example: { label: "Green card (USCIS)", url: "https://www.uscis.gov/green-card" },
     keywords: ["citizenship", "immigration", "birth certificate", "green card", "residency status"],
@@ -99,9 +132,8 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
     id: "ihss_health_certification",
     title: "IHSS Health Care Certification (form SOC 873)",
     what: [
-      "A form a doctor, nurse practitioner or other licensed provider fills out",
-      "Confirms the person needs help with daily activities like bathing, dressing or eating to stay safely at home",
-      "IHSS can't approve services without it",
+      "A 2-page state form headed 'IHSS Program Health Care Certification (SOC 873)'",
+      "Includes applicant info, checkboxes for daily living care needs, and the clinician's signature, license number, and date",
     ],
     where: [
       "The county IHSS office mails it after you apply, or print it from the link",
@@ -115,8 +147,8 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
     id: "pfl_medical_certification",
     title: "Doctor's certification for family leave",
     what: [
-      "A statement from the care recipient's doctor that they have a serious health condition and need care",
-      "For Paid Family Leave it's part B of form DE 2501F",
+      "EDD form DE 2501F ('Claim for Paid Family Leave Benefits') — Part B ('Physician/Practitioner's Certification')",
+      "Includes patient info, dates care is needed, and the treating clinician's signature and license details",
     ],
     where: ["Give the form to the care recipient's doctor to complete", "Your employer or EDD can also send it"],
     example: { label: "Form DE 2501F (EDD)", url: "https://www.edd.ca.gov/pdf_pub_ctr/de2501f.pdf" },
@@ -125,7 +157,10 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
   dd214: {
     id: "dd214",
     title: "Military discharge papers (DD-214)",
-    what: ["The Certificate of Release or Discharge from Active Duty", "Shows service dates and type of discharge"],
+    what: [
+      "A boxed defense form titled 'Certificate of Release or Discharge from Active Duty (DD Form 214)'",
+      "Shows service member name, service dates (Blocks 12a–12b), and character of discharge (Block 24)",
+    ],
     where: ["Kept with the veteran's important papers", "Copies can be requested from the National Archives"],
     example: { label: "Request military records (National Archives)", url: "https://www.archives.gov/veterans/military-service-records" },
     keywords: ["dd-214", "dd214", "discharge", "military service", "service record"],
@@ -133,7 +168,10 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
   va_rating_letter: {
     id: "va_rating_letter",
     title: "VA disability rating letter",
-    what: ["A VA letter showing the veteran's service-connected disability rating"],
+    what: [
+      "An official Department of Veterans Affairs letter titled 'Benefit Summary and Service Verification'",
+      "Shows the veteran's name, service dates, service-connected disability percentage, and monthly compensation",
+    ],
     where: ["Mailed by the VA, or downloaded from VA.gov"],
     example: { label: "Download VA benefit letters (VA.gov)", url: "https://www.va.gov/records/download-va-letters/" },
     keywords: ["va rating", "disability rating", "va letter", "service-connected", "va benefit"],

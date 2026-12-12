@@ -1,5 +1,6 @@
-"""Single-use secrets sent by email: signup verification links and 6-digit login codes."""
+"""Single-use secrets sent by email: signup verification links, password resets, and 6-digit login codes."""
 
+import hashlib
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -8,6 +9,7 @@ from typing import Optional
 from app.core import db
 
 VERIFICATION_TTL = timedelta(hours=1)
+PASSWORD_RESET_TTL = timedelta(minutes=30)
 LOGIN_CODE_TTL = timedelta(minutes=10)
 MAX_LOGIN_CODE_ATTEMPTS = 5
 
@@ -71,3 +73,41 @@ def check_login_code(user_id: str, code: str) -> bool:
             return False
         conn.execute("UPDATE login_otps SET used = true WHERE id = %s", (otp_id,))
     return True
+
+
+def _hash_reset_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def issue_password_reset_token(user_id: str) -> str:
+    """Issue a single-use password reset token, invalidating any prior unused tokens for this user."""
+    token = secrets.token_urlsafe(32)
+    now = datetime.now(timezone.utc)
+    with db.connection() as conn:
+        conn.execute(
+            "UPDATE password_reset_tokens SET used = true WHERE user_id = %s AND used = false",
+            (user_id,),
+        )
+        conn.execute(
+            "INSERT INTO password_reset_tokens (token_hash, user_id, expires_at) VALUES (%s, %s, %s)",
+            (_hash_reset_token(token), user_id, now + PASSWORD_RESET_TTL),
+        )
+    return token
+
+
+def consume_password_reset_token(token: str) -> Optional[str]:
+    """Consume a password reset token atomically and return its user_id, or None if invalid/expired."""
+    clean = token.strip()
+    if not clean:
+        return None
+    with db.connection() as conn:
+        row = conn.execute(
+            """
+            UPDATE password_reset_tokens
+            SET used = true
+            WHERE token_hash = %s AND used = false AND expires_at > %s
+            RETURNING user_id
+            """,
+            (_hash_reset_token(clean), datetime.now(timezone.utc)),
+        ).fetchone()
+    return row[0] if row else None
