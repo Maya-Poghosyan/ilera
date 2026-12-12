@@ -2,8 +2,9 @@
 
 - Reaches a dedicated FormRecognizer/Document Intelligence endpoint via managed identity
 - Sends raw image or PDF bytes in memory inside `private_transport_logs()` and keeps no logs or files
-- Supports prebuilt models for IDs, SSN cards, health insurance cards, pay stubs, W-2/1040s,
-  utility bills (`prebuilt-invoice`), and scanned-PDF OCR fallback (`prebuilt-read`)
+- Supports prebuilt models for IDs, SSN cards, health insurance cards, pay stubs, unified US tax forms
+  (`prebuilt-tax.us`), bank statements (`prebuilt-bankStatement.us`), utility bills (`prebuilt-invoice`),
+  lease contracts (`prebuilt-contract`), and scanned-PDF layout/checkbox OCR (`prebuilt-layout`)
 - Fails open (`None`) when unconfigured or unreachable so document autofill never breaks
 """
 
@@ -39,6 +40,7 @@ ExpectedCardType = Literal[
     "citizenship",
     "pay_stub",
     "tax_document",
+    "bank_statement",
     "proof_of_address",
     "general_document",
 ]
@@ -49,8 +51,9 @@ _DOC_LABELS: dict[ExpectedCardType, str] = {
     "health_insurance_card": "Medi-Cal or health insurance card",
     "citizenship": "citizenship or immigration document",
     "pay_stub": "pay stub",
-    "tax_document": "W-2 or Form 1040 tax return",
-    "proof_of_address": "proof of address bill or statement",
+    "tax_document": "US tax return or tax form (W-2, 1040, or 1099)",
+    "bank_statement": "bank statement",
+    "proof_of_address": "proof of address bill, lease, or statement",
     "general_document": "requested document",
 }
 
@@ -104,9 +107,17 @@ def expected_card_type(document_item: str) -> ExpectedCardType | None:
         return "citizenship"
     if any(k in spaced for k in ("pay stub", "paystub", "earnings", "wage", "proof of income", "income verification")):
         return "pay_stub"
-    if any(k in text for k in ("tax return", "1040", "w-2", "w2")) or "w 2" in spaced:
+    if any(k in text for k in ("tax return", "1040", "w-2", "w2", "1099", "1098", "1095", "w-4", "w4")) or any(
+        k in spaced for k in ("w 2", "w 4")
+    ):
         return "tax_document"
-    if any(k in spaced for k in ("proof of address", "utility bill", "proof of residence")):
+    if (
+        any(k in spaced for k in ("bank statement", "bank statements", "bank account", "checking statement", "savings statement", "account statement"))
+        or spaced == "bank"
+        or text in ("bank_statements", "bank_statement")
+    ):
+        return "bank_statement"
+    if any(k in spaced for k in ("proof of address", "utility bill", "proof of residence", "proof of residency", "lease agreement", "rental agreement")):
         return "proof_of_address"
     return None
 
@@ -118,12 +129,18 @@ def _models_for(doc_kind: ExpectedCardType, upload: Upload | None = None) -> lis
         return ["prebuilt-idDocument"]
     if doc_kind == "pay_stub":
         return ["prebuilt-payStub.us"]
+    if doc_kind == "bank_statement":
+        return ["prebuilt-bankStatement.us"]
+    if doc_kind == "tax_document":
+        return ["prebuilt-tax.us"]
     if doc_kind == "proof_of_address":
-        return ["prebuilt-invoice"]
-    # For tax documents, pick likely model first using lightweight byte hint when available.
-    if upload and upload.kind == "pdf" and b"1040" in upload.data[:20_000]:
-        return ["prebuilt-tax.us.1040", "prebuilt-tax.us.w2"]
-    return ["prebuilt-tax.us.w2", "prebuilt-tax.us.1040"]
+        hint = upload.data[:20_000].lower() if upload and upload.kind == "pdf" else b""
+        if any(k in hint for k in (b"lease", b"tenant", b"landlord", b"rental agreement")):
+            return ["prebuilt-contract", "prebuilt-invoice", "prebuilt-bankStatement.us"]
+        if any(k in hint for k in (b"bank statement", b"account summary", b"beginning balance", b"closing balance", b"ending balance")):
+            return ["prebuilt-bankStatement.us", "prebuilt-invoice", "prebuilt-contract"]
+        return ["prebuilt-invoice", "prebuilt-contract", "prebuilt-bankStatement.us"]
+    return []
 
 
 def _field_str(fields: dict[str, Any], key: str) -> str:
@@ -169,46 +186,93 @@ def _field_address(fields: dict[str, Any], *keys: str) -> str:
     return ""
 
 
+def _append_unique(items: list[str], value: str) -> None:
+    if value and value not in items:
+        items.append(value)
+
+
+def _array_nested_names(fields: dict[str, Any], array_key: str, *child_keys: str) -> list[str]:
+    entry = fields.get(array_key)
+    if not isinstance(entry, dict):
+        return []
+    items = entry.get("valueArray")
+    if not isinstance(items, list):
+        return []
+    names: list[str] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        obj = item.get("valueObject")
+        if isinstance(obj, dict):
+            for key in child_keys:
+                val = _field_str(obj, key)
+                if val:
+                    _append_unique(names, val)
+                    break
+        else:
+            val = " ".join(str(item.get("valueString") or item.get("content") or "").split())
+            _append_unique(names, val)
+    return names
+
+
+def _field_currency_amount(fields: dict[str, Any], *keys: str) -> str:
+    for key in keys:
+        entry = fields.get(key)
+        if not isinstance(entry, dict):
+            continue
+        cur = entry.get("valueCurrency")
+        if isinstance(cur, dict) and cur.get("amount") is not None:
+            return str(cur["amount"])
+        if entry.get("valueNumber") is not None:
+            return str(entry["valueNumber"])
+    return ""
+
+
 def _extract_names(doc_kind: ExpectedCardType, fields: dict[str, Any]) -> list[str]:
     candidates: list[str] = []
     if doc_kind == "health_insurance_card":
-        for key in ("Member",):
-            name = _field_nested_str(fields, key, "Name")
-            if name:
-                candidates.append(name)
+        name = _field_nested_str(fields, "Member", "Name")
+        _append_unique(candidates, name)
         return candidates
     if doc_kind == "pay_stub":
         for candidate in (
             _field_nested_str(fields, "Employee", "Name"),
             _field_str(fields, "EmployeeName"),
         ):
-            if candidate and candidate not in candidates:
-                candidates.append(candidate)
+            _append_unique(candidates, candidate)
         return candidates
     if doc_kind == "tax_document":
         for candidate in (
             _field_nested_str(fields, "Employee", "Name"),
             _field_nested_str(fields, "Taxpayer", "Name"),
             _field_nested_str(fields, "PrimaryTaxpayer", "Name"),
+            _field_nested_str(fields, "SecondaryTaxpayer", "Name"),
+            _field_nested_str(fields, "Spouse", "Name"),
+            _field_nested_str(fields, "Recipient", "Name"),
             _field_str(fields, "EmployeeName"),
+            _field_str(fields, "RecipientName"),
         ):
-            if candidate and candidate not in candidates:
-                candidates.append(candidate)
+            _append_unique(candidates, candidate)
+        return candidates
+    if doc_kind == "bank_statement":
+        _append_unique(candidates, _field_str(fields, "AccountHolderName"))
+        for candidate in _array_nested_names(fields, "AccountHolders", "Name", "AccountHolderName"):
+            _append_unique(candidates, candidate)
         return candidates
     if doc_kind == "proof_of_address":
         for candidate in (
             _field_str(fields, "CustomerName"),
             _field_str(fields, "BillingAddressRecipient"),
             _field_str(fields, "ShippingAddressRecipient"),
+            _field_str(fields, "AccountHolderName"),
+            *_array_nested_names(fields, "AccountHolders", "Name", "AccountHolderName"),
+            *_array_nested_names(fields, "Parties", "Name", "PartyName"),
         ):
-            if candidate and candidate not in candidates:
-                candidates.append(candidate)
+            _append_unique(candidates, candidate)
         return candidates
     first = _field_str(fields, "FirstName")
     last = _field_str(fields, "LastName")
-    combined = f"{first} {last}".strip()
-    if combined:
-        candidates.append(combined)
+    _append_unique(candidates, f"{first} {last}".strip())
     return candidates
 
 
@@ -231,23 +295,37 @@ def _extract_facts(doc_kind: ExpectedCardType, fields: dict[str, Any]) -> dict[s
             facts["insurer"] = insurer
         if id_num:
             facts["member_id"] = id_num
+    elif doc_kind == "bank_statement":
+        bank_name = _field_str(fields, "BankName")
+        stmt_date = _field_date(fields, "StatementEndDate", "StatementDate")
+        closing = _field_currency_amount(fields, "ClosingBalance")
+        opening = _field_currency_amount(fields, "OpeningBalance")
+        if bank_name:
+            facts["bank_name"] = bank_name
+        if stmt_date:
+            facts["statement_date"] = stmt_date
+        if closing:
+            facts["closing_balance"] = closing
+        if opening:
+            facts["opening_balance"] = opening
     elif doc_kind == "proof_of_address":
-        addr = _field_address(fields, "ServiceAddress", "BillingAddress")
-        inv_date = _field_date(fields, "InvoiceDate")
+        addr = _field_address(fields, "ServiceAddress", "BillingAddress", "AccountHolderAddress")
+        inv_date = _field_date(fields, "InvoiceDate", "StatementEndDate", "StatementDate", "ExecutionDate", "EffectiveDate")
         if addr:
             facts["service_address"] = addr
         if inv_date:
             facts["statement_date"] = inv_date
     elif doc_kind == "pay_stub":
-        gross = fields.get("CurrentPeriodGrossPay") or fields.get("GrossPay")
-        if isinstance(gross, dict) and gross.get("valueCurrency"):
-            amt = gross["valueCurrency"].get("amount")
-            if amt is not None:
-                facts["gross_pay"] = str(amt)
+        amt = _field_currency_amount(fields, "CurrentPeriodGrossPay", "GrossPay")
+        if amt:
+            facts["gross_pay"] = amt
     elif doc_kind == "tax_document":
         tax_year = _field_str(fields, "TaxYear")
         if tax_year:
             facts["tax_year"] = tax_year
+        income = _field_currency_amount(fields, "AdjustedGrossIncome", "WagesTipsOtherCompensation")
+        if income:
+            facts["reported_income"] = income
     return facts
 
 
@@ -265,9 +343,16 @@ def _doc_type_matches(doc_kind: ExpectedCardType, doc_type: str) -> bool:
     if doc_kind == "pay_stub":
         return doc_type.startswith("payStub.")
     if doc_kind == "tax_document":
-        return doc_type.startswith("tax.us.w2") or doc_type.startswith("tax.us.1040")
+        return doc_type.startswith("tax.us.")
+    if doc_kind == "bank_statement":
+        return doc_type.startswith("bankStatement.")
     if doc_kind == "proof_of_address":
-        return doc_type.startswith("invoice")
+        return (
+            doc_type.startswith("invoice")
+            or doc_type == "contract"
+            or doc_type.startswith("contract.")
+            or doc_type.startswith("bankStatement.")
+        )
     return False
 
 
@@ -318,7 +403,7 @@ def _evaluate_result(doc_kind: ExpectedCardType, payload: dict[str, Any]) -> Azu
             extracted_facts=facts,
         )
 
-    if doc_kind == "proof_of_address" and "service_address" not in facts:
+    if doc_kind == "proof_of_address" and not doc_type.startswith("contract") and "service_address" not in facts:
         return AzureCardAnalysis(
             validation=CardValidation(
                 expected_card_type=doc_kind,
@@ -361,6 +446,8 @@ def _same_origin(candidate_url: str, endpoint: str) -> bool:
 
 def _analyze_with_azure(endpoint: str, model_id: str, upload: Upload) -> dict[str, Any]:
     analyze_url = f"{endpoint.rstrip('/')}/documentintelligence/documentModels/{model_id}:analyze?api-version={API_VERSION}"
+    if model_id == "prebuilt-layout":
+        analyze_url += "&outputContentFormat=markdown"
     payload = {"base64Source": base64.b64encode(upload.data).decode("ascii")}
 
     with ExitStack() as stack:
@@ -390,7 +477,7 @@ def _analyze_with_azure(endpoint: str, model_id: str, upload: Upload) -> dict[st
 
 
 def ocr_pdf_with_azure(upload: Upload) -> tuple[str, int] | None:
-    """OCR a scanned PDF via Azure AI Document Intelligence `prebuilt-read`, or return None."""
+    """OCR a scanned PDF via Azure AI Document Intelligence `prebuilt-layout` (Markdown tables & checkboxes), or return None."""
     if upload.kind != "pdf":
         return None
     endpoint = get_settings().document_intelligence_endpoint
@@ -399,21 +486,21 @@ def ocr_pdf_with_azure(upload: Upload) -> tuple[str, int] | None:
     import httpcore  # noqa: F401  (register transport loggers before suppressing them)
 
     try:
-        raw = _analyze_with_azure(endpoint, "prebuilt-read", upload)
+        raw = _analyze_with_azure(endpoint, "prebuilt-layout", upload)
     except Exception as exc:
         log.warning("Azure Document Intelligence OCR skipped (%s)", type(exc).__name__)
         return None
 
     result = raw.get("analyzeResult") or {}
     pages = result.get("pages") or []
-    content = str(result.get("content") or "")
+    content = str(result.get("content") or "").strip()
     rendered_pages: list[str] = []
     for idx, page in enumerate(pages, 1):
         lines = [str(line.get("content") or "") for line in (page.get("lines") or []) if line.get("content")]
         page_text = "\n".join(lines).strip()
         if page_text:
             rendered_pages.append(f"[Page {idx}]\n{page_text}")
-    text = "\n\n".join(rendered_pages) if rendered_pages else content.strip()
+    text = content or "\n\n".join(rendered_pages)
     if sum(c.isalnum() for c in text) < 20:
         return None
     return text[:MAX_TEXT_CHARS], max(len(pages), 1)

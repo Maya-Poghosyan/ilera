@@ -97,12 +97,7 @@ export default function LoginPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <Label htmlFor="password">Password</Label>
-                      <Link href="/forgot-password" className="text-xs text-primary hover:underline">
-                        Forgot password?
-                      </Link>
-                    </div>
+                    <Label htmlFor="password">Password</Label>
                     <Input
                       id="password"
                       type="password"
@@ -116,12 +111,19 @@ export default function LoginPage() {
                     Sign in
                   </Button>
                 </form>
-                <p className="mt-4 text-center text-sm text-muted-foreground">
-                  Don&apos;t have an account?{" "}
-                  <Link href="/signup" className="text-primary hover:underline">
-                    Sign up
-                  </Link>
-                </p>
+                <div className="mt-4 space-y-2 text-center text-sm text-muted-foreground">
+                  <p>
+                    <Link href="/forgot-password" className="text-primary hover:underline">
+                      Forgot password?
+                    </Link>
+                  </p>
+                  <p>
+                    Don&apos;t have an account?{" "}
+                    <Link href="/signup" className="text-primary hover:underline">
+                      Sign up
+                    </Link>
+                  </p>
+                </div>
               </CardContent>
             </>
           ) : (

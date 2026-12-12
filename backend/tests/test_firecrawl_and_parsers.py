@@ -103,15 +103,16 @@ def test_expanded_document_intelligence_models_and_ocr(monkeypatch):
         app_docs._resolve_model_input(scanned)
     assert exc.value.code == ErrorCode.NO_TEXT_LAYER
 
-    # With Document Intelligence enabled, prebuilt-read OCR rescues scanned PDFs in both pipelines.
+    # With Document Intelligence enabled, prebuilt-layout OCR rescues scanned PDFs in both pipelines.
     monkeypatch.setattr(di, "get_settings", lambda: SimpleNamespace(
         document_intelligence_endpoint="https://ilera-docintel-01a341d5.cognitiveservices.azure.com",
     ))
 
     def fake_analyze(endpoint, model_id, upload):
-        if model_id == "prebuilt-read":
+        if model_id == "prebuilt-layout":
             return {
                 "analyzeResult": {
+                    "content": "# CALIFORNIA PAY STUB\n\n| Item | Amount |\n| --- | --- |\n| Gross Pay | 2150.00 |\n\n☒ Verified MAYA POGHOSYAN",
                     "pages": [{"lines": [{"content": "CALIFORNIA PAY STUB GROSS PAY 2150.00 MAYA POGHOSYAN"}]}],
                 },
             }
@@ -161,6 +162,100 @@ def test_expanded_document_intelligence_models_and_ocr(monkeypatch):
     monkeypatch.setattr(intake_extractor, "private_transport_logs", nullcontext)
     intake_res = intake_extractor.read_document(scanned)
     assert intake_res.suggestions == []
+
+
+def test_relevant_prebuilt_models_bank_tax_contract_layout(monkeypatch):
+    import app.applications.document_intelligence as di
+    from app.intake.documents.upload import Upload
+
+    assert di.expected_card_type("Bank statements") == "bank_statement"
+    assert di.expected_card_type("bank_statements") == "bank_statement"
+    assert di.expected_card_type("Form SSA-1099") == "tax_document"
+    assert di.expected_card_type("Lease agreement") == "proof_of_address"
+
+    assert di._models_for("bank_statement") == ["prebuilt-bankStatement.us"]
+    assert di._models_for("tax_document") == ["prebuilt-tax.us"]
+
+    lease_upload = Upload.parse(b"%PDF-1.4\nRESIDENTIAL LEASE AGREEMENT Landlord and Tenant\n")
+    assert di._models_for("proof_of_address", lease_upload)[0] == "prebuilt-contract"
+
+    bank_addr_upload = Upload.parse(b"%PDF-1.4\nMONTHLY BANK STATEMENT Ending Balance 1200.00\n")
+    assert di._models_for("proof_of_address", bank_addr_upload)[0] == "prebuilt-bankStatement.us"
+
+    bank = di._evaluate_result("bank_statement", {
+        "analyzeResult": {
+            "documents": [{
+                "docType": "bankStatement.us",
+                "confidence": 0.93,
+                "fields": {
+                    "BankName": {"valueString": "Pacific Credit Union"},
+                    "AccountHolderName": {"valueString": "Maya Poghosyan"},
+                    "StatementEndDate": {"valueDate": "2026-11-30"},
+                    "ClosingBalance": {"valueCurrency": {"amount": 1840.25}},
+                },
+            }],
+        },
+    })
+    assert bank.validation.valid_card is True
+    assert bank.extracted_names == ["Maya Poghosyan"]
+    assert bank.extracted_facts == {
+        "bank_name": "Pacific Credit Union",
+        "statement_date": "2026-11-30",
+        "closing_balance": "1840.25",
+    }
+
+    ssa_1099 = di._evaluate_result("tax_document", {
+        "analyzeResult": {
+            "documents": [{
+                "docType": "tax.us.1099SSA",
+                "confidence": 0.89,
+                "fields": {
+                    "TaxYear": {"valueString": "2025"},
+                    "Recipient": {"valueObject": {"Name": {"valueString": "Armen Poghosyan"}}},
+                },
+            }],
+        },
+    })
+    assert ssa_1099.validation.valid_card is True
+    assert ssa_1099.extracted_names == ["Armen Poghosyan"]
+    assert ssa_1099.extracted_facts["tax_year"] == "2025"
+
+    lease = di._evaluate_result("proof_of_address", {
+        "analyzeResult": {
+            "documents": [{
+                "docType": "contract",
+                "confidence": 0.86,
+                "fields": {
+                    "EffectiveDate": {"valueDate": "2026-01-01"},
+                    "Parties": {"valueArray": [{"valueObject": {"Name": {"valueString": "Maya Poghosyan"}}}]},
+                },
+            }],
+        },
+    })
+    assert lease.validation.valid_card is True
+    assert lease.extracted_names == ["Maya Poghosyan"]
+    assert lease.extracted_facts["statement_date"] == "2026-01-01"
+
+    monkeypatch.setattr(di, "get_settings", lambda: SimpleNamespace(
+        document_intelligence_endpoint="https://ilera-docintel-01a341d5.cognitiveservices.azure.com",
+    ))
+    seen_models: list[str] = []
+
+    def fake_layout(_endpoint, model_id, _upload):
+        seen_models.append(model_id)
+        return {
+            "analyzeResult": {
+                "content": "# SOC 873\n\n<table><tr><td>Assistance needed</td><td>☒ Yes</td></tr></table>",
+                "pages": [{}, {}],
+            },
+        }
+
+    monkeypatch.setattr(di, "_analyze_with_azure", fake_layout)
+    ocr_res = di.ocr_pdf_with_azure(Upload.parse(_blank_scanned_pdf()))
+    assert seen_models == ["prebuilt-layout"]
+    assert ocr_res is not None
+    assert "☒ Yes" in ocr_res[0]
+    assert ocr_res[1] == 2
 
 
 def test_firecrawl_zero_phi_policy_pipeline(tmp_path):
