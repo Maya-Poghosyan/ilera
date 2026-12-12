@@ -45,30 +45,30 @@ export default function Home() {
     <main className="flex flex-1 flex-col">
       <SiteHeader />
 
-      <section className="mx-auto flex max-w-3xl flex-1 flex-col items-center justify-center gap-6 px-6 py-24 text-center">
-        <h1 className="page-title">
+      <section className="mx-auto flex max-w-4xl flex-1 flex-col items-center justify-center gap-6 px-6 py-24 text-center">
+        <h1 className="text-4xl leading-[1.08] sm:text-5xl">
           Benefits navigation that works for caregivers
         </h1>
-        <p className="max-w-xl text-pretty text-lg text-muted-foreground">
+        <p className="max-w-2xl text-pretty text-[1.25rem] leading-relaxed text-black sm:text-[1.375rem]">
           Unpaid caregivers spend hours navigating fragmented benefits programs. Ilera finds
           what you qualify for, optimizes your strategy, and completes the applications for you.
         </p>
-        <Button size="lg" className="hover:pr-7" render={<Link href={signedIn ? "/dashboard" : "/intake"} />}>
+        <Button size="lg" className="h-16 gap-3 px-10 text-[1.375rem] hover:pr-12" render={<Link href={signedIn ? "/dashboard" : "/intake"} />}>
           {signedIn ? "Open Dashboard" : "Discover programs"}
           <UncurlingArrow />
         </Button>
       </section>
 
-      <section className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-4 px-6 pb-24 sm:grid-cols-2">
+      <section className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 px-6 pb-14 sm:grid-cols-2">
         {features.map((f) => (
-          <Card key={f.title} className="gap-3 transition-shadow hover:shadow-md">
-            <CardHeader>
-              <span className="mb-1 inline-flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                <f.icon className="size-[18px]" />
+          <Card key={f.title} className="gap-1.5 py-3.5 [--card-spacing:--spacing(4)] sm:py-4 sm:[--card-spacing:--spacing(5)] transition-shadow hover:shadow-md">
+            <CardHeader className="gap-1">
+              <span className="mb-0.5 inline-flex size-11 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                <f.icon className="size-5" />
               </span>
-              <CardTitle className="text-lg">{f.title}</CardTitle>
+              <CardTitle className="text-[1.75rem] sm:text-[2rem]">{f.title}</CardTitle>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">{f.body}</CardContent>
+            <CardContent className="text-[1.0625rem] leading-snug text-black sm:text-[1.25rem]">{f.body}</CardContent>
           </Card>
         ))}
       </section>
