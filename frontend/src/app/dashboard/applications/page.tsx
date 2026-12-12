@@ -31,13 +31,13 @@ function StepArrow({ direction, step, disabled, onClick }: {
   const Icon = direction === "previous" ? ChevronLeft : ChevronRight;
   return (
     <button type="button" disabled={disabled} onClick={onClick}
+      title={STEP_LABELS[step]}
       aria-label={`${direction === "previous" ? "Previous section" : "Next section"} ${STEP_LABELS[step]}`}
       className={`group flex w-full flex-col items-center gap-2 rounded-lg p-2 text-center text-sm text-muted-foreground transition-colors hover:text-primary disabled:opacity-50`}>
       <span className="flex size-12 items-center justify-center rounded-full border border-border bg-card transition-colors group-hover:border-primary">
         <Icon aria-hidden="true" className="size-6" />
       </span>
       <span className="text-xs uppercase tracking-wide">{direction === "previous" ? "Previous section" : "Next section"}</span>
-      <span className="font-medium text-foreground group-hover:text-primary">{STEP_LABELS[step]}</span>
     </button>
   );
 }
@@ -320,10 +320,10 @@ export default function ApplicationsPage() {
           <section key={group} className="space-y-4">
             <h2>
               <button type="button" aria-expanded={open} aria-controls={`applications-${group}`} onClick={() => toggle(group, !open)}
-                className="flex w-full items-center gap-2 border-b pb-2 text-left text-xl text-primary">
-                <ChevronDown aria-hidden="true" className={`size-5 transition-transform ${open ? "" : "-rotate-90"}`} />
+                className="flex w-full items-center gap-2.5 border-b pb-2.5 text-left text-2xl sm:text-3xl text-primary">
+                <ChevronDown aria-hidden="true" className={`size-6 transition-transform ${open ? "" : "-rotate-90"}`} />
                 {APPLICATION_GROUPS[group]}
-                <span className="text-base text-muted-foreground">({apps.length})</span>
+                <span className="text-lg text-muted-foreground">({apps.length})</span>
               </button>
             </h2>
             {open && (

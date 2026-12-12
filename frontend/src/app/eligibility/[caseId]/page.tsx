@@ -134,7 +134,7 @@ export default function EligibilityPage() {
           { title: "Unlikely", open: false, programs: data.results.filter(({ status }) => status === "unlikely") },
         ].filter(({ programs }) => programs.length > 0).map(({ title, open, programs }) => (
           <details key={title} open={open} className="rounded-xl border bg-card px-5">
-            <summary className="cursor-pointer py-4 font-heading text-xl">{title}</summary>
+            <summary className="cursor-pointer py-4 font-heading text-2xl sm:text-3xl">{title}</summary>
             <ul className="grid gap-3 pb-4 sm:grid-cols-2">
               {programs.map(({ program, status }) => (
                 <li key={program}>

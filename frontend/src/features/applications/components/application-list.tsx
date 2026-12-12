@@ -33,13 +33,13 @@ function StepProgress({ app }: { app: ApplicationEntry }) {
   const progressText = `Step ${done} of ${steps.length}: ${stepLabel}`;
   return (
     <div role="progressbar" aria-label={`${app.program} progress`} aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done}
-      aria-valuetext={progressText} className="space-y-1.5">
-      <div className="flex gap-1">
+      aria-valuetext={progressText} className="space-y-2">
+      <div className="flex gap-2">
         {steps.map((s, i) => (
-          <span key={s} className={`h-1.5 flex-1 rounded-full ${i < done ? "bg-primary" : "bg-muted"}`} />
+          <span key={s} className={`h-2 flex-1 rounded-full ${i < done ? "bg-primary" : "bg-primary/15"}`} />
         ))}
       </div>
-      <p className="text-base font-medium text-black">{progressText}</p>
+      <p className="text-base font-medium text-foreground">{progressText}</p>
     </div>
   );
 }
@@ -81,10 +81,10 @@ export function ApplicationList({ apps, caseId }: {
                 </CardAction>
               )}
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-1.5">
               {canOpen && <StepProgress app={app} />}
               {PROGRAM_BENEFIT_POINTS[app.program] && (
-                <ul className="list-none space-y-1.5 text-sm leading-relaxed">
+                <ul className="list-none space-y-1 text-sm leading-snug">
                   {PROGRAM_BENEFIT_POINTS[app.program].map((point) => <li key={point}>{point}</li>)}
                 </ul>
               )}

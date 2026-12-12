@@ -20,7 +20,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-full flex-1 flex-col sm:flex-row">
-      <aside className="flex w-full shrink-0 flex-col border-b border-sidebar-border bg-sidebar p-3 sm:w-52 sm:border-r sm:border-b-0 sm:p-4 lg:w-60">
+      <aside className="flex w-full shrink-0 flex-col border-b border-sidebar-border bg-sidebar p-3 sm:w-72 sm:border-r sm:border-b-0 sm:p-4">
         <div className="mb-6 px-1">
           <Logo size="lg" />
         </div>

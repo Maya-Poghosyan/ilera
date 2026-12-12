@@ -1,5 +1,4 @@
 export const PROGRAM_DISPLAY_NAMES: Record<string, string> = {
-  IHSS: "In-Home Supportive Services (IHSS)",
   "IHSS Provider": "In-Home Supportive Services (IHSS) Provider",
   "VA Caregiver Support": "Veterans Affairs (VA) Caregiver Support",
   CHAMPVA: "Civilian Health and Medical Program of the Department of Veterans Affairs (CHAMPVA)",

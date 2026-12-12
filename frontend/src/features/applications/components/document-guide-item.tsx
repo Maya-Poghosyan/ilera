@@ -5,7 +5,7 @@ function Bullets({ label, items }: { label: string; items: string[] }) {
   return (
     <div>
       <p className="font-medium text-foreground">{label}</p>
-      <ul className="list-disc space-y-0.5 pl-5">
+      <ul className="list-disc space-y-0.5 pl-5 leading-snug">
         {items.map((item) => <li key={item}>{item}</li>)}
       </ul>
     </div>
