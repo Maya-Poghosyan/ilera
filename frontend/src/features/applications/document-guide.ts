@@ -12,6 +12,28 @@ export interface DocumentGuide {
 }
 
 export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
+  recipient_photo_id: {
+    id: "recipient_photo_id",
+    title: "Photo ID (care recipient)",
+    what: [
+      "A laminated driver's license, state ID card, or passport booklet for the care recipient",
+      "Shows a portrait photo, full legal name, date of birth, ID number, home address, and expiration date",
+    ],
+    where: ["In the wallet of the person you care for, or with their important papers", "A replacement or first ID comes from the DMV"],
+    example: { label: "California DMV ID cards", url: "https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/identification-id-cards/" },
+    keywords: ["recipient photo id", "care recipient photo id", "recipient id", "care recipient id", "recipient identification", "photo id of recipient"],
+  },
+  caregiver_photo_id: {
+    id: "caregiver_photo_id",
+    title: "Photo ID (caregiver)",
+    what: [
+      "Your laminated driver's license, state ID card, or passport booklet as the caregiver",
+      "Shows a portrait photo, your full legal name, date of birth, ID number, home address, and expiration date",
+    ],
+    where: ["In your wallet", "A replacement or first ID comes from the DMV"],
+    example: { label: "California DMV ID cards", url: "https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/identification-id-cards/" },
+    keywords: ["caregiver photo id", "provider photo id", "caregiver id", "provider id", "your photo id", "photo id of caregiver"],
+  },
   photo_id: {
     id: "photo_id",
     title: "Photo ID",
@@ -180,11 +202,11 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
 
 /** Documents worth uploading on each program's application: the ones holding its answers. */
 const AUTOFILL_DOCUMENTS: Record<string, string[]> = {
-  IHSS: ["medi_cal_card", "social_security_card", "medicare_card", "benefit_letter"],
-  "Medi-Cal": ["social_security_card", "pay_stubs", "benefit_letter", "tax_return", "medicare_card", "health_insurance_card", "bank_statements"],
-  "VA Caregiver Support": ["dd214", "va_rating_letter"],
+  IHSS: ["recipient_photo_id", "caregiver_photo_id", "medi_cal_card", "social_security_card", "medicare_card", "benefit_letter"],
+  "Medi-Cal": ["recipient_photo_id", "social_security_card", "pay_stubs", "benefit_letter", "tax_return", "medicare_card", "health_insurance_card", "bank_statements"],
+  "VA Caregiver Support": ["recipient_photo_id", "caregiver_photo_id", "dd214", "va_rating_letter"],
   CHAMPVA: ["dd214", "va_rating_letter", "medicare_card", "health_insurance_card"],
-  "IHSS Provider": ["social_security_card"],
+  "IHSS Provider": ["caregiver_photo_id", "social_security_card"],
 };
 
 export function autofillDocuments(program: string): DocumentGuide[] {
@@ -211,7 +233,11 @@ export const SUBMISSION_DOCUMENT_GUIDANCE: Record<string, { title: string; instr
 
 /** The guide for a program's own name for a document, when one matches. */
 export function guideFor(name: string, program: string): DocumentGuide | undefined {
-  const text = name.toLowerCase().replace(/[\u2010-\u2015\u2212]+/g, "-").replace(/_/g, " ");
+  const text = name
+    .toLowerCase()
+    .replace(/[\u2010-\u2015\u2212]+/g, "-")
+    .replace(/_/g, " ")
+    .replace(/['’]s\b/g, "");
   // Whole words (or their plurals) only, so "ssi" doesn't match "assistance".
   const has = (k: string) => new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?([^a-z0-9]|$)`).test(text);
   // The same "medical certification" means a different form for IHSS than for family leave.

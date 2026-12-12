@@ -176,24 +176,37 @@ def _collected_document_names(raw_names: list[str], answers: dict[str, Any]) -> 
     return names
 
 
+def _expected_person_role(document_item: str) -> str | None:
+    norm = normalize_checklist_label(document_item).replace("_", " ")
+    if not norm:
+        return None
+    has_caregiver = any(word in norm for word in ("caregiver", "provider"))
+    has_recipient = "recipient" in norm
+    if has_caregiver and not has_recipient:
+        return "caregiver"
+    if has_recipient and not has_caregiver:
+        return "recipient"
+    return None
+
+
 def check_document_name_mismatch(
     raw_names: list[str],
     answers: dict[str, Any],
     profile: CaseProfile | None,
+    document_item: str = "",
 ) -> NameMismatch | None:
-    """Return a NameMismatch if extracted document names match neither care recipient nor caregiver."""
+    """Return a NameMismatch if extracted document names do not match the expected person(s)."""
     if profile is None:
         return None
     recipient = _display_name(profile.care_recipient.first_name, profile.care_recipient.last_name, profile.care_recipient.name)
     caregiver = _display_name(profile.caregiver.first_name, profile.caregiver.last_name, profile.caregiver.name)
-    expected_candidates = [
-        n for n in (
-            recipient,
-            profile.care_recipient.name.strip(),
-            caregiver,
-            profile.caregiver.name.strip(),
-        ) if len(_name_tokens(n)) >= 2
-    ]
+    role = _expected_person_role(document_item)
+    candidate_pool: list[str] = []
+    if role in (None, "recipient"):
+        candidate_pool.extend([recipient, profile.care_recipient.name.strip()])
+    if role in (None, "caregiver"):
+        candidate_pool.extend([caregiver, profile.caregiver.name.strip()])
+    expected_candidates = [n for n in candidate_pool if len(_name_tokens(n)) >= 2]
     if not expected_candidates:
         return None
     doc_names = _collected_document_names(raw_names, answers)
@@ -202,9 +215,9 @@ def check_document_name_mismatch(
     if any(_names_match(doc_name, expected) for doc_name in doc_names for expected in expected_candidates):
         return None
     expected_parts = []
-    if len(_name_tokens(recipient)) >= 2:
+    if role in (None, "recipient") and len(_name_tokens(recipient)) >= 2:
         expected_parts.append(f"care recipient ({recipient})")
-    if len(_name_tokens(caregiver)) >= 2:
+    if role in (None, "caregiver") and len(_name_tokens(caregiver)) >= 2:
         expected_parts.append(f"caregiver ({caregiver})")
     expected_text = " or ".join(expected_parts)
     return NameMismatch(
@@ -309,6 +322,6 @@ def read_application_document(
         pages[question.field_id] = min(max(item.page, 1), request.pages)
 
     combined_names = [*raw.document_names, *(azure_card.extracted_names if azure_card else ())]
-    mismatch = check_document_name_mismatch(combined_names, answers, profile)
+    mismatch = check_document_name_mismatch(combined_names, answers, profile, document_item=document_item)
     card_validation = _resolve_card_validation(document_item, raw, azure_card)
     return DocumentAnswers(answers=answers, pages=pages, name_mismatch=mismatch, card_validation=card_validation)

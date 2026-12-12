@@ -48,9 +48,16 @@
   ],
   "documents": [
     {
-      "doc_id": "photo_id",
+      "doc_id": "recipient_photo_id",
       "description": "A government photo ID for the recipient.",
       "when_description": "Always gather."
+    },
+    {
+      "doc_id": "caregiver_photo_id",
+      "description": "A government photo ID for the caregiver/provider.",
+      "when": "caregiver.relationship != ''",
+      "when_description": "Gather when a caregiver who may serve as the paid provider is identified.",
+      "facts": ["caregiver.relationship"]
     },
     {
       "doc_id": "social_security_card",

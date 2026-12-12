@@ -394,3 +394,32 @@ def test_azure_document_intelligence_card_validation(monkeypatch):
     # Fail-open behavior if Azure endpoint fails transiently.
     monkeypatch.setattr(di, "_analyze_with_azure", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("boom")))
     assert di.validate_card_upload(upload, "Photo ID") is None
+
+
+def test_role_aware_photo_id_name_mismatch():
+    import app.applications.document_intelligence as di
+    import app.applications.documents as app_docs
+    from app.cases.models import CareRecipient, Caregiver, CaseProfile
+
+    assert di.expected_card_type("Photo ID (care recipient)") == "photo_id"
+    assert di.expected_card_type("Photo ID (caregiver)") == "photo_id"
+    assert di.expected_card_type("recipient_photo_id") == "photo_id"
+    assert di.expected_card_type("caregiver_photo_id") == "photo_id"
+
+    profile = CaseProfile(
+        id="case-roles",
+        care_recipient=CareRecipient(first_name="Maya", last_name="Poghosyan", name="Maya Poghosyan"),
+        caregiver=Caregiver(first_name="Armen", last_name="Poghosyan", name="Armen Poghosyan"),
+    )
+
+    assert app_docs.check_document_name_mismatch(["Maya Poghosyan"], {}, profile, "Photo ID (care recipient)") is None
+    assert app_docs.check_document_name_mismatch(["Armen Poghosyan"], {}, profile, "Photo ID (caregiver)") is None
+
+    wrong_recipient = app_docs.check_document_name_mismatch(["Armen Poghosyan"], {}, profile, "Photo ID (care recipient)")
+    assert wrong_recipient is not None
+    assert "care recipient (Maya Poghosyan)" in wrong_recipient.message
+
+    wrong_caregiver = app_docs.check_document_name_mismatch(["Maya Poghosyan"], {}, profile, "Photo ID (caregiver)")
+    assert wrong_caregiver is not None
+    assert "caregiver (Armen Poghosyan)" in wrong_caregiver.message
+

@@ -29,6 +29,8 @@ def test_determine_forms_includes_gated_items_only_when_facts_support_them():
     # SOC 873 (care needs), SOC 426A (caregiver identified) gate in alongside the always form.
     assert result.form_ids == ["soc-295", "soc-873", "soc-426a"]
     assert "medi_cal_card" in result.documents
+    assert "recipient_photo_id" in result.documents
+    assert "caregiver_photo_id" in result.documents
     assert any("county IHSS office" in step for step in result.next_steps)
 
 
@@ -51,7 +53,8 @@ def test_determine_forms_excludes_gated_items_when_facts_unknown():
     # Only the always-required form; gated forms/docs/steps drop when their facts are unknown.
     assert result.form_ids == ["soc-295"]
     assert "medi_cal_card" not in result.documents
-    assert "photo_id" in result.documents  # ungated, always gathered
+    assert "caregiver_photo_id" not in result.documents
+    assert "recipient_photo_id" in result.documents  # ungated, always gathered
 
 
 def test_applies_gate_is_separate_from_which_forms():
