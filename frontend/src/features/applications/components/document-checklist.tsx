@@ -37,7 +37,7 @@ export function DocumentChecklist({ items, checked, flagged, disabled, onToggle,
               onChange={(event) => onToggle(item.key, event.target.checked)}
             />
             <button type="button" onClick={() => onOpen(item.key)}
-              className="flex flex-1 items-center justify-between gap-3 py-4 pr-4 text-left hover:text-primary">
+              className="flex flex-1 items-center justify-between gap-3 py-2 pr-4 text-left hover:text-primary">
               <span className="flex flex-wrap items-center gap-2">
                 <span>{item.label}</span>
                 {hasFlag && (

@@ -61,7 +61,7 @@ function StepLayout({ flow, program, step, children }: {
       </div>
       <div className="grid grid-cols-2 items-start gap-4 pt-1 sm:grid-cols-[8rem_minmax(0,1fr)_8rem] sm:gap-6">
         <div className="col-start-1 row-start-1"><StepArrow direction="previous" step={flow.previousStep} disabled={flow.busy} onClick={flow.goToPreviousStep} /></div>
-        <div className={`col-span-2 mx-auto w-full max-w-4xl sm:col-span-1 sm:col-start-2 sm:row-start-1 ${step === "update_information" ? "space-y-3" : "space-y-6"}`}>
+        <div className={`col-span-2 mx-auto w-full max-w-4xl sm:col-span-1 sm:col-start-2 sm:row-start-1 ${step === "update_information" ? "space-y-3" : step === "gather_documents" ? "space-y-4" : "space-y-6"}`}>
           <h1 className="page-title">{programDisplayName(program)}: {STEP_LABELS[step]}</h1>
           {children}
         </div>
@@ -223,41 +223,39 @@ export default function ApplicationsPage() {
         )}
         {(flow.step === "documents" || flow.step === "follow_up") && (
           <>
-            {flow.step === "documents" && (
-              <div className="space-y-1">
-                <h3 className="text-xl">Mandatory documents</h3>
-                {f.showMissing && (
-                  <p ref={scrollToMessage} role="alert" className="text-sm text-destructive">Upload every mandatory document to continue.</p>
-                )}
-                {f.showFlagged && (
-                  <p ref={scrollToMessage} role="alert" className="text-sm text-destructive">
-                    Some documents need review. Replace or delete them, or check them off if they&rsquo;re correct.
-                  </p>
-                )}
-              </div>
-            )}
-            {submissionGuide && (
-              <section className="space-y-2 rounded-lg border p-4">
-                <h3 className="font-sans text-base font-semibold">{submissionGuide.title}</h3>
-                <p className="text-sm text-muted-foreground">{submissionGuide.instructions}</p>
-                <a href={submissionGuide.source} target="_blank" rel="noopener noreferrer"
-                  className="inline-block text-sm text-primary underline underline-offset-2">Official instructions</a>
-              </section>
-            )}
             {flow.step === "documents" ? (
               <>
-                {items.length ? (
-                  <DocumentChecklist
-                    items={items.map((item) => ({ key: item, label: item }))}
-                    checked={f.checked} flagged={flaggedKeys} disabled={f.busy}
-                    onToggle={(key, selected) => f.setChecked((prev) => selected ? [...prev, key] : prev.filter((v) => v !== key))}
-                    onOpen={setSelectedDoc}
-                  />
-                ) : (
-                  !submissionGuide && <p className="text-muted-foreground">There are no supporting documents on your checklist.</p>
-                )}
+                <div className="space-y-2.5">
+                  <h3 className="text-xl">Mandatory documents</h3>
+                  {f.showMissing && (
+                    <p ref={scrollToMessage} role="alert" className="text-sm text-destructive">Upload every mandatory document to continue.</p>
+                  )}
+                  {f.showFlagged && (
+                    <p ref={scrollToMessage} role="alert" className="text-sm text-destructive">
+                      Some documents need review. Replace or delete them, or check them off if they&rsquo;re correct.
+                    </p>
+                  )}
+                  {submissionGuide && (
+                    <section className="space-y-2 rounded-lg border p-4">
+                      <h3 className="font-sans text-base font-semibold">{submissionGuide.title}</h3>
+                      <p className="text-sm text-muted-foreground">{submissionGuide.instructions}</p>
+                      <a href={submissionGuide.source} target="_blank" rel="noopener noreferrer"
+                        className="inline-block text-sm text-primary underline underline-offset-2">Official instructions</a>
+                    </section>
+                  )}
+                  {items.length ? (
+                    <DocumentChecklist
+                      items={items.map((item) => ({ key: item, label: item }))}
+                      checked={f.checked} flagged={flaggedKeys} disabled={f.busy}
+                      onToggle={(key, selected) => f.setChecked((prev) => selected ? [...prev, key] : prev.filter((v) => v !== key))}
+                      onOpen={setSelectedDoc}
+                    />
+                  ) : (
+                    !submissionGuide && <p className="text-muted-foreground">There are no supporting documents on your checklist.</p>
+                  )}
+                </div>
                 {optionalItems.length > 0 && (
-                  <div className="space-y-3 pt-2">
+                  <div className="space-y-2.5">
                     <h3 className="text-xl">Optional documents for autofill</h3>
                     <DocumentChecklist
                       items={optionalItems}

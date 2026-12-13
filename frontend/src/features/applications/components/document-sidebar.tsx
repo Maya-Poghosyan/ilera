@@ -1,7 +1,7 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, FileText, Trash2, Upload, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, CheckCircle2, FileText, Loader2, Trash2, Upload, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { CardValidation, NameMismatch } from "@/features/applications/api";
 import { DocumentGuideDetails } from "@/features/applications/components/document-guide-item";
@@ -19,6 +19,8 @@ export interface DocumentUpload {
   type: string;
   /** Answers this item's documents filled in, cleared again if the upload is deleted. */
   filled: Answers;
+  /** True while the server is reading and checking this uploaded document. */
+  reading?: boolean;
   /** Set when names found on the uploaded document do not match care recipient or caregiver. */
   nameMismatch?: NameMismatch | null;
   /** Set when Azure AI Document Intelligence checked whether this upload matches the expected card type. */
@@ -49,15 +51,38 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
-  // Open the panel with focus moved into it, and close it on Escape.
+  const requestClose = useCallback(() => {
+    if (closeTimerRef.current !== null) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onClose();
+      return;
+    }
+    setOpen(false);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      onClose();
+    }, 220);
+  }, [onClose]);
+
+  // Slide in on mount, move focus into the dialog, and close on Escape.
   useEffect(() => {
     panelRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const frame = window.requestAnimationFrame(() => setOpen(true));
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") requestClose(); };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [requestClose]);
 
   function handleFiles(list: FileList | null) {
     const file = list?.[0];
@@ -73,12 +98,17 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <button type="button" aria-label="Close" className="absolute inset-0 bg-foreground/30" onClick={onClose} />
+      <button
+        type="button"
+        aria-label="Close"
+        className={`absolute inset-0 bg-foreground/30 transition-opacity duration-200 motion-reduce:transition-none ${open ? "opacity-100" : "opacity-0"}`}
+        onClick={requestClose}
+      />
       <aside ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-        className="relative flex h-full w-full max-w-xl flex-col gap-5 overflow-y-auto border-l bg-card p-6 shadow-xl outline-none">
+        className={`relative flex h-full w-full max-w-xl flex-col gap-5 overflow-y-auto border-l bg-card p-6 shadow-xl outline-none transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? "translate-x-0" : "translate-x-full"}`}>
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-xl font-medium text-foreground">{title}</h2>
-          <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
+          <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={requestClose}>
             <X aria-hidden="true" />
           </Button>
         </div>
@@ -98,8 +128,12 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
           {upload && (
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm text-foreground">
-                {!upload.readError && (!needsReview(upload) || confirmed) && (
-                  <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                {upload.reading ? (
+                  <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin text-primary" />
+                ) : (
+                  !upload.readError && (!needsReview(upload) || confirmed) && (
+                    <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                  )
                 )}
                 <span className="min-w-0 flex-1 truncate">{upload.name}</span>
                 <Button variant="ghost" size="icon-sm" aria-label={`Delete ${upload.name}`} disabled={busy}
@@ -107,6 +141,12 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
                   <Trash2 aria-hidden="true" />
                 </Button>
               </div>
+              {upload.reading && (
+                <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Loader2 aria-hidden="true" className="size-3.5 shrink-0 animate-spin" />
+                  Reading and checking document…
+                </p>
+              )}
               {upload.readError && <p role="alert" className="text-sm text-destructive">{upload.readError}</p>}
               {upload.cardValidation && (!upload.cardValidation.valid_card || upload.cardValidation.expired) && (
                 <div
@@ -168,8 +208,10 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
           <p className="text-xs text-muted-foreground">PDF, JPG or PNG, up to 10 MB</p>
         </div>
 
-        <div className="mt-auto flex justify-end border-t pt-5">
-          <Button onClick={onClose}>Done</Button>
+        <div className="mt-auto flex justify-end pt-3">
+          <Button disabled={Boolean(upload?.reading)} onClick={requestClose}>
+            {upload?.reading ? "Checking document…" : "Done"}
+          </Button>
         </div>
       </aside>
     </div>

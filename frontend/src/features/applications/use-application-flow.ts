@@ -222,7 +222,7 @@ export function useApplicationFlow(caseId: string | null) {
           setUploads((prev) => {
             const existing = prev[target.item];
             if (!existing || existing.previewUrl !== target.previewUrl) return prev;
-            return { ...prev, [target.item]: { ...existing, readError: result.message } };
+            return { ...prev, [target.item]: { ...existing, reading: false, readError: result.message } };
           });
           tick(target.item);
         }
@@ -243,6 +243,7 @@ export function useApplicationFlow(caseId: string | null) {
             ...prev,
             [target.item]: {
               ...existing,
+              reading: false,
               filled: { ...existing.filled, ...Object.fromEntries(blank) },
               nameMismatch: result.nameMismatch ?? null,
               cardValidation: result.cardValidation ?? null,
@@ -275,7 +276,19 @@ export function useApplicationFlow(caseId: string | null) {
     const previewUrl = URL.createObjectURL(file);
     setUploads((prev) => {
       if (prev[item]) URL.revokeObjectURL(prev[item].previewUrl);
-      return { ...prev, [item]: { name: file.name, previewUrl, type: file.type, filled: prev[item]?.filled ?? {}, nameMismatch: null, cardValidation: null } };
+      return {
+        ...prev,
+        [item]: {
+          name: file.name,
+          previewUrl,
+          type: file.type,
+          reading: true,
+          filled: prev[item]?.filled ?? {},
+          nameMismatch: null,
+          cardValidation: null,
+          readError: null,
+        },
+      };
     });
     untick(item);
     readDocument(program, file, uploadSession.current, { item, previewUrl });
