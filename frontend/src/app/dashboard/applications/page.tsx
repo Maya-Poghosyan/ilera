@@ -266,7 +266,7 @@ export default function ApplicationsPage() {
                 <Progress value={((f.stepIndex + 1) / f.screens.length) * 100} />
                 <Card>
                   <CardContent className="divide-y pt-6">
-                    <QuestionScreen screen={f.currentScreen} answers={f.answers} errors={f.errors} filledFrom={f.filledFrom} onAnswer={f.answer} />
+                    <QuestionScreen screen={f.currentScreen} answers={f.answers} errors={f.errors} onAnswer={f.answer} />
                   </CardContent>
                 </Card>
               </>
