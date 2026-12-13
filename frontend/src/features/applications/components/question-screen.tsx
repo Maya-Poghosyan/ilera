@@ -18,10 +18,13 @@ export function QuestionScreen({ screen, answers, errors, onAnswer }: {
         // A lone Yes/No or select input labels itself with filler; the prompt is the question.
         const dropLabel = inputLabelIsRedundant(group);
         return (
-          <div key={group[0].group_id || group[0].field_id} className={`space-y-4 pb-5 ${g === 0 ? "" : "pt-5"}`}>
+          <div
+            key={group[0].group_id || group[0].field_id}
+            className={`space-y-4 ${g === screen.length - 1 ? "" : "pb-5"} ${g === 0 ? "" : "pt-5"}`}
+          >
             {group[0].group_prompt && (
               <div className="space-y-1">
-                <p className="text-base font-semibold">{group[0].group_prompt}</p>
+                <p className="text-base font-normal">{group[0].group_prompt}</p>
                 {shared && <p className="text-xs text-muted-foreground">{shared}</p>}
               </div>
             )}

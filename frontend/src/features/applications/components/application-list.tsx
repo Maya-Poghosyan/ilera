@@ -25,19 +25,31 @@ export function applicationGroup(app: ApplicationEntry): ApplicationGroup {
 const openButtonClass = "font-sans text-sm hover:bg-primary hover:text-white focus-visible:bg-primary focus-visible:text-white";
 const FINISHED_STATUSES = ["completed", "pending_determination", "accepted", "denied", "archived"];
 
-/** Segmented bar: one segment per step, filled up to `done`. */
-export function StepSegments({ steps, done, label, valueText }: {
+/** Segmented bar: one segment per step, filled up to `done` (with optional `currentProgress` inside the active segment). */
+export function StepSegments({ steps, done, label, valueText, currentProgress }: {
   steps: string[];
   done: number;
   label: string;
   valueText?: string;
+  currentProgress?: number;
 }) {
   return (
     <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done}
       aria-valuetext={valueText} className="flex gap-2">
-      {steps.map((s, i) => (
-        <span key={s} className={`h-2 flex-1 rounded-full ${i < done ? "bg-primary" : "bg-primary/15"}`} />
-      ))}
+      {steps.map((s, i) => {
+        const isPartial = i === done - 1 && currentProgress !== undefined;
+        if (isPartial) {
+          const pct = Math.max(0, Math.min(100, currentProgress * 100));
+          return (
+            <span key={s} className="relative h-2 flex-1 overflow-hidden rounded-full bg-primary/15">
+              <span className="block h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${pct}%` }} />
+            </span>
+          );
+        }
+        return (
+          <span key={s} className={`h-2 flex-1 rounded-full ${i < done ? "bg-primary" : "bg-primary/15"}`} />
+        );
+      })}
     </div>
   );
 }

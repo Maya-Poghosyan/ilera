@@ -32,10 +32,10 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           <Button
             variant="ghost"
             size="sm"
-            className="mt-1 w-full justify-start gap-2 text-muted-foreground"
+            className="group mt-1 w-full justify-start gap-2 text-muted-foreground transition-[background-color,color,transform] duration-200 hover:text-foreground motion-safe:hover:translate-x-1"
             onClick={logout}
           >
-            <LogOut className="size-3.5" />
+            <LogOut className="size-3.5 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-105" />
             Sign out
           </Button>
         </div>

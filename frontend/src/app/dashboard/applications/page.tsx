@@ -6,7 +6,6 @@ import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download } from "luc
 import type { ReactNode } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { useCaseId } from "@/features/accounts/auth-context";
 import { APPLICATION_GROUPS, ApplicationList, EMPTY_GROUP_MESSAGES, StepSegments, applicationGroup, type ApplicationGroup } from "@/features/applications/components/application-list";
 import { ApprovalForm } from "@/features/applications/components/approval-form";
@@ -77,6 +76,19 @@ function StepLayout({ flow, program, step, suspendArrows = false, children }: {
     return () => window.removeEventListener("keydown", onKey);
   }, [suspendArrows, canGoPrev, canGoNext, flow]);
 
+  const showQuestionRange = step === "update_information" && flow.screens.length > 0;
+  let rangeText = "";
+  if (showQuestionRange) {
+    const before = flow.screens.slice(0, flow.stepIndex).reduce((sum, s) => sum + s.flat().length, 0);
+    const onPage = flow.currentScreen.flat().length;
+    const total = flow.screens.reduce((sum, s) => sum + s.flat().length, 0);
+    if (total > 0 && onPage > 0) {
+      const start = before + 1;
+      const end = before + onPage;
+      rangeText = start === end ? `(${start}/${total})` : `(${start}-${end}/${total})`;
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="space-y-2">
@@ -91,8 +103,9 @@ function StepLayout({ flow, program, step, suspendArrows = false, children }: {
         <StepSegments
           steps={sections}
           done={sectionIndex + 1}
+          currentProgress={showQuestionRange ? (flow.stepIndex + 1) / flow.screens.length : undefined}
           label="Application progress"
-          valueText={`Step ${sectionIndex + 1} of ${sections.length}: ${STEP_LABELS[step]}`}
+          valueText={`Step ${sectionIndex + 1} of ${sections.length}: ${STEP_LABELS[step]}${rangeText ? ` ${rangeText}` : ""}`}
         />
       </div>
       <div className="grid grid-cols-2 items-start gap-4 pt-1 sm:grid-cols-[8rem_minmax(0,1fr)_8rem] sm:gap-6">
@@ -108,7 +121,10 @@ function StepLayout({ flow, program, step, suspendArrows = false, children }: {
           )}
         </div>
         <div className={`col-span-2 mx-auto w-full max-w-4xl sm:col-span-1 sm:col-start-2 sm:row-start-1 ${step === "update_information" ? "space-y-3" : step === "gather_documents" ? "space-y-4" : "space-y-6"}`}>
-          <h1 className="page-title">Step {sectionIndex + 1} of {sections.length}: {STEP_LABELS[step]}</h1>
+          <h1 className="page-title">
+            Step {sectionIndex + 1} of {sections.length}: {STEP_LABELS[step]}
+            {rangeText && <span className="ml-2 font-sans text-base font-normal text-muted-foreground">{rangeText}</span>}
+          </h1>
           {children}
         </div>
         <div className="col-start-2 row-start-1 sm:col-start-3">
@@ -259,19 +275,12 @@ export default function ApplicationsPage() {
     return (
       <StepLayout flow={f} program={flow.program} step={stage} suspendArrows={Boolean(selectedDoc)}>
         {error}
-        {flow.step === "questions" && (
-          <>
-            {f.screens.length > 0 && (
-              <>
-                <Progress value={((f.stepIndex + 1) / f.screens.length) * 100} />
-                <Card>
-                  <CardContent className="divide-y pt-6">
-                    <QuestionScreen screen={f.currentScreen} answers={f.answers} errors={f.errors} onAnswer={f.answer} />
-                  </CardContent>
-                </Card>
-              </>
-            )}
-          </>
+        {flow.step === "questions" && f.screens.length > 0 && (
+          <Card className="py-4">
+            <CardContent className="divide-y [&_[data-slot=label]]:font-normal [&_.font-medium]:font-normal">
+              <QuestionScreen screen={f.currentScreen} answers={f.answers} errors={f.errors} onAnswer={f.answer} />
+            </CardContent>
+          </Card>
         )}
         {(flow.step === "documents" || flow.step === "follow_up") && (
           <>
