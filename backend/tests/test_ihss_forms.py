@@ -439,3 +439,36 @@ def test_normalize_required_documents_splits_photo_ids():
     assert _normalize_required_documents(["Photo ID"], "Medi-Cal", False) == ["Care Recipient Photo ID"]
 
 
+def test_recipient_citizenship_status_from_profile():
+    from app.applications.routes import _recipient_citizenship_status
+    from app.cases.models import CareRecipient, CaseProfile
+
+    citizen = CaseProfile(id="c1", care_recipient=CareRecipient(us_citizen=True))
+    assert _recipient_citizenship_status(citizen) == "U.S. citizen"
+
+    lpr = CaseProfile(
+        id="c2",
+        care_recipient=CareRecipient(us_citizen=False),
+        answers={"recipient.citizenship_residency": "Lawful permanent resident"},
+    )
+    assert _recipient_citizenship_status(lpr) == "Lawful permanent resident"
+
+    detail = CaseProfile(
+        id="c3",
+        care_recipient=CareRecipient(us_citizen=False),
+        answers={
+            "recipient.citizenship_residency": "Another immigration status",
+            "recipient.immigration_status_detail": "Temporary Protected Status (TPS)",
+        },
+    )
+    assert _recipient_citizenship_status(detail) == "Temporary Protected Status (TPS)"
+
+    unsure = CaseProfile(
+        id="c4",
+        care_recipient=CareRecipient(us_citizen=False),
+        answers={"recipient.citizenship_residency": "I'm not sure"},
+    )
+    assert _recipient_citizenship_status(unsure) is None
+
+
+

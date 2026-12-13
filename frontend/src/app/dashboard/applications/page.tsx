@@ -12,7 +12,7 @@ import { APPLICATION_GROUPS, ApplicationList, EMPTY_GROUP_MESSAGES, applicationG
 import { ApprovalForm } from "@/features/applications/components/approval-form";
 import { DocumentChecklist, type ChecklistItem } from "@/features/applications/components/document-checklist";
 import { DocumentSidebar } from "@/features/applications/components/document-sidebar";
-import { autofillDocuments, guideFor, SUBMISSION_DOCUMENT_GUIDANCE, type DocumentGuide } from "@/features/applications/document-guide";
+import { autofillDocuments, guideFor, immigrationStatusBlurb, SUBMISSION_DOCUMENT_GUIDANCE, type DocumentGuide } from "@/features/applications/document-guide";
 import { QuestionScreen } from "@/features/applications/components/question-screen";
 import { programDisplayName } from "@/features/cases/program-benefits";
 import { APP_STATUS_LABELS, STEP_LABELS, applicationSteps, type ApplicationStep, type ApprovalDetails, type AppStatus } from "@/features/applications/types";
@@ -195,9 +195,13 @@ export default function ApplicationsPage() {
     const flaggedKeys = new Set(f.flaggedDocuments);
     // The title and guide for the item whose side panel is open.
     const optionalByTitle = new Map(optionalGuides.map((guide) => [guide.title, guide]));
-    const selectedGuide: DocumentGuide | undefined = selectedDoc
+    const baseGuide: DocumentGuide | undefined = selectedDoc
       ? optionalByTitle.get(selectedDoc) ?? guideFor(selectedDoc, activeApp.program)
       : undefined;
+    const immigrationNote = baseGuide?.id === "citizenship" ? immigrationStatusBlurb(f.recipientCitizenshipStatus) : undefined;
+    const selectedGuide: DocumentGuide | undefined = baseGuide && immigrationNote
+      ? { ...baseGuide, note: immigrationNote }
+      : baseGuide;
 
     return (
       <StepLayout flow={f} program={flow.program} step={stage}>
@@ -247,7 +251,7 @@ export default function ApplicationsPage() {
                     <DocumentChecklist
                       items={items.map((item) => ({ key: item, label: item }))}
                       checked={f.checked} flagged={flaggedKeys} disabled={f.busy}
-                      onToggle={(key, selected) => f.setChecked((prev) => selected ? [...prev, key] : prev.filter((v) => v !== key))}
+                      onToggle={f.toggleDocumentChecked}
                       onOpen={setSelectedDoc}
                     />
                   ) : (
@@ -260,7 +264,7 @@ export default function ApplicationsPage() {
                     <DocumentChecklist
                       items={optionalItems}
                       checked={f.checked} flagged={flaggedKeys} disabled={f.busy}
-                      onToggle={(key, selected) => f.setChecked((prev) => selected ? [...prev, key] : prev.filter((v) => v !== key))}
+                      onToggle={f.toggleDocumentChecked}
                       onOpen={setSelectedDoc}
                     />
                   </div>
@@ -323,9 +327,8 @@ export default function ApplicationsPage() {
             busy={f.busy || f.readingDocuments}
             onUpload={(file) => f.uploadFor(selectedDoc, file)}
             onDelete={() => f.deleteUpload(selectedDoc)}
-            onConfirmChange={(selected) => f.setChecked((prev) =>
-              selected ? (prev.includes(selectedDoc) ? prev : [...prev, selectedDoc]) : prev.filter((v) => v !== selectedDoc)
-            )}
+            onRetry={() => f.retryUpload(selectedDoc)}
+            onConfirmChange={(selected) => f.toggleDocumentChecked(selectedDoc, selected)}
             onClose={() => setSelectedDoc(null)}
           />
         )}

@@ -7,6 +7,7 @@ import type { AppQuestion, ApplicationEntry, ApplicationStep, ApprovalDetails, A
 import { applicationSteps } from "@/features/applications/types";
 import { type Answers, type AnswerValue, type Question, validateQuestions } from "@/features/intake/schema";
 import { needsReview, type DocumentUpload } from "@/features/applications/components/document-sidebar";
+import { deleteApplicationUpload, listApplicationUploads, saveApplicationUpload, updateApplicationUploadConfirmation, type StoredApplicationUpload } from "@/features/applications/upload-storage";
 
 type Flow =
   | { step: "list" }
@@ -36,6 +37,7 @@ const FLOW_STEPS: Record<Exclude<Flow["step"], "list" | "loading">, ApplicationS
 
 export function useApplicationFlow(caseId: string | null) {
   const [apps, setApps] = useState<ApplicationEntry[]>([]);
+  const [recipientCitizenshipStatus, setRecipientCitizenshipStatus] = useState<string | null>(null);
   const [loadedCase, setLoadedCase] = useState<string | null>(null);
   const [flow, setFlow] = useState<Flow>({ step: "list" });
   const [failure, setFailure] = useState("");
@@ -61,7 +63,11 @@ export function useApplicationFlow(caseId: string | null) {
     if (!caseId) return;
     let active = true;
     listApplications(caseId)
-      .then((data) => { if (active) setApps(data.applications); })
+      .then((data) => {
+        if (!active) return;
+        setApps(data.applications);
+        setRecipientCitizenshipStatus(data.recipient_citizenship_status ?? null);
+      })
       .catch(() => { if (active) setFailure("Could not load applications. Refresh to try again."); })
       .finally(() => { if (active) setLoadedCase(caseId); });
     return () => { active = false; };
@@ -106,24 +112,78 @@ export function useApplicationFlow(caseId: string | null) {
     setFlow({ step: "preview", program, pdfUrl: URL.createObjectURL(blob) });
   }
 
-  /** Loads the form questions, with any saved answers filled in. */
-  async function loadQuestions(app: ApplicationEntry, destination: "documents" | "questions", initialScreen = 0) {
+  /** Loads the form questions, with any saved answers and persisted client uploads restored. */
+  async function loadQuestions(app: ApplicationEntry, destination: "documents" | "questions", initialScreen = 0, session = uploadSession.current) {
     if (!caseId) return;
     const { program } = app;
     setFlow({ step: "loading", program });
     try {
-      const result = await startApplication(caseId, program);
+      const [result, storedList] = await Promise.all([
+        startApplication(caseId, program),
+        listApplicationUploads(caseId, program).catch(() => [] as StoredApplicationUpload[]),
+      ]);
       if (result.error) throw new Error(result.error);
+      if (uploadSession.current !== session) return;
+
       const known = result.profile_answers ?? {};
-      const mergedAnswers = { ...known, ...result.answers };
+      const mergedAnswers: Answers = { ...known, ...result.answers };
+      const restoredFilledFrom: Record<string, string> = Object.fromEntries(
+        Object.keys(known).map((id) => [id, PROFILE_SOURCE]),
+      );
+      const restoredUploads: Record<string, DocumentUpload> = {};
+      const resumeItems: Array<{ item: string; file: Blob; previewUrl: string; name: string }> = [];
+
+      for (const stored of storedList) {
+        const previewUrl = URL.createObjectURL(stored.file);
+        restoredUploads[stored.item] = {
+          name: stored.name,
+          file: stored.file,
+          previewUrl,
+          type: stored.type,
+          reading: stored.reading,
+          acceptedFlash: false,
+          filled: stored.filled ?? {},
+          nameMismatch: stored.nameMismatch ?? null,
+          cardValidation: stored.cardValidation ?? null,
+          readError: stored.readError ?? null,
+        };
+        for (const [field, value] of Object.entries(stored.filled ?? {})) {
+          if (isBlank(mergedAnswers[field])) {
+            mergedAnswers[field] = value;
+            restoredFilledFrom[field] = `${stored.name}, page ${stored.pages?.[field] ?? 1}`;
+          }
+        }
+        if (stored.reading) {
+          resumeItems.push({ item: stored.item, file: stored.file, previewUrl, name: stored.name });
+        }
+      }
+
+      clearUploads();
+      setUploads(restoredUploads);
       setAnswers(mergedAnswers);
-      setFilledFrom(Object.fromEntries(Object.keys(known).map((id) => [id, PROFILE_SOURCE])));
+      setFilledFrom(restoredFilledFrom);
       setQuestions(result.questions);
       setErrors({});
       if (destination === "documents") {
         setStepIndex(0);
-        setChecked(app.ready_documents);
+        const restoredChecked = new Set(app.ready_documents);
+        for (const stored of storedList) {
+          const isClean = !stored.reading && !stored.readError && !needsReview(stored);
+          if (stored.confirmed || isClean) {
+            restoredChecked.add(stored.item);
+          } else {
+            restoredChecked.delete(stored.item);
+          }
+        }
+        setChecked([...restoredChecked]);
         setFlow({ step: "documents", program });
+        for (const pendingItem of resumeItems) {
+          readDocument(program, pendingItem.file, session, {
+            item: pendingItem.item,
+            previewUrl: pendingItem.previewUrl,
+            name: pendingItem.name,
+          });
+        }
       } else {
         const count = visibleScreens(result.questions, mergedAnswers).length;
         setStepIndex(count > 0 ? Math.min(Math.max(initialScreen, 0), count - 1) : 0);
@@ -139,6 +199,7 @@ export function useApplicationFlow(caseId: string | null) {
     const app = apps.find((item) => item.program === program);
     if (!caseId || !app) return;
     uploadSession.current += 1;
+    const session = uploadSession.current;
     setDocuments([]);
     clearUploads();
     setQuestions([]);
@@ -155,9 +216,9 @@ export function useApplicationFlow(caseId: string | null) {
       } else if (requestedStep === "review_forms") {
         await showPreview(program);
       } else if (requestedStep === "gather_documents") {
-        await loadQuestions(app, "documents");
+        await loadQuestions(app, "documents", 0, session);
       } else if (requestedStep === "update_information") {
-        await loadQuestions(app, "questions", initialScreen);
+        await loadQuestions(app, "questions", initialScreen, session);
       } else if (["pending_determination", "accepted", "denied", "archived"].includes(app.status)) {
         setFlow({ step: "status", program });
       } else if (!app.has_forms || app.stage === "follow_up" || app.status === "completed") {
@@ -166,7 +227,7 @@ export function useApplicationFlow(caseId: string | null) {
       } else if (app.stage === "review_forms") {
         await showPreview(program);
       } else {
-        await loadQuestions(app, app.stage === "gather_documents" ? "documents" : "questions");
+        await loadQuestions(app, app.stage === "gather_documents" ? "documents" : "questions", 0, session);
       }
     }, `Could not open the ${program} application. Please try again.`);
   }
@@ -210,10 +271,16 @@ export function useApplicationFlow(caseId: string | null) {
   const untick = (item: string) => setChecked((prev) => prev.filter((value) => value !== item));
 
   /** Reads one file and fills the blank answers it gives; answers already given are kept. */
-  function readDocument(program: string, file: File, session: number, target?: { item: string; previewUrl: string }) {
+  function readDocument(
+    program: string,
+    file: Blob,
+    session: number,
+    target?: { item: string; previewUrl: string; name?: string },
+  ) {
     if (!caseId) return;
+    const docName = target?.name ?? (file instanceof File ? file.name : "document");
     const id = crypto.randomUUID();
-    setDocuments((prev) => [...prev, { id, name: file.name, status: "reading" }]);
+    setDocuments((prev) => [...prev, { id, name: docName, status: "reading" }]);
     void readApplicationDocument(caseId, program, file, target?.item).then((result) => {
       if (uploadSession.current !== session) return;
       if (!result.ok) {
@@ -222,9 +289,24 @@ export function useApplicationFlow(caseId: string | null) {
           setUploads((prev) => {
             const existing = prev[target.item];
             if (!existing || existing.previewUrl !== target.previewUrl) return prev;
-            return { ...prev, [target.item]: { ...existing, reading: false, readError: result.message } };
+            const nextUpload: DocumentUpload = { ...existing, reading: false, readError: result.message };
+            void saveApplicationUpload({
+              caseId,
+              program,
+              item: target.item,
+              file: existing.file ?? file,
+              name: existing.name,
+              type: existing.type,
+              reading: false,
+              filled: existing.filled,
+              nameMismatch: null,
+              cardValidation: null,
+              readError: result.message,
+              confirmed: false,
+            }).catch(() => {});
+            return { ...prev, [target.item]: nextUpload };
           });
-          tick(target.item);
+          untick(target.item);
         }
         return;
       }
@@ -232,26 +314,57 @@ export function useApplicationFlow(caseId: string | null) {
       const entries = Object.entries(result.answers);
       const blank = entries.filter(([field]) => isBlank(current[field]));
       const kept = entries.filter(([field, value]) => !isBlank(current[field]) && JSON.stringify(current[field]) !== JSON.stringify(value)).length;
+      const blankAnswers = Object.fromEntries(blank);
       setAnswers((prev) => ({ ...prev, ...Object.fromEntries(blank.filter(([field]) => isBlank(prev[field]))) }));
-      setFilledFrom((prev) => ({ ...prev, ...Object.fromEntries(blank.map(([field]) => [field, `${file.name}, page ${result.pages[field] ?? 1}`])) }));
+      setFilledFrom((prev) => ({ ...prev, ...Object.fromEntries(blank.map(([field]) => [field, `${docName}, page ${result.pages[field] ?? 1}`])) }));
       setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([field]) => !blank.some(([f]) => f === field))));
       if (target) {
+        const accepted = !needsReview(result);
         setUploads((prev) => {
           const existing = prev[target.item];
           if (!existing || existing.previewUrl !== target.previewUrl) return prev;
+          const nextFilled = { ...existing.filled, ...blankAnswers };
+          const nextNameMismatch = result.nameMismatch ?? null;
+          const nextCardValidation = result.cardValidation ?? null;
+          void saveApplicationUpload({
+            caseId,
+            program,
+            item: target.item,
+            file: existing.file ?? file,
+            name: existing.name,
+            type: existing.type,
+            reading: false,
+            filled: nextFilled,
+            pages: result.pages,
+            nameMismatch: nextNameMismatch,
+            cardValidation: nextCardValidation,
+            readError: null,
+            confirmed: accepted,
+          }).catch(() => {});
           return {
             ...prev,
             [target.item]: {
               ...existing,
               reading: false,
-              filled: { ...existing.filled, ...Object.fromEntries(blank) },
-              nameMismatch: result.nameMismatch ?? null,
-              cardValidation: result.cardValidation ?? null,
+              acceptedFlash: accepted,
+              filled: nextFilled,
+              nameMismatch: nextNameMismatch,
+              cardValidation: nextCardValidation,
             },
           };
         });
+        if (accepted) {
+          window.setTimeout(() => {
+            if (uploadSession.current !== session) return;
+            setUploads((prev) => {
+              const existing = prev[target.item];
+              if (!existing || existing.previewUrl !== target.previewUrl || !existing.acceptedFlash) return prev;
+              return { ...prev, [target.item]: { ...existing, acceptedFlash: false } };
+            });
+          }, 2200);
+        }
         // A flagged document stays unticked until the caregiver reviews it and ticks it.
-        if (needsReview(result)) untick(target.item);
+        if (!accepted) untick(target.item);
         else tick(target.item);
       }
       setDocuments((prev) => prev.map((d) => d.id === id ? { id, name: d.name, status: "read", filled: blank.length, kept } : d));
@@ -267,31 +380,85 @@ export function useApplicationFlow(caseId: string | null) {
   }
 
   /**
-   * Uploads one document for a checklist item: keeps it for preview, reads it for
-   * autofill, and ticks the item once it is read with no flags. Replacing an item's document frees the previous preview.
+   * Uploads one document for a checklist item: keeps it in IndexedDB for preview across refreshes,
+   * reads it for autofill, and ticks the item once it passes with no flags.
    */
   function uploadFor(item: string, file: File) {
     if (!caseId || flow.step !== "documents") return;
     const { program } = flow;
     const previewUrl = URL.createObjectURL(file);
+    const nextFilled = uploads[item]?.filled ?? {};
     setUploads((prev) => {
       if (prev[item]) URL.revokeObjectURL(prev[item].previewUrl);
       return {
         ...prev,
         [item]: {
           name: file.name,
+          file,
           previewUrl,
           type: file.type,
           reading: true,
-          filled: prev[item]?.filled ?? {},
+          acceptedFlash: false,
+          filled: nextFilled,
           nameMismatch: null,
           cardValidation: null,
           readError: null,
         },
       };
     });
+    void saveApplicationUpload({
+      caseId,
+      program,
+      item,
+      file,
+      name: file.name,
+      type: file.type,
+      reading: true,
+      filled: nextFilled,
+      nameMismatch: null,
+      cardValidation: null,
+      readError: null,
+      confirmed: false,
+    }).catch(() => {});
     untick(item);
-    readDocument(program, file, uploadSession.current, { item, previewUrl });
+    readDocument(program, file, uploadSession.current, { item, previewUrl, name: file.name });
+  }
+
+  /** Re-runs the precheck for an upload whose check failed (e.g. offline/connection drop). */
+  function retryUpload(item: string) {
+    if (!caseId || flow.step !== "documents") return;
+    const existing = uploads[item];
+    if (!existing?.file) return;
+    const { program } = flow;
+    const file = existing.file;
+    setUploads((prev) => ({
+      ...prev,
+      [item]: { ...existing, reading: true, readError: null, acceptedFlash: false },
+    }));
+    void saveApplicationUpload({
+      caseId,
+      program,
+      item,
+      file,
+      name: existing.name,
+      type: existing.type,
+      reading: true,
+      filled: existing.filled,
+      nameMismatch: null,
+      cardValidation: null,
+      readError: null,
+      confirmed: false,
+    }).catch(() => {});
+    untick(item);
+    readDocument(program, file, uploadSession.current, { item, previewUrl: existing.previewUrl, name: existing.name });
+  }
+
+  function toggleDocumentChecked(item: string, selected: boolean) {
+    if (selected) tick(item);
+    else untick(item);
+    if (caseId && activeApp && uploads[item]) {
+      void updateApplicationUploadConfirmation(caseId, activeApp.program, item, selected).catch(() => {});
+    }
   }
 
   /**
@@ -308,6 +475,7 @@ export function useApplicationFlow(caseId: string | null) {
     void run(async () => {
       // Past this step the answers may already be saved, so they are cleared there too.
       if (stage !== "gather_documents" && Object.keys(cleared).length) await save(program, { stage, answers: cleared });
+      if (caseId) await deleteApplicationUpload(caseId, program, item).catch(() => {});
       URL.revokeObjectURL(upload.previewUrl);
       setUploads((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => key !== item)));
       setAnswers((prev) => ({ ...prev, ...cleared }));
@@ -454,10 +622,8 @@ export function useApplicationFlow(caseId: string | null) {
         await save(program, { stage, completed_follow_ups: checked });
       }
       if (previousStep === "update_information") await loadQuestions(activeApp, "questions");
-      else if (previousStep === "gather_documents") {
-        setChecked(activeApp.ready_documents);
-        setFlow({ step: "documents", program });
-      } else if (previousStep === "review_forms") await showPreview(program);
+      else if (previousStep === "gather_documents") await loadQuestions(activeApp, "documents");
+      else if (previousStep === "review_forms") await showPreview(program);
       else if (previousStep === "follow_up") {
         setChecked(activeApp.completed_follow_ups);
         setFlow({ step: "follow_up", program });
@@ -466,10 +632,10 @@ export function useApplicationFlow(caseId: string | null) {
   }
 
   return {
-    apps, loading: Boolean(caseId && loadedCase !== caseId), activeApp, flow, failure, busy,
+    apps, recipientCitizenshipStatus, loading: Boolean(caseId && loadedCase !== caseId), activeApp, flow, failure, busy,
     answers, errors, stepIndex, screens, currentScreen, checked, setChecked,
     filledFrom, documents, addDocuments, removeDocument: (id: string) => setDocuments((prev) => prev.filter((d) => d.id !== id)),
-    uploads, uploadFor, deleteUpload, flaggedDocuments,
+    uploads, uploadFor, deleteUpload, retryUpload, toggleDocumentChecked, flaggedDocuments,
     showMissing: triedToContinue && documentsMissing, showFlagged: triedToContinue && flaggedDocuments.length > 0,
     start, answer, next, continueFromDocuments, readingDocuments, download, followUp, saveFollowUps, updateStatus,
     previousStep, nextStep, currentStep: step, goToPreviousStep, goToNextStep, stepComplete,

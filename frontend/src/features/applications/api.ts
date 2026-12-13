@@ -2,8 +2,11 @@ import { request } from "@/lib/http";
 import type { AnswerValue } from "@/features/intake/schema";
 import type { AppStatus, ApplicationEntry, ApplicationStage, ApprovalDetails, StartApplicationResult } from "@/features/applications/types";
 
-export function listApplications(caseId: string): Promise<{ applications: ApplicationEntry[] }> {
-  return request<{ applications: ApplicationEntry[] }>(`/api/applications/${caseId}`);
+export function listApplications(caseId: string): Promise<{
+  applications: ApplicationEntry[];
+  recipient_citizenship_status?: string | null;
+}> {
+  return request(`/api/applications/${caseId}`);
 }
 
 export function updateAppStatus(

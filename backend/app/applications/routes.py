@@ -15,7 +15,7 @@ from app.intake.ssn import prune_orphan_household_ssns
 from app.forms.plan_engine import determine_forms
 from app.applications.profile_facts import apply_facts, is_fact
 from app.applications.state import AppStatus, ApplicationStage, ApplicationState, get_app_state, list_app_states, save_app_state
-from app.cases.models import EligibilityResult
+from app.cases.models import CaseProfile, EligibilityResult
 from app.cases.routes import screening_results
 from app.cases.store import get_profile, mutate_profile
 from app.core import db
@@ -106,6 +106,25 @@ def api_list_programs() -> dict:
     return {"programs": list_programs()}
 
 
+def _recipient_citizenship_status(profile: CaseProfile) -> str | None:
+    """Return the recipient's self-reported citizenship or immigration status from intake, if known."""
+    ignored = {"", "i'm not sure", "prefer not to answer", "unknown"}
+    us_citizen = profile.care_recipient.us_citizen
+    if us_citizen is None:
+        raw_citizen = profile.answers.get("recipient.us_citizen")
+        if isinstance(raw_citizen, bool):
+            us_citizen = raw_citizen
+    if us_citizen is True:
+        return "U.S. citizen"
+    residency = str(profile.answers.get("recipient.citizenship_residency") or "").strip()
+    detail = str(profile.answers.get("recipient.immigration_status_detail") or "").strip()
+    if residency == "Another immigration status" and detail.lower() not in ignored and detail != "Another status":
+        return detail
+    if residency and residency.lower() not in ignored:
+        return residency
+    return None
+
+
 @router.get("/api/applications/{case_id}")
 def api_list_applications(case_id: str, _: str = Depends(require_case_access)) -> dict:
     """List application states for a case, seeded from eligibility results."""
@@ -164,7 +183,10 @@ def api_list_applications(case_id: str, _: str = Depends(require_case_access)) -
             "sources": eligibility.sources if eligibility else [],
             "has_forms": len(forms) > 0,
         })
-    return {"applications": apps}
+    return {
+        "applications": apps,
+        "recipient_citizenship_status": _recipient_citizenship_status(profile),
+    }
 
 
 class ProgressUpdate(BaseModel):

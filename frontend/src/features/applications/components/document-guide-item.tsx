@@ -16,6 +16,11 @@ function Bullets({ label, items }: { label: string; items: string[] }) {
 export function DocumentGuideDetails({ guide }: { guide: DocumentGuide }) {
   return (
     <div className="space-y-2 text-sm text-muted-foreground">
+      {guide.note && (
+        <p className="rounded-md bg-muted/60 px-3 py-2 text-xs leading-relaxed text-foreground">
+          {guide.note}
+        </p>
+      )}
       {guide.what.length > 0 && <Bullets label={guide.whatLabel ?? "What it is"} items={guide.what} />}
       {guide.where.length > 0 && <Bullets label="Where to find it" items={guide.where} />}
       {guide.example && (

@@ -14,6 +14,8 @@ const ACCEPT = "application/pdf,image/jpeg,image/png";
 /** The last document uploaded for a checklist item, kept for preview. */
 export interface DocumentUpload {
   name: string;
+  /** Original file/blob, kept so interrupted or failed checks can retry without re-picking. */
+  file?: Blob;
   /** Object URL for the file, used for the preview. */
   previewUrl: string;
   type: string;
@@ -21,6 +23,8 @@ export interface DocumentUpload {
   filled: Answers;
   /** True while the server is reading and checking this uploaded document. */
   reading?: boolean;
+  /** Briefly true right after a document passes the precheck. */
+  acceptedFlash?: boolean;
   /** Set when names found on the uploaded document do not match care recipient or caregiver. */
   nameMismatch?: NameMismatch | null;
   /** Set when Azure AI Document Intelligence checked whether this upload matches the expected card type. */
@@ -35,7 +39,7 @@ export function needsReview({ nameMismatch, cardValidation }: Pick<DocumentUploa
 }
 
 /** A right-side panel for one checklist item: what it is, where to get it, and an upload field. */
-export function DocumentSidebar({ title, guide, upload, confirmed = false, busy, onUpload, onDelete, onConfirmChange, onClose }: {
+export function DocumentSidebar({ title, guide, upload, confirmed = false, busy, onUpload, onDelete, onRetry, onConfirmChange, onClose }: {
   title: string;
   /** What the document is and where to find it, when a guide matches. */
   guide?: DocumentGuide;
@@ -46,6 +50,7 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
   busy: boolean;
   onUpload: (file: File) => void;
   onDelete: () => void;
+  onRetry?: () => void;
   onConfirmChange?: (confirmed: boolean) => void;
   onClose: () => void;
 }) {
@@ -96,6 +101,12 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
     if (inputRef.current) inputRef.current.value = "";
   }
 
+  const triggerUploadButton = (
+    <Button variant="outline" disabled={busy} onClick={() => inputRef.current?.click()}>
+      <Upload aria-hidden="true" /> {upload ? "Replace document" : "Upload document"}
+    </Button>
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <button
@@ -105,7 +116,7 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
         onClick={requestClose}
       />
       <aside ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-        className={`relative flex h-full w-full max-w-xl flex-col gap-5 overflow-y-auto border-l bg-card p-6 shadow-xl outline-none transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? "translate-x-0" : "translate-x-full"}`}>
+        className={`relative flex h-full w-full max-w-xl flex-col gap-3 overflow-y-auto border-l bg-card p-6 shadow-xl outline-none transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? "translate-x-0" : "translate-x-full"}`}>
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-xl font-medium text-foreground">{title}</h2>
           <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={requestClose}>
@@ -117,12 +128,10 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
           <p className="text-sm text-muted-foreground">Upload this document when you have it.</p>
         )}
 
-        <div className="space-y-3 border-t pt-5">
+        <div className="space-y-3">
           <input ref={inputRef} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1}
             aria-label={`Upload ${title}`} onChange={(e) => handleFiles(e.target.files)} />
-          <Button variant="outline" disabled={busy} onClick={() => inputRef.current?.click()}>
-            <Upload aria-hidden="true" /> {upload ? "Replace document" : "Upload document"}
-          </Button>
+          {!upload && triggerUploadButton}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
           {upload && (
@@ -135,19 +144,27 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
                     <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
                   )
                 )}
-                <span className="min-w-0 flex-1 truncate">{upload.name}</span>
+                {!upload.reading && !upload.readError && !needsReview(upload) && upload.acceptedFlash ? (
+                  <span className="min-w-0 flex-1 font-medium text-primary">Document accepted!</span>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate">{upload.name}</span>
+                )}
                 <Button variant="ghost" size="icon-sm" aria-label={`Delete ${upload.name}`} disabled={busy}
                   onClick={() => { onDelete(); panelRef.current?.focus(); }}>
                   <Trash2 aria-hidden="true" />
                 </Button>
               </div>
-              {upload.reading && (
-                <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Loader2 aria-hidden="true" className="size-3.5 shrink-0 animate-spin" />
-                  Reading and checking document…
-                </p>
+              <DocumentPreview upload={upload} />
+              {upload.readError && (
+                <div role="alert" className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                  <p>{upload.readError}</p>
+                  {onRetry && upload.file && (
+                    <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onRetry}>
+                      Retry check
+                    </Button>
+                  )}
+                </div>
               )}
-              {upload.readError && <p role="alert" className="text-sm text-destructive">{upload.readError}</p>}
               {upload.cardValidation && (!upload.cardValidation.valid_card || upload.cardValidation.expired) && (
                 <div
                   role="alert"
@@ -202,16 +219,14 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
                   )}
                 </div>
               )}
-              <DocumentPreview upload={upload} />
+              {triggerUploadButton}
             </div>
           )}
           <p className="text-xs text-muted-foreground">PDF, JPG or PNG, up to 10 MB</p>
         </div>
 
         <div className="mt-auto flex justify-end pt-3">
-          <Button disabled={Boolean(upload?.reading)} onClick={requestClose}>
-            {upload?.reading ? "Checking document…" : "Done"}
-          </Button>
+          <Button disabled={Boolean(upload?.reading)} onClick={requestClose}>Done</Button>
         </div>
       </aside>
     </div>

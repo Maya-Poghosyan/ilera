@@ -4,6 +4,7 @@
 export interface DocumentGuide {
   id: string;
   title: string;
+  note?: string;
   whatLabel?: string;
   what: string[];
   where: string[];
@@ -142,12 +143,16 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
   citizenship: {
     id: "citizenship",
     title: "Proof of citizenship or immigration status",
+    whatLabel: "Accepted documents",
     what: [
-      "A U.S. passport booklet, stamped birth certificate, Certificate of Naturalization, or Permanent Resident Card (green card)",
-      "Shows full legal name, date of birth, official seal or document number, and citizenship or immigration status",
+      "U.S. passport or passport card",
+      "U.S. birth certificate or Certificate of Naturalization / Citizenship (Form N-550 or N-560)",
+      "Permanent Resident Card (Green Card, Form I-551)",
+      "Employment Authorization Document (Form I-766)",
+      "Form I-94 (Arrival/Departure Record) with refugee, asylum, parole, or COFA admission stamp",
+      "Valid foreign passport with U.S. visa or USCIS notice (Form I-797) showing current or pending status",
     ],
-    where: ["Kept with important papers at home", "Birth certificates come from the county where the person was born"],
-    example: { label: "Green card (USCIS)", url: "https://www.uscis.gov/green-card" },
+    where: [],
     keywords: ["citizenship", "immigration", "birth certificate", "green card", "residency status"],
   },
   ihss_health_certification: {
@@ -231,6 +236,29 @@ export const SUBMISSION_DOCUMENT_GUIDANCE: Record<string, { title: string; instr
     source: "https://www.va.gov/family-and-caregiver-benefits/health-and-disability/champva/#supporting-documents-for-your-application",
   },
 };
+
+const IMMIGRATION_STATUS_CARDS: Record<string, string> = {
+  "U.S. citizen": "a U.S. passport, birth certificate, or Certificate of Naturalization / Citizenship",
+  "U.S. national": "a U.S. passport or passport card showing U.S. national status (or eligible U.S. territory birth certificate)",
+  "Lawful permanent resident": "a Permanent Resident Card (Green Card, Form I-551)",
+  Refugee: "Form I-94 (refugee stamp), Employment Authorization Document (Form I-766), or refugee travel document",
+  "Granted asylum": "an asylum approval notice, Form I-94 (asylum stamp), or Employment Authorization Document (Form I-766)",
+  "Citizen of Micronesia, the Marshall Islands, or Palau": "a passport from that country and Form I-94 (COFA admission)",
+  "Temporary Protected Status (TPS)": "an Employment Authorization Document (Form I-766) or USCIS TPS approval notice (Form I-797)",
+  "Deferred Action for Childhood Arrivals (DACA)": "an Employment Authorization Document (Form I-766) or USCIS DACA approval notice (Form I-797)",
+  "Paroled into the U.S.": "Form I-94 (parole stamp) or Employment Authorization Document (Form I-766)",
+  "Visa or another temporary status": "a valid foreign passport with U.S. visa and Form I-94",
+  "An immigration application is pending": "a USCIS receipt/pending notice (Form I-797C) or Employment Authorization Document (Form I-766)",
+  "Another immigration status": "a USCIS notice (Form I-797), Form I-94, Employment Authorization Document (Form I-766), or visa",
+};
+
+/** Guidance blurb tailored to the care recipient's intake citizenship/immigration status. */
+export function immigrationStatusBlurb(status: string | null | undefined): string | undefined {
+  if (!status) return undefined;
+  const doc = IMMIGRATION_STATUS_CARDS[status];
+  if (!doc) return undefined;
+  return `You marked in intake that the care recipient has ${status} status, so upload ${doc} here.`;
+}
 
 /** The guide for a program's own name for a document, when one matches. */
 export function guideFor(name: string, program: string): DocumentGuide | undefined {
