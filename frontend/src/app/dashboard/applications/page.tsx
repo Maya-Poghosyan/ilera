@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,28 +21,29 @@ import { useApplicationFlow } from "@/features/applications/use-application-flow
 /** Brings a message into view when it appears. */
 const scrollToMessage = (element: HTMLElement | null) => element?.scrollIntoView({ block: "center" });
 
-function StepArrow({ direction, step, disabled, onClick }: {
+function StepArrow({ direction, label, ariaLabel, title, disabled, onClick }: {
   direction: "previous" | "next";
-  step: ApplicationStep | null;
+  label: string;
+  ariaLabel: string;
+  title: string;
   disabled: boolean;
   onClick: () => void;
 }) {
-  if (!step) return null;
   const Icon = direction === "previous" ? ChevronLeft : ChevronRight;
   return (
     <button type="button" disabled={disabled} onClick={onClick}
-      title={STEP_LABELS[step]}
-      aria-label={`${direction === "previous" ? "Previous section" : "Next section"} ${STEP_LABELS[step]}`}
+      title={title}
+      aria-label={ariaLabel}
       className={`group flex w-full flex-col items-center gap-2 rounded-lg p-2 text-center text-sm text-muted-foreground transition-colors hover:text-primary disabled:opacity-50`}>
       <span className="flex size-12 items-center justify-center rounded-full border border-border bg-card transition-colors group-hover:border-primary">
         <Icon aria-hidden="true" className="size-6" />
       </span>
-      <span className="text-xs uppercase tracking-wide">{direction === "previous" ? "Previous section" : "Next section"}</span>
+      <span className="text-xs uppercase tracking-wide">{label}</span>
     </button>
   );
 }
 
-/** One application step, with the way back to the list and arrows to the neighbouring steps. */
+/** One application step, with the way back to the list and arrows to the neighbouring steps or question pages. */
 function StepLayout({ flow, program, step, children }: {
   flow: ReturnType<typeof useApplicationFlow>;
   program: string;
@@ -51,22 +52,49 @@ function StepLayout({ flow, program, step, children }: {
 }) {
   const sections = applicationSteps(flow.activeApp?.has_forms ?? false);
   const sectionIndex = Math.max(0, sections.indexOf(step));
+  const hasPrevPage = step === "update_information" && flow.stepIndex > 0;
+  const hasNextPage = step === "update_information" && flow.screens.length > 0 && flow.stepIndex < flow.screens.length - 1;
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Button variant="ghost" size="lg" className="-ml-3 -mt-2 text-base" disabled={flow.busy} onClick={flow.close}>
-          <ArrowLeft aria-hidden="true" className="size-5" /> Applications
-        </Button>
+        <div className="flex items-center justify-between gap-4">
+          <Button variant="ghost" size="lg" className="-ml-3 -mt-2 text-base" disabled={flow.busy} onClick={flow.close}>
+            <ArrowLeft aria-hidden="true" className="size-5" /> Applications
+          </Button>
+          <span className="text-sm font-medium text-muted-foreground">
+            Stage {sectionIndex + 1} of {sections.length}
+          </span>
+        </div>
         <Progress aria-label="Application progress" value={((sectionIndex + 1) / sections.length) * 100} />
       </div>
       <div className="grid grid-cols-2 items-start gap-4 pt-1 sm:grid-cols-[8rem_minmax(0,1fr)_8rem] sm:gap-6">
-        <div className="col-start-1 row-start-1"><StepArrow direction="previous" step={flow.previousStep} disabled={flow.busy} onClick={flow.goToPreviousStep} /></div>
+        <div className="col-start-1 row-start-1">
+          {(hasPrevPage || flow.previousStep) && (
+            <StepArrow
+              direction="previous"
+              label={hasPrevPage ? "Previous page" : "Previous section"}
+              ariaLabel={hasPrevPage ? "Previous page" : `Previous section ${STEP_LABELS[flow.previousStep!]}`}
+              title={hasPrevPage ? `Questions ${flow.stepIndex} of ${flow.screens.length}` : STEP_LABELS[flow.previousStep!]}
+              disabled={flow.busy}
+              onClick={flow.goToPreviousStep}
+            />
+          )}
+        </div>
         <div className={`col-span-2 mx-auto w-full max-w-4xl sm:col-span-1 sm:col-start-2 sm:row-start-1 ${step === "update_information" ? "space-y-3" : step === "gather_documents" ? "space-y-4" : "space-y-6"}`}>
           <h1 className="page-title">{programDisplayName(program)}: {STEP_LABELS[step]}</h1>
           {children}
         </div>
         <div className="col-start-2 row-start-1 sm:col-start-3">
-          <StepArrow direction="next" step={flow.nextStep} disabled={flow.busy || flow.readingDocuments || (step !== "gather_documents" && !flow.stepComplete)} onClick={flow.goToNextStep} />
+          {(hasNextPage || flow.nextStep) && (
+            <StepArrow
+              direction="next"
+              label={hasNextPage ? "Next page" : "Next section"}
+              ariaLabel={hasNextPage ? "Next page" : `Next section ${STEP_LABELS[flow.nextStep!]}`}
+              title={hasNextPage ? `Questions ${flow.stepIndex + 2} of ${flow.screens.length}` : STEP_LABELS[flow.nextStep!]}
+              disabled={flow.busy || flow.readingDocuments || (step === "follow_up" && !flow.stepComplete)}
+              onClick={flow.goToNextStep}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -195,7 +223,9 @@ export default function ApplicationsPage() {
     const baseGuide: DocumentGuide | undefined = selectedDoc
       ? optionalByTitle.get(selectedDoc) ?? guideFor(selectedDoc, activeApp.program)
       : undefined;
-    const immigrationNote = baseGuide?.id === "citizenship" ? immigrationStatusBlurb(f.recipientCitizenshipStatus) : undefined;
+    const immigrationNote = baseGuide?.id === "citizenship"
+      ? immigrationStatusBlurb(f.recipientCitizenshipStatus, f.recipientName)
+      : undefined;
     const selectedGuide: DocumentGuide | undefined = baseGuide && immigrationNote
       ? { ...baseGuide, note: immigrationNote }
       : baseGuide;
@@ -208,7 +238,6 @@ export default function ApplicationsPage() {
             {f.screens.length > 0 && (
               <>
                 <Progress value={((f.stepIndex + 1) / f.screens.length) * 100} />
-                <p className="text-sm text-muted-foreground">Questions {f.stepIndex + 1} of {f.screens.length}</p>
                 <Card>
                   <CardContent className="divide-y pt-6">
                     <QuestionScreen screen={f.currentScreen} answers={f.answers} errors={f.errors} filledFrom={f.filledFrom} onAnswer={f.answer} />
@@ -216,10 +245,6 @@ export default function ApplicationsPage() {
                 </Card>
               </>
             )}
-            <div className="flex justify-between gap-2">
-              <Button variant="outline" disabled={f.busy} onClick={f.back}>{f.stepIndex === 0 ? "Back to documents" : "Back"}</Button>
-              <Button disabled={f.busy} onClick={f.next}>{f.stepIndex >= f.screens.length - 1 ? "Continue to form review" : "Next"}</Button>
-            </div>
           </>
         )}
         {(flow.step === "documents" || flow.step === "follow_up") && (
@@ -266,11 +291,6 @@ export default function ApplicationsPage() {
                     />
                   </div>
                 )}
-                <div className="flex justify-end">
-                  <Button size="lg" disabled={f.busy || f.readingDocuments} onClick={f.continueFromDocuments}>
-                    {f.readingDocuments ? "Reading documents…" : "Continue"}
-                  </Button>
-                </div>
               </>
             ) : (
               <>
@@ -297,22 +317,18 @@ export default function ApplicationsPage() {
                 ) : (
                   <p className="text-muted-foreground">There are no follow-up steps on your checklist.</p>
                 )}
-                <div className="flex flex-wrap gap-2">
-                  {activeApp.has_forms && <Button variant="outline" disabled={f.busy} onClick={f.reopenPreview}>View forms</Button>}
-                  <Button variant="outline" disabled={f.busy} onClick={() => f.saveFollowUps()}>Save progress</Button>
-                  {activeApp.status !== "completed" && <Button disabled={f.busy || items.some((item) => !f.checked.includes(item))} onClick={() => f.saveFollowUps(true)}>Mark as complete</Button>}
-                </div>
               </>
             )}
           </>
         )}
         {flow.step === "preview" && (
           <>
-            <iframe src={`${flow.pdfUrl}#navpanes=0`} className="h-[75vh] w-full rounded-lg border" title="Filled application forms" />
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={f.download}>Download forms</Button>
-              <Button disabled={f.busy} onClick={f.followUp}>Continue to follow-up steps</Button>
+            <div className="flex justify-end">
+              <Button variant="outline" onClick={f.download}>
+                <Download aria-hidden="true" /> Download forms
+              </Button>
             </div>
+            <iframe src={`${flow.pdfUrl}#navpanes=0`} className="h-[75vh] w-full rounded-lg border" title="Filled application forms" />
           </>
         )}
         {flow.step === "documents" && selectedDoc && (

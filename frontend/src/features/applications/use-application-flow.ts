@@ -37,6 +37,7 @@ const FLOW_STEPS: Record<Exclude<Flow["step"], "list" | "loading">, ApplicationS
 
 export function useApplicationFlow(caseId: string | null) {
   const [apps, setApps] = useState<ApplicationEntry[]>([]);
+  const [recipientName, setRecipientName] = useState<string | null>(null);
   const [recipientCitizenshipStatus, setRecipientCitizenshipStatus] = useState<string | null>(null);
   const [loadedCase, setLoadedCase] = useState<string | null>(null);
   const [flow, setFlow] = useState<Flow>({ step: "list" });
@@ -66,6 +67,7 @@ export function useApplicationFlow(caseId: string | null) {
       .then((data) => {
         if (!active) return;
         setApps(data.applications);
+        setRecipientName(data.recipient_name ?? null);
         setRecipientCitizenshipStatus(data.recipient_citizenship_status ?? null);
       })
       .catch(() => { if (active) setFailure("Could not load applications. Refresh to try again."); })
@@ -598,11 +600,11 @@ export function useApplicationFlow(caseId: string | null) {
     return true;
   })();
 
-  /** Moving forward saves the step like its own continue button; moving back keeps the saved stage. */
+  /** Moving forward steps across question pages and sections, saving each step along the way. */
   function goToNextStep() {
     if (flow.step === "documents") return continueFromDocuments();
+    if (flow.step === "questions") return next();
     if (!activeApp || !stepComplete) return;
-    if (flow.step === "questions") return finishQuestions();
     if (flow.step === "preview") return followUp();
     if (flow.step === "follow_up") {
       const { program, stage, completed_follow_ups } = activeApp;
@@ -614,6 +616,11 @@ export function useApplicationFlow(caseId: string | null) {
   }
 
   function goToPreviousStep() {
+    if (flow.step === "questions" && stepIndex > 0) {
+      setErrors({});
+      setStepIndex((index) => index - 1);
+      return;
+    }
     if (!activeApp || !previousStep) return;
     const { program, stage } = activeApp;
     void run(async () => {
@@ -632,7 +639,7 @@ export function useApplicationFlow(caseId: string | null) {
   }
 
   return {
-    apps, recipientCitizenshipStatus, loading: Boolean(caseId && loadedCase !== caseId), activeApp, flow, failure, busy,
+    apps, recipientName, recipientCitizenshipStatus, loading: Boolean(caseId && loadedCase !== caseId), activeApp, flow, failure, busy,
     answers, errors, stepIndex, screens, currentScreen, checked, setChecked,
     filledFrom, documents, addDocuments, removeDocument: (id: string) => setDocuments((prev) => prev.filter((d) => d.id !== id)),
     uploads, uploadFor, deleteUpload, retryUpload, toggleDocumentChecked, flaggedDocuments,

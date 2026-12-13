@@ -270,11 +270,15 @@ const IMMIGRATION_STATUS_CARDS: Record<string, string> = {
 };
 
 /** Guidance blurb tailored to the care recipient's intake citizenship/immigration status. */
-export function immigrationStatusBlurb(status: string | null | undefined): string | undefined {
+export function immigrationStatusBlurb(
+  status: string | null | undefined,
+  recipientName?: string | null,
+): string | undefined {
   if (!status) return undefined;
   const doc = IMMIGRATION_STATUS_CARDS[status];
   if (!doc) return undefined;
-  return `You marked in intake that the care recipient has ${status} status, so upload ${doc} here.`;
+  const subject = recipientName?.trim() || "the care recipient";
+  return `You marked in intake that ${subject} has ${status} status, so upload ${doc} here.`;
 }
 
 /** The guide for a program's own name for a document, when one matches. */

@@ -17,15 +17,16 @@ test("an application can be marked pending, archived, restored, and accepted", a
   };
   await openApplication();
   await expect(page.getByRole("heading", { name: "IHSS: Gather Documents" })).toBeVisible();
+  await expect(page.getByText("Stage 1 of 5")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Mandatory documents" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Optional documents for autofill" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Previous section/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Next section Program-Specific Questions" }).click();
   await expect(page.getByRole("heading", { name: "IHSS: Program-Specific Questions" })).toBeVisible();
-  await expect(page.getByText(/^Questions 1 of \d+$/)).toBeVisible();
+  await expect(page.getByText("Stage 2 of 5")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "IHSS: Program-Specific Questions" })).toBeVisible();
-  await page.getByRole("button", { name: "Back to documents" }).click();
+  await page.getByRole("button", { name: "Previous section Gather Documents" }).click();
   await expect(page.getByRole("heading", { name: "IHSS: Gather Documents" })).toBeVisible();
 
   // Skip ahead to follow-up, where the next step is the status update.

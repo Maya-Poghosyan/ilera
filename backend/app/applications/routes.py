@@ -125,6 +125,12 @@ def _recipient_citizenship_status(profile: CaseProfile) -> str | None:
     return None
 
 
+def _recipient_name(profile: CaseProfile) -> str | None:
+    cr = profile.care_recipient
+    full = " ".join(part for part in (cr.first_name.strip(), cr.last_name.strip()) if part) or cr.name.strip()
+    return full or None
+
+
 @router.get("/api/applications/{case_id}")
 def api_list_applications(case_id: str, _: str = Depends(require_case_access)) -> dict:
     """List application states for a case, seeded from eligibility results."""
@@ -185,6 +191,7 @@ def api_list_applications(case_id: str, _: str = Depends(require_case_access)) -
         })
     return {
         "applications": apps,
+        "recipient_name": _recipient_name(profile),
         "recipient_citizenship_status": _recipient_citizenship_status(profile),
     }
 

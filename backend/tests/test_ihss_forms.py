@@ -470,5 +470,11 @@ def test_recipient_citizenship_status_from_profile():
     )
     assert _recipient_citizenship_status(unsure) is None
 
+    from app.applications.routes import _recipient_name
+
+    assert _recipient_name(CaseProfile(id="n1", care_recipient=CareRecipient(first_name="Liana", last_name="Kerobyan"))) == "Liana Kerobyan"
+    assert _recipient_name(CaseProfile(id="n2", care_recipient=CareRecipient(name="Liana Kerobyan"))) == "Liana Kerobyan"
+    assert _recipient_name(CaseProfile(id="n3")) is None
+
 
 
