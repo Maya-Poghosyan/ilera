@@ -80,7 +80,7 @@ export function ApplicationList({ apps, caseId }: {
         const decision = app.determination ?? (app.status === "accepted" ? "approved" : app.status === "denied" ? "denied" : null);
         const canOpen = match === "likely" || match === "possible" || app.status !== "open";
         return (
-          <Card key={app.program} className="gap-1.5 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(5)]">
+          <Card key={app.program} className="gap-2.5 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(5)]">
             <CardHeader className="items-center gap-x-3 gap-y-0">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <CardTitle className="font-heading text-2xl leading-tight text-primary">
