@@ -25,20 +25,32 @@ export function applicationGroup(app: ApplicationEntry): ApplicationGroup {
 const openButtonClass = "font-sans text-sm hover:bg-primary hover:text-white focus-visible:bg-primary focus-visible:text-white";
 const FINISHED_STATUSES = ["completed", "pending_determination", "accepted", "denied", "archived"];
 
-/** Segmented bar: one segment per step, filled up to the current one. */
+/** Segmented bar: one segment per step, filled up to `done`. */
+export function StepSegments({ steps, done, label, valueText }: {
+  steps: string[];
+  done: number;
+  label: string;
+  valueText?: string;
+}) {
+  return (
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done}
+      aria-valuetext={valueText} className="flex gap-2">
+      {steps.map((s, i) => (
+        <span key={s} className={`h-2 flex-1 rounded-full ${i < done ? "bg-primary" : "bg-primary/15"}`} />
+      ))}
+    </div>
+  );
+}
+
+/** Segmented bar with its current step label below. */
 function StepProgress({ app }: { app: ApplicationEntry }) {
   const steps = applicationSteps(app.has_forms);
   const done = FINISHED_STATUSES.includes(app.status) ? steps.length : Math.max(steps.indexOf(app.stage), 0) + 1;
   const stepLabel = FINISHED_STATUSES.includes(app.status) ? APP_STATUS_LABELS[app.status] : STEP_LABELS[steps[done - 1]];
   const progressText = `Step ${done} of ${steps.length}: ${stepLabel}`;
   return (
-    <div role="progressbar" aria-label={`${app.program} progress`} aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done}
-      aria-valuetext={progressText} className="space-y-2">
-      <div className="flex gap-2">
-        {steps.map((s, i) => (
-          <span key={s} className={`h-2 flex-1 rounded-full ${i < done ? "bg-primary" : "bg-primary/15"}`} />
-        ))}
-      </div>
+    <div className="space-y-2">
+      <StepSegments steps={steps} done={done} label={`${app.program} progress`} valueText={progressText} />
       <p className="text-base font-medium text-foreground">{progressText}</p>
     </div>
   );

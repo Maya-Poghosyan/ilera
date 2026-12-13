@@ -8,7 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useCaseId } from "@/features/accounts/auth-context";
-import { APPLICATION_GROUPS, ApplicationList, EMPTY_GROUP_MESSAGES, applicationGroup, type ApplicationGroup } from "@/features/applications/components/application-list";
+import { APPLICATION_GROUPS, ApplicationList, EMPTY_GROUP_MESSAGES, StepSegments, applicationGroup, type ApplicationGroup } from "@/features/applications/components/application-list";
 import { ApprovalForm } from "@/features/applications/components/approval-form";
 import { DocumentChecklist, type ChecklistItem } from "@/features/applications/components/document-checklist";
 import { DocumentSidebar } from "@/features/applications/components/document-sidebar";
@@ -88,7 +88,12 @@ function StepLayout({ flow, program, step, suspendArrows = false, children }: {
             {programDisplayName(program)}
           </span>
         </div>
-        <Progress aria-label="Application progress" value={((sectionIndex + 1) / sections.length) * 100} />
+        <StepSegments
+          steps={sections}
+          done={sectionIndex + 1}
+          label="Application progress"
+          valueText={`Step ${sectionIndex + 1} of ${sections.length}: ${STEP_LABELS[step]}`}
+        />
       </div>
       <div className="grid grid-cols-2 items-start gap-4 pt-1 sm:grid-cols-[8rem_minmax(0,1fr)_8rem] sm:gap-6">
         <div className="col-start-1 row-start-1">
