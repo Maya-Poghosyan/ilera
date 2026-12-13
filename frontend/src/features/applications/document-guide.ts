@@ -4,6 +4,7 @@
 export interface DocumentGuide {
   id: string;
   title: string;
+  whatLabel?: string;
   what: string[];
   where: string[];
   example?: { label: string; url: string };
@@ -11,38 +12,37 @@ export interface DocumentGuide {
   keywords: string[];
 }
 
+const ACCEPTED_PHOTO_IDS = [
+  "State-issued driver's license or DMV ID card",
+  "U.S. passport or passport card",
+  "U.S. military ID card",
+  "Native American or Alaskan Native tribal photo ID",
+  "Permanent Resident Card (Green Card) or Employment Authorization Card",
+];
+
 export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
   recipient_photo_id: {
     id: "recipient_photo_id",
     title: "Care Recipient Photo ID",
-    what: [
-      "A laminated driver's license, state ID card, or passport booklet for the care recipient",
-      "Shows a portrait photo, full legal name, date of birth, ID number, home address, and expiration date",
-    ],
-    where: ["In the wallet of the person you care for, or with their important papers", "A replacement or first ID comes from the DMV"],
-    example: { label: "California DMV ID cards", url: "https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/identification-id-cards/" },
+    whatLabel: "Accepted photo IDs",
+    what: ACCEPTED_PHOTO_IDS,
+    where: [],
     keywords: ["recipient photo id", "care recipient photo id", "recipient id", "care recipient id", "recipient identification", "photo id of recipient"],
   },
   caregiver_photo_id: {
     id: "caregiver_photo_id",
     title: "Caregiver Photo ID",
-    what: [
-      "Your laminated driver's license, state ID card, or passport booklet as the caregiver",
-      "Shows a portrait photo, your full legal name, date of birth, ID number, home address, and expiration date",
-    ],
-    where: ["In your wallet", "A replacement or first ID comes from the DMV"],
-    example: { label: "California DMV ID cards", url: "https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/identification-id-cards/" },
+    whatLabel: "Accepted photo IDs",
+    what: ACCEPTED_PHOTO_IDS,
+    where: [],
     keywords: ["caregiver photo id", "provider photo id", "caregiver id", "provider id", "your photo id", "photo id of caregiver"],
   },
   photo_id: {
     id: "photo_id",
     title: "Photo ID",
-    what: [
-      "A laminated driver's license, state ID card, or passport booklet",
-      "Shows a portrait photo, full legal name, date of birth, ID number, home address, and expiration date",
-    ],
-    where: ["In your wallet, or the wallet of the person you care for", "A replacement or first ID comes from the DMV"],
-    example: { label: "California DMV ID cards", url: "https://www.dmv.ca.gov/portal/driver-licenses-identification-cards/identification-id-cards/" },
+    whatLabel: "Accepted photo IDs",
+    what: ACCEPTED_PHOTO_IDS,
+    where: [],
     keywords: ["photo id", "identification", "driver", "license", "passport", "proof of identity", "id card"],
   },
   social_security_card: {

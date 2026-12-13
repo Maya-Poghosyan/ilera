@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, FileText, ShieldCheck, Trash2, Upload, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileText, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { CardValidation, NameMismatch } from "@/features/applications/api";
@@ -33,15 +33,18 @@ export function needsReview({ nameMismatch, cardValidation }: Pick<DocumentUploa
 }
 
 /** A right-side panel for one checklist item: what it is, where to get it, and an upload field. */
-export function DocumentSidebar({ title, guide, upload, busy, onUpload, onDelete, onClose }: {
+export function DocumentSidebar({ title, guide, upload, confirmed = false, busy, onUpload, onDelete, onConfirmChange, onClose }: {
   title: string;
   /** What the document is and where to find it, when a guide matches. */
   guide?: DocumentGuide;
   /** The last file uploaded for this item, if any. */
   upload?: DocumentUpload;
+  /** Whether the user has confirmed a flagged document as the right file. */
+  confirmed?: boolean;
   busy: boolean;
   onUpload: (file: File) => void;
   onDelete: () => void;
+  onConfirmChange?: (confirmed: boolean) => void;
   onClose: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -72,7 +75,7 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onDelete
     <div className="fixed inset-0 z-50 flex justify-end">
       <button type="button" aria-label="Close" className="absolute inset-0 bg-foreground/30" onClick={onClose} />
       <aside ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-        className="relative flex h-full w-full max-w-md flex-col gap-5 overflow-y-auto border-l bg-card p-6 shadow-xl outline-none">
+        className="relative flex h-full w-full max-w-xl flex-col gap-5 overflow-y-auto border-l bg-card p-6 shadow-xl outline-none">
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-xl font-medium text-foreground">{title}</h2>
           <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
@@ -95,7 +98,7 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onDelete
           {upload && (
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm text-foreground">
-                {!upload.readError && !needsReview(upload) && (
+                {!upload.readError && (!needsReview(upload) || confirmed) && (
                   <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
                 )}
                 <span className="min-w-0 flex-1 truncate">{upload.name}</span>
@@ -108,7 +111,7 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onDelete
               {upload.cardValidation && (!upload.cardValidation.valid_card || upload.cardValidation.expired) && (
                 <div
                   role="alert"
-                  className="space-y-1.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+                  className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
                 >
                   <p className="flex items-center gap-1.5 font-medium">
                     <AlertTriangle aria-hidden="true" className="size-4 shrink-0 text-amber-700" />
@@ -119,22 +122,19 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onDelete
                   <p className="text-xs leading-relaxed text-amber-900">
                     {upload.cardValidation.message}
                   </p>
+                  {!upload.nameMismatch && onConfirmChange && (
+                    <AcceptFlaggedCheckbox confirmed={confirmed} busy={busy} onChange={onConfirmChange} />
+                  )}
                 </div>
-              )}
-              {upload.cardValidation && upload.cardValidation.valid_card && !upload.cardValidation.expired && (
-                <p className="flex items-center gap-1.5 text-xs text-primary">
-                  <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0" />
-                  <span>{upload.cardValidation.message}</span>
-                </p>
               )}
               {upload.nameMismatch && (
                 <div
                   role="alert"
-                  className="space-y-1.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+                  className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
                 >
                   <p className="flex items-center gap-1.5 font-medium">
                     <AlertTriangle aria-hidden="true" className="size-4 shrink-0 text-amber-700" />
-                    Name mismatch flag
+                    Are you sure this is the correct document?
                   </p>
                   <p className="text-xs leading-relaxed text-amber-900">
                     {upload.nameMismatch.message}
@@ -157,6 +157,9 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onDelete
                       </div>
                     )}
                   </dl>
+                  {onConfirmChange && (
+                    <AcceptFlaggedCheckbox confirmed={confirmed} busy={busy} onChange={onConfirmChange} />
+                  )}
                 </div>
               )}
               <DocumentPreview upload={upload} />
@@ -170,6 +173,26 @@ export function DocumentSidebar({ title, guide, upload, busy, onUpload, onDelete
         </div>
       </aside>
     </div>
+  );
+}
+
+/** Checkbox allowing the caregiver to accept a flagged upload as the right document. */
+function AcceptFlaggedCheckbox({ confirmed, busy, onChange }: {
+  confirmed: boolean;
+  busy: boolean;
+  onChange: (confirmed: boolean) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 border-t border-amber-200/80 pt-2 text-xs font-medium text-amber-950">
+      <input
+        type="checkbox"
+        className="size-4 shrink-0 accent-primary"
+        checked={confirmed}
+        disabled={busy}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span>Yes, accept this as the right document</span>
+    </label>
   );
 }
 

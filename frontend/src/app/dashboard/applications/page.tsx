@@ -257,7 +257,7 @@ export default function ApplicationsPage() {
                   !submissionGuide && <p className="text-muted-foreground">There are no supporting documents on your checklist.</p>
                 )}
                 {optionalItems.length > 0 && (
-                  <div className="space-y-3 border-t pt-5">
+                  <div className="space-y-3 pt-2">
                     <h3 className="text-xl">Optional documents for autofill</h3>
                     <DocumentChecklist
                       items={optionalItems}
@@ -321,9 +321,13 @@ export default function ApplicationsPage() {
             title={selectedDoc}
             guide={selectedGuide}
             upload={f.uploads[selectedDoc]}
+            confirmed={f.checked.includes(selectedDoc)}
             busy={f.busy || f.readingDocuments}
             onUpload={(file) => f.uploadFor(selectedDoc, file)}
             onDelete={() => f.deleteUpload(selectedDoc)}
+            onConfirmChange={(selected) => f.setChecked((prev) =>
+              selected ? (prev.includes(selectedDoc) ? prev : [...prev, selectedDoc]) : prev.filter((v) => v !== selectedDoc)
+            )}
             onClose={() => setSelectedDoc(null)}
           />
         )}
