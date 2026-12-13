@@ -160,11 +160,14 @@ export function useApplicationFlow(caseId: string | null) {
         }
       }
 
+      // Skip questions already known from intake/profile or prior applications so Step 2 only asks what's new.
+      const remainingQuestions = result.questions.filter((q) => !(q.field_id in known));
+
       clearUploads();
       setUploads(restoredUploads);
       setAnswers(mergedAnswers);
       setFilledFrom(restoredFilledFrom);
-      setQuestions(result.questions);
+      setQuestions(remainingQuestions);
       setErrors({});
       if (destination === "documents") {
         setStepIndex(0);
@@ -187,9 +190,13 @@ export function useApplicationFlow(caseId: string | null) {
           });
         }
       } else {
-        const count = visibleScreens(result.questions, mergedAnswers).length;
-        setStepIndex(count > 0 ? Math.min(Math.max(initialScreen, 0), count - 1) : 0);
-        setFlow({ step: "questions", program, questions: result.questions });
+        const count = visibleScreens(remainingQuestions, mergedAnswers).length;
+        if (count === 0) {
+          await showPreview(program);
+        } else {
+          setStepIndex(Math.min(Math.max(initialScreen, 0), count - 1));
+          setFlow({ step: "questions", program, questions: remainingQuestions });
+        }
       }
     } catch (error) {
       setFlow({ step: "list" });

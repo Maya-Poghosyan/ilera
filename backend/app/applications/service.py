@@ -15,7 +15,7 @@ from app.forms.filler import load_schema, pdf_path, resolve_fields, write_values
 from app.forms.plan_engine import determine_forms
 from app.applications.questions import (build_question, group_questions, grouped_values, merge_question, same_fact,
                                          to_pdf_value)
-from app.applications.profile_facts import fact_questions, fact_value, is_fact, program_facts
+from app.applications.profile_facts import fact_questions, fact_value, intake_derived_answers, is_fact, program_facts
 from app.applications.state import AppQuestion, AppStatus, ApplicationState, get_app_state, save_app_state
 from app.cases.models import CaseProfile
 
@@ -219,6 +219,10 @@ def start_application(
     answers = {q.field_id: existing_answers[q.field_id] for q in questions
                if q.field_id in existing_answers and not is_fact(q.field_id)}
     shared = {fact: fact_value(profile, fact) for fact in facts}
+    derived = intake_derived_answers(profile)
+    for q in questions:
+        if q.field_id in derived and _fits(q, derived[q.field_id]):
+            shared.setdefault(q.field_id, derived[q.field_id])
     shared.update({q.field_id: profile.application_answers[q.field_id] for q in questions
                    if q.field_id in profile.application_answers and _fits(q, profile.application_answers[q.field_id])})
     return {
@@ -270,12 +274,24 @@ def submit_answers(
     form_ids = forms_for_application(profile, program)
     filled_pdfs: list[bytes] = []
 
+    derived = intake_derived_answers(profile)
+    effective_answers: dict[str, Any] = {}
+    for q in state.questions:
+        if is_fact(q.field_id):
+            continue
+        val = profile.application_answers.get(q.field_id)
+        if val in (None, "", []):
+            val = derived.get(q.field_id)
+        if val not in (None, "", []) and _fits(q, val):
+            effective_answers[q.field_id] = val
+    effective_answers.update(state.answers)
+
     for form_id in form_ids:
         result = resolve_fields(form_id, profile)
         merged_values = dict(result.get("resolved", {}))
 
         form_fields = set(load_schema(form_id).get("fields") or {})
-        for field_id, raw in state.answers.items():
+        for field_id, raw in effective_answers.items():
             if is_fact(field_id):
                 continue  # read from the profile by resolve_fields
             question = questions_by_id.get(field_id)

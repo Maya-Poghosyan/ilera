@@ -477,4 +477,34 @@ def test_recipient_citizenship_status_from_profile():
     assert _recipient_name(CaseProfile(id="n3")) is None
 
 
+def test_start_and_submit_derive_known_intake_answers(monkeypatch):
+    profile = _ihss_profile()
+    profile.answers["caregiver.relationship"] = "Parent"
+    profile.answers["recipient.program_statuses"] = {"IHSS": "Benefits stopped"}
+    profile.answers["recipient.medicare_parts"] = ["Part A (hospital)"]
+    profile.application_answers["applicant_ethnic_origin.ethnic_origin"] = "A. White"
+    stored: dict[tuple[str, str], ApplicationState] = {}
+
+    monkeypatch.setattr(app_service, "get_app_state", lambda cid, prog: stored.get((cid, prog)))
+    monkeypatch.setattr(app_service, "save_app_state", lambda st: stored.__setitem__((st.case_id, st.program), st))
+
+    started = app_service.start_application("case-derived", "IHSS", profile)
+    assert started["profile_answers"]["recipient.first_name"] == "Sam"
+    assert started["profile_answers"]["past_ihss.received_ihss_before"] == "Yes"
+    assert started["profile_answers"]["applicant_ethnic_origin.ethnic_origin"] == "A. White"
+
+    ihss_pdf = app_service.submit_answers("case-derived", "IHSS", {}, profile)
+    assert PdfReader(io.BytesIO(ihss_pdf)).get_fields()["SOC 295 89"].get("/V") == "A. White"
+
+    cfra = app_service.start_application("case-derived", "CFRA / FMLA", profile)
+    assert cfra["profile_answers"]["patient_is_family_member.is_family_member"] == "Yes"
+
+    va = app_service.start_application("case-derived", "VA Caregiver Support", profile)
+    assert va["profile_answers"]["medicare_part_b.has_part_b"] == "No"
+
+    pdf_bytes = app_service.submit_answers("case-derived", "CFRA / FMLA", {}, profile)
+    assert pdf_bytes.startswith(b"%PDF")
+
+
+
 

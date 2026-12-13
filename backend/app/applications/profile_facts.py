@@ -136,6 +136,76 @@ def is_fact(field_id: str) -> bool:
     return field_id in FACTS
 
 
+_FAMILY_RELATIONSHIPS = {
+    "Spouse or domestic partner",
+    "Parent",
+    "Parent-in-law",
+    "Child",
+    "Sibling",
+    "Grandparent",
+    "Grandchild",
+    "Other relative",
+}
+
+
+def intake_derived_answers(profile: CaseProfile) -> dict[str, Any]:
+    """Form question answers unambiguously known from intake answers, keyed by question field_id."""
+    ctx = answer_context(profile.answers)
+    derived: dict[str, Any] = {}
+
+    rel = ctx.get("caregiver.relationship")
+    if rel in _FAMILY_RELATIONSHIPS:
+        derived["patient_is_family_member.is_family_member"] = "Yes"
+    elif rel in {"Friend", "Neighbor"}:
+        derived["patient_is_family_member.is_family_member"] = "No"
+
+    medicare_parts = ctx.get("recipient.medicare_parts")
+    if isinstance(medicare_parts, list) and medicare_parts and "I'm not sure" not in medicare_parts:
+        if "Neither" in medicare_parts:
+            derived["medicare_part_a.has_part_a"] = "No"
+            derived["medicare_part_b.has_part_b"] = "No"
+            derived["medicare_part_d.has_part_d"] = "No"
+            derived["person_1_coverage.medicare_enrolled"] = "No"
+        else:
+            has_a = "Part A (hospital)" in medicare_parts
+            has_b = "Part B (medical)" in medicare_parts
+            derived["medicare_part_a.has_part_a"] = "Yes" if has_a else "No"
+            derived["medicare_part_b.has_part_b"] = "Yes" if has_b else "No"
+            if has_a or has_b:
+                derived["person_1_coverage.medicare_enrolled"] = "Yes"
+
+    recipient_phone = fact_value(profile, "recipient.phone")
+    if recipient_phone:
+        derived["ssn_and_phone.phone"] = recipient_phone
+        derived["recipient_contact.telephone"] = recipient_phone
+        derived["person_1_phones.person_1_primary_number"] = recipient_phone
+
+    statuses = ctx.get("recipient.program_statuses")
+    if isinstance(statuses, dict) and statuses.get("IHSS") in {"Currently receiving benefits", "Benefits stopped", "Renewal due"}:
+        derived["past_ihss.received_ihss_before"] = "Yes"
+
+    marital = ctx.get("recipient.marital_status")
+    marital_map = {"Yes": "Married", "No": "Single", "Widowed": "Widowed"}
+    if marital in marital_map:
+        derived["person_1_details.marital_status"] = marital_map[marital]
+
+    citizenship = ctx.get("recipient.citizenship_residency")
+    if citizenship == "U.S. national":
+        derived["person_1_citizenship.person_1_is_us_citizen"] = "Yes"
+    elif citizenship in {"Lawful permanent resident", "Another immigration status"}:
+        derived["person_1_citizenship.person_1_is_us_citizen"] = "No"
+
+    foster = ctx.get("recipient.foster_care_at_18")
+    if foster in ("Yes", "No"):
+        derived["person_1_foster_care.person_1_foster_care_yes_no"] = foster
+
+    adl_needs = ctx.get("recipient.adl_needs")
+    if isinstance(adl_needs, list) and adl_needs and "None of these" not in adl_needs:
+        derived["person_1_health_coverage.person_1_long_term_care"] = "Yes"
+
+    return derived
+
+
 def apply_facts(profile: CaseProfile, values: dict[str, Any]) -> CaseProfile:
     """Write edited facts into the profile through the intake projection."""
     intake = {fact: value for fact, value in values.items() if fact not in CONTACT}
