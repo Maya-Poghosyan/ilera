@@ -65,7 +65,7 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
       "Shows the member's full name, date of birth, 14-character Medi-Cal ID (BIC) number, and issue date",
     ],
     where: ["Kept with the person's wallet or medical papers", "A replacement comes from the county social services office"],
-    keywords: ["medi-cal card", "benefits identification", "bic", "medi-cal id", "proof of medi-cal"],
+    keywords: ["medi-cal", "medi-cal card", "benefits identification", "bic", "medi-cal id", "proof of medi-cal"],
   },
   medicare_card: {
     id: "medicare_card",
@@ -217,6 +217,23 @@ const AUTOFILL_DOCUMENTS: Record<string, string[]> = {
 
 export function autofillDocuments(program: string): DocumentGuide[] {
   return (AUTOFILL_DOCUMENTS[program] ?? []).map((id) => DOCUMENT_GUIDES[id]);
+}
+
+/** Optional autofill guides for a program, excluding any document already covered in `requiredDocuments`. */
+export function optionalAutofillDocuments(program: string, requiredDocuments: string[]): DocumentGuide[] {
+  const mandatoryLower = new Set(requiredDocuments.map((item) => item.toLowerCase()));
+  const mandatoryGuideIds = new Set<string>();
+  for (const item of requiredDocuments) {
+    const primary = guideFor(item, program)?.id;
+    if (primary) mandatoryGuideIds.add(primary);
+    for (const part of item.split(/,\s*|\s*;\s*|\s+and\s+|\s+&\s+/i)) {
+      const partId = guideFor(part, program)?.id;
+      if (partId) mandatoryGuideIds.add(partId);
+    }
+  }
+  return autofillDocuments(program).filter(
+    (guide) => !mandatoryLower.has(guide.title.toLowerCase()) && !mandatoryGuideIds.has(guide.id),
+  );
 }
 
 export const SUBMISSION_DOCUMENT_GUIDANCE: Record<string, { title: string; instructions: string; source: string }> = {

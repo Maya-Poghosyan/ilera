@@ -12,7 +12,7 @@ import { APPLICATION_GROUPS, ApplicationList, EMPTY_GROUP_MESSAGES, applicationG
 import { ApprovalForm } from "@/features/applications/components/approval-form";
 import { DocumentChecklist, type ChecklistItem } from "@/features/applications/components/document-checklist";
 import { DocumentSidebar } from "@/features/applications/components/document-sidebar";
-import { autofillDocuments, guideFor, immigrationStatusBlurb, SUBMISSION_DOCUMENT_GUIDANCE, type DocumentGuide } from "@/features/applications/document-guide";
+import { guideFor, immigrationStatusBlurb, optionalAutofillDocuments, SUBMISSION_DOCUMENT_GUIDANCE, type DocumentGuide } from "@/features/applications/document-guide";
 import { QuestionScreen } from "@/features/applications/components/question-screen";
 import { programDisplayName } from "@/features/cases/program-benefits";
 import { APP_STATUS_LABELS, STEP_LABELS, applicationSteps, type ApplicationStep, type ApprovalDetails, type AppStatus } from "@/features/applications/types";
@@ -186,11 +186,8 @@ export default function ApplicationsPage() {
     const checklist = flow.step === "documents" ? activeApp.required_documents : activeApp.next_steps;
     const items = [...new Set(checklist)];
     const submissionGuide = flow.step === "documents" ? SUBMISSION_DOCUMENT_GUIDANCE[activeApp.program] : undefined;
-    // Optional documents that can autofill answers, excluding any already listed as mandatory.
-    const mandatoryLower = new Set(items.map((item) => item.toLowerCase()));
-    const optionalGuides = flow.step === "documents"
-      ? autofillDocuments(activeApp.program).filter((guide) => !mandatoryLower.has(guide.title.toLowerCase()))
-      : [];
+    // Optional documents that can autofill answers, excluding any already covered as mandatory.
+    const optionalGuides = flow.step === "documents" ? optionalAutofillDocuments(activeApp.program, items) : [];
     const optionalItems: ChecklistItem[] = optionalGuides.map((guide) => ({ key: guide.title, label: guide.title }));
     const flaggedKeys = new Set(f.flaggedDocuments);
     // The title and guide for the item whose side panel is open.
