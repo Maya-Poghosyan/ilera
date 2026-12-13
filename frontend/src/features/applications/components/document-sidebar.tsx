@@ -118,6 +118,10 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
     if (inputRef.current) inputRef.current.value = "";
   }
 
+  const uploadCompleted = Boolean(
+    upload && !upload.reading && !upload.readError && (!needsReview(upload) || confirmed),
+  );
+
   const triggerUploadButton = (
     <Button variant="outline" disabled={busy} onClick={() => inputRef.current?.click()}>
       <Upload aria-hidden="true" /> {upload ? "Replace document" : "Upload document"}
@@ -153,11 +157,11 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
 
           {upload && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm text-foreground">
+              <div className={`flex items-center gap-2 text-sm text-foreground ${uploadCompleted ? "rounded-lg bg-[#e7eeea] px-3 py-1.5" : ""}`}>
                 {upload.reading ? (
                   <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin text-primary" />
                 ) : (
-                  !upload.readError && (!needsReview(upload) || confirmed) && (
+                  uploadCompleted && (
                     <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
                   )
                 )}

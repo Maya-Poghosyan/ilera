@@ -12,9 +12,11 @@ export interface ChecklistItem {
  * A checklist of documents. Each row has a checkbox and opens a details panel when clicked.
  * Mandatory and optional documents use the same row, so they read and behave the same.
  */
-export function DocumentChecklist({ items, checked, flagged, disabled, onToggle, onOpen }: {
+export function DocumentChecklist({ items, checked, completed, flagged, disabled, onToggle, onOpen }: {
   items: ChecklistItem[];
   checked: string[];
+  /** Keys whose upload is completed cleanly (or confirmed after review). */
+  completed?: Set<string>;
   /** Keys whose uploaded document has a validation or name-mismatch flag. */
   flagged?: Set<string>;
   disabled: boolean;
@@ -25,9 +27,10 @@ export function DocumentChecklist({ items, checked, flagged, disabled, onToggle,
     <ul className="divide-y rounded-lg border bg-card">
       {items.map((item) => {
         const hasFlag = flagged?.has(item.key) ?? false;
+        const isCompleted = !hasFlag && (completed?.has(item.key) ?? false);
         return (
           <li key={item.key}
-            className="group flex items-center gap-3 pl-4 transition-[background-color,box-shadow] duration-200 first:rounded-t-lg last:rounded-b-lg hover:bg-muted/40 hover:shadow-[inset_3px_0_0_var(--primary)]">
+            className={`group flex items-center gap-3 pl-4 transition-[background-color,box-shadow] duration-200 first:rounded-t-lg last:rounded-b-lg hover:shadow-[inset_3px_0_0_var(--primary)] ${isCompleted ? "bg-[#e7eeea] text-foreground/85 hover:bg-[#dde6e1]" : "hover:bg-muted/40"}`}>
             <input
               type="checkbox"
               className="size-4 shrink-0 accent-primary"

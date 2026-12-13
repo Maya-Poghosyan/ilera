@@ -10,7 +10,7 @@ import { useCaseId } from "@/features/accounts/auth-context";
 import { APPLICATION_GROUPS, ApplicationList, EMPTY_GROUP_MESSAGES, StepSegments, applicationGroup, type ApplicationGroup } from "@/features/applications/components/application-list";
 import { ApprovalForm } from "@/features/applications/components/approval-form";
 import { DocumentChecklist, type ChecklistItem } from "@/features/applications/components/document-checklist";
-import { DocumentSidebar } from "@/features/applications/components/document-sidebar";
+import { DocumentSidebar, needsReview } from "@/features/applications/components/document-sidebar";
 import { guideFor, immigrationStatusBlurb, optionalAutofillDocuments, SUBMISSION_DOCUMENT_GUIDANCE, type DocumentGuide } from "@/features/applications/document-guide";
 import { QuestionScreen } from "@/features/applications/components/question-screen";
 import { programDisplayName } from "@/features/cases/program-benefits";
@@ -260,6 +260,11 @@ export default function ApplicationsPage() {
     const optionalGuides = flow.step === "documents" ? optionalAutofillDocuments(activeApp.program, items) : [];
     const optionalItems: ChecklistItem[] = optionalGuides.map((guide) => ({ key: guide.title, label: guide.title }));
     const flaggedKeys = new Set(f.flaggedDocuments);
+    const completedUploads = new Set(
+      Object.entries(f.uploads)
+        .filter(([key, upload]) => !upload.reading && !upload.readError && (!needsReview(upload) || f.checked.includes(key)))
+        .map(([key]) => key),
+    );
     // The title and guide for the item whose side panel is open.
     const optionalByTitle = new Map(optionalGuides.map((guide) => [guide.title, guide]));
     const baseGuide: DocumentGuide | undefined = selectedDoc
@@ -307,7 +312,7 @@ export default function ApplicationsPage() {
                   {items.length ? (
                     <DocumentChecklist
                       items={items.map((item) => ({ key: item, label: item }))}
-                      checked={f.checked} flagged={flaggedKeys} disabled={f.busy}
+                      checked={f.checked} completed={completedUploads} flagged={flaggedKeys} disabled={f.busy}
                       onToggle={f.toggleDocumentChecked}
                       onOpen={setSelectedDoc}
                     />
@@ -320,7 +325,7 @@ export default function ApplicationsPage() {
                     <h3 className="text-xl">Optional documents for autofill</h3>
                     <DocumentChecklist
                       items={optionalItems}
-                      checked={f.checked} flagged={flaggedKeys} disabled={f.busy}
+                      checked={f.checked} completed={completedUploads} flagged={flaggedKeys} disabled={f.busy}
                       onToggle={f.toggleDocumentChecked}
                       onOpen={setSelectedDoc}
                     />
