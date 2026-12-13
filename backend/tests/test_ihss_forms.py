@@ -401,8 +401,8 @@ def test_role_aware_photo_id_name_mismatch():
     import app.applications.documents as app_docs
     from app.cases.models import CareRecipient, Caregiver, CaseProfile
 
-    assert di.expected_card_type("Photo ID (care recipient)") == "photo_id"
-    assert di.expected_card_type("Photo ID (caregiver)") == "photo_id"
+    assert di.expected_card_type("Care Recipient Photo ID") == "photo_id"
+    assert di.expected_card_type("Caregiver Photo ID") == "photo_id"
     assert di.expected_card_type("recipient_photo_id") == "photo_id"
     assert di.expected_card_type("caregiver_photo_id") == "photo_id"
 
@@ -412,14 +412,14 @@ def test_role_aware_photo_id_name_mismatch():
         caregiver=Caregiver(first_name="Armen", last_name="Poghosyan", name="Armen Poghosyan"),
     )
 
-    assert app_docs.check_document_name_mismatch(["Maya Poghosyan"], {}, profile, "Photo ID (care recipient)") is None
-    assert app_docs.check_document_name_mismatch(["Armen Poghosyan"], {}, profile, "Photo ID (caregiver)") is None
+    assert app_docs.check_document_name_mismatch(["Maya Poghosyan"], {}, profile, "Care Recipient Photo ID") is None
+    assert app_docs.check_document_name_mismatch(["Armen Poghosyan"], {}, profile, "Caregiver Photo ID") is None
 
-    wrong_recipient = app_docs.check_document_name_mismatch(["Armen Poghosyan"], {}, profile, "Photo ID (care recipient)")
+    wrong_recipient = app_docs.check_document_name_mismatch(["Armen Poghosyan"], {}, profile, "Care Recipient Photo ID")
     assert wrong_recipient is not None
     assert "care recipient (Maya Poghosyan)" in wrong_recipient.message
 
-    wrong_caregiver = app_docs.check_document_name_mismatch(["Maya Poghosyan"], {}, profile, "Photo ID (caregiver)")
+    wrong_caregiver = app_docs.check_document_name_mismatch(["Maya Poghosyan"], {}, profile, "Caregiver Photo ID")
     assert wrong_caregiver is not None
     assert "caregiver (Armen Poghosyan)" in wrong_caregiver.message
 
@@ -429,13 +429,13 @@ def test_normalize_required_documents_splits_photo_ids():
 
     assert _normalize_required_documents(
         ["Photo ID", "Medi-Cal card (Benefits Identification Card)"], "IHSS", False
-    ) == ["Photo ID (care recipient)", "Photo ID (caregiver)", "Medi-Cal card (Benefits Identification Card)"]
+    ) == ["Care Recipient Photo ID", "Caregiver Photo ID", "Medi-Cal card (Benefits Identification Card)"]
 
     assert _normalize_required_documents(
         ["Caregiver and recipient driver's license or state ID"], "Medi-Cal", True
-    ) == ["Photo ID (care recipient)", "Photo ID (caregiver)"]
+    ) == ["Care Recipient Photo ID", "Caregiver Photo ID"]
 
-    assert _normalize_required_documents(["Photo ID"], "IHSS Provider", True) == ["Photo ID (caregiver)"]
-    assert _normalize_required_documents(["Photo ID"], "Medi-Cal", False) == ["Photo ID (care recipient)"]
+    assert _normalize_required_documents(["Photo ID"], "IHSS Provider", True) == ["Caregiver Photo ID"]
+    assert _normalize_required_documents(["Photo ID"], "Medi-Cal", False) == ["Care Recipient Photo ID"]
 
 

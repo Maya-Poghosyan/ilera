@@ -14,7 +14,7 @@ export interface DocumentGuide {
 export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
   recipient_photo_id: {
     id: "recipient_photo_id",
-    title: "Photo ID (care recipient)",
+    title: "Care Recipient Photo ID",
     what: [
       "A laminated driver's license, state ID card, or passport booklet for the care recipient",
       "Shows a portrait photo, full legal name, date of birth, ID number, home address, and expiration date",
@@ -25,7 +25,7 @@ export const DOCUMENT_GUIDES: Record<string, DocumentGuide> = {
   },
   caregiver_photo_id: {
     id: "caregiver_photo_id",
-    title: "Photo ID (caregiver)",
+    title: "Caregiver Photo ID",
     what: [
       "Your laminated driver's license, state ID card, or passport booklet as the caregiver",
       "Shows a portrait photo, your full legal name, date of birth, ID number, home address, and expiration date",
@@ -241,7 +241,7 @@ export function guideFor(name: string, program: string): DocumentGuide | undefin
     .replace(/['’]s\b/g, "");
   // Whole words (or their plurals) only, so "ssi" doesn't match "assistance".
   const has = (k: string) => new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?([^a-z0-9]|$)`).test(text);
-  // Role-specific Photo IDs match regardless of word order or parentheses (e.g. "Photo ID (caregiver)").
+  // Role-specific Photo IDs match regardless of word order or parentheses (e.g. "Caregiver Photo ID").
   const isPhotoId = DOCUMENT_GUIDES.photo_id.keywords.some(has);
   if (isPhotoId) {
     const hasCaregiver = has("caregiver") || has("provider");

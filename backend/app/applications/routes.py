@@ -89,11 +89,11 @@ def _normalize_required_documents(documents: list[str], program: str, has_caregi
         elif has_recipient_word and not has_caregiver_word:
             candidates = [item]
         elif program == "IHSS Provider":
-            candidates = ["Photo ID (caregiver)"]
+            candidates = ["Caregiver Photo ID"]
         elif has_caregiver or program in _CAREGIVER_PROGRAMS:
-            candidates = ["Photo ID (care recipient)", "Photo ID (caregiver)"]
+            candidates = ["Care Recipient Photo ID", "Caregiver Photo ID"]
         else:
-            candidates = ["Photo ID (care recipient)"]
+            candidates = ["Care Recipient Photo ID"]
         for candidate in candidates:
             if candidate not in out:
                 out.append(candidate)
