@@ -21,9 +21,8 @@ import { useApplicationFlow } from "@/features/applications/use-application-flow
 /** Brings a message into view when it appears. */
 const scrollToMessage = (element: HTMLElement | null) => element?.scrollIntoView({ block: "center" });
 
-function StepArrow({ direction, label, ariaLabel, title, disabled, onClick }: {
+function StepArrow({ direction, ariaLabel, title, disabled, onClick }: {
   direction: "previous" | "next";
-  label: string;
   ariaLabel: string;
   title: string;
   disabled: boolean;
@@ -34,26 +33,50 @@ function StepArrow({ direction, label, ariaLabel, title, disabled, onClick }: {
     <button type="button" disabled={disabled} onClick={onClick}
       title={title}
       aria-label={ariaLabel}
-      className={`group flex w-full flex-col items-center gap-2 rounded-lg p-2 text-center text-sm text-muted-foreground transition-colors hover:text-primary disabled:opacity-50`}>
+      className="group flex w-full flex-col items-center justify-center rounded-lg p-2 text-center text-sm text-muted-foreground transition-colors hover:text-primary disabled:opacity-50">
       <span className="flex size-12 items-center justify-center rounded-full border border-border bg-card transition-colors group-hover:border-primary">
         <Icon aria-hidden="true" className="size-6" />
       </span>
-      <span className="text-xs uppercase tracking-wide">{label}</span>
     </button>
   );
 }
 
 /** One application step, with the way back to the list and arrows to the neighbouring steps or question pages. */
-function StepLayout({ flow, program, step, children }: {
+function StepLayout({ flow, program, step, suspendArrows = false, children }: {
   flow: ReturnType<typeof useApplicationFlow>;
   program: string;
   step: ApplicationStep;
+  suspendArrows?: boolean;
   children: ReactNode;
 }) {
   const sections = applicationSteps(flow.activeApp?.has_forms ?? false);
   const sectionIndex = Math.max(0, sections.indexOf(step));
   const hasPrevPage = step === "update_information" && flow.stepIndex > 0;
   const hasNextPage = step === "update_information" && flow.screens.length > 0 && flow.stepIndex < flow.screens.length - 1;
+  const canGoPrev = (hasPrevPage || Boolean(flow.previousStep)) && !flow.busy;
+  const nextDisabled = flow.busy || flow.readingDocuments || (step === "follow_up" && !flow.stepComplete);
+  const canGoNext = (hasNextPage || Boolean(flow.nextStep)) && !nextDisabled;
+
+  useEffect(() => {
+    if (suspendArrows) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true'], [role='combobox'], [role='listbox'], [role='slider']")) {
+        return;
+      }
+      if (event.key === "ArrowLeft" && canGoPrev) {
+        event.preventDefault();
+        flow.goToPreviousStep();
+      } else if (event.key === "ArrowRight" && canGoNext) {
+        event.preventDefault();
+        flow.goToNextStep();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [suspendArrows, canGoPrev, canGoNext, flow]);
+
   return (
     <div className="space-y-4">
       <div className="space-y-2">
@@ -62,7 +85,7 @@ function StepLayout({ flow, program, step, children }: {
             <ArrowLeft aria-hidden="true" className="size-5" /> Applications
           </Button>
           <span className="text-sm font-medium text-muted-foreground">
-            Stage {sectionIndex + 1} of {sections.length}
+            {programDisplayName(program)}
           </span>
         </div>
         <Progress aria-label="Application progress" value={((sectionIndex + 1) / sections.length) * 100} />
@@ -72,26 +95,24 @@ function StepLayout({ flow, program, step, children }: {
           {(hasPrevPage || flow.previousStep) && (
             <StepArrow
               direction="previous"
-              label={hasPrevPage ? "Previous page" : "Previous section"}
               ariaLabel={hasPrevPage ? "Previous page" : `Previous section ${STEP_LABELS[flow.previousStep!]}`}
               title={hasPrevPage ? `Questions ${flow.stepIndex} of ${flow.screens.length}` : STEP_LABELS[flow.previousStep!]}
-              disabled={flow.busy}
+              disabled={!canGoPrev}
               onClick={flow.goToPreviousStep}
             />
           )}
         </div>
         <div className={`col-span-2 mx-auto w-full max-w-4xl sm:col-span-1 sm:col-start-2 sm:row-start-1 ${step === "update_information" ? "space-y-3" : step === "gather_documents" ? "space-y-4" : "space-y-6"}`}>
-          <h1 className="page-title">{programDisplayName(program)}: {STEP_LABELS[step]}</h1>
+          <h1 className="page-title">Step {sectionIndex + 1} of {sections.length}: {STEP_LABELS[step]}</h1>
           {children}
         </div>
         <div className="col-start-2 row-start-1 sm:col-start-3">
           {(hasNextPage || flow.nextStep) && (
             <StepArrow
               direction="next"
-              label={hasNextPage ? "Next page" : "Next section"}
               ariaLabel={hasNextPage ? "Next page" : `Next section ${STEP_LABELS[flow.nextStep!]}`}
               title={hasNextPage ? `Questions ${flow.stepIndex + 2} of ${flow.screens.length}` : STEP_LABELS[flow.nextStep!]}
-              disabled={flow.busy || flow.readingDocuments || (step === "follow_up" && !flow.stepComplete)}
+              disabled={!canGoNext}
               onClick={flow.goToNextStep}
             />
           )}
@@ -231,7 +252,7 @@ export default function ApplicationsPage() {
       : baseGuide;
 
     return (
-      <StepLayout flow={f} program={flow.program} step={stage}>
+      <StepLayout flow={f} program={flow.program} step={stage} suspendArrows={Boolean(selectedDoc)}>
         {error}
         {flow.step === "questions" && (
           <>

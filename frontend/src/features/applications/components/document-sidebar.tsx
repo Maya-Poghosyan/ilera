@@ -57,8 +57,13 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const readingRef = useRef(Boolean(upload?.reading));
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    readingRef.current = Boolean(upload?.reading);
+  }, [upload?.reading]);
 
   const requestClose = useCallback(() => {
     if (closeTimerRef.current !== null) return;
@@ -73,11 +78,22 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
     }, 220);
   }, [onClose]);
 
-  // Slide in on mount, move focus into the dialog, and close on Escape.
+  // Slide in on mount, move focus into the dialog, and close on Escape or Enter.
   useEffect(() => {
     panelRef.current?.focus();
     const frame = window.requestAnimationFrame(() => setOpen(true));
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") requestClose(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        requestClose();
+        return;
+      }
+      if (event.key === "Enter" && !readingRef.current && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        const target = event.target as HTMLElement | null;
+        if (target?.closest("a, button, textarea, select, [contenteditable='true']")) return;
+        event.preventDefault();
+        requestClose();
+      }
+    };
     document.addEventListener("keydown", onKey);
     return () => {
       window.cancelAnimationFrame(frame);
@@ -97,6 +113,7 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
     } else {
       setError(null);
       onUpload(file);
+      panelRef.current?.focus();
     }
     if (inputRef.current) inputRef.current.value = "";
   }
