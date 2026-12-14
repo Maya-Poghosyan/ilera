@@ -260,12 +260,9 @@ export default function ApplicationsPage() {
     const optionalGuides = flow.step === "documents" ? optionalAutofillDocuments(activeApp.program, items) : [];
     const optionalItems: ChecklistItem[] = optionalGuides.map((guide) => ({ key: guide.title, label: guide.title }));
     const flaggedKeys = new Set(f.flaggedDocuments);
-    const completedUploads = new Set(
-      Object.entries(f.uploads)
-        .filter(([key, upload]) => !upload.reading && !upload.readError && (!needsReview(upload) || f.checked.includes(key)))
-        .map(([key]) => key),
-    );
-    for (const item of f.savedWithoutFile) completedUploads.add(item);
+    const reviewable = new Set(Object.entries(f.uploads)
+      .filter(([, file]) => file.id && !file.reading && !file.readError && needsReview(file))
+      .map(([key]) => key));
     // The title and guide for the item whose side panel is open.
     const optionalByTitle = new Map(optionalGuides.map((guide) => [guide.title, guide]));
     const baseGuide: DocumentGuide | undefined = selectedDoc
@@ -327,7 +324,7 @@ export default function ApplicationsPage() {
                   {items.length ? (
                     <DocumentChecklist
                       items={items.map((item) => ({ key: item, label: item }))}
-                      checked={f.checked} completed={completedUploads} flagged={flaggedKeys} disabled={f.busy}
+                      reviewable={reviewable} completed={f.completedUploads} flagged={flaggedKeys} disabled={f.busy}
                       onToggle={f.toggleDocumentChecked}
                       onOpen={setSelectedDoc}
                     />
@@ -340,7 +337,7 @@ export default function ApplicationsPage() {
                     <h3 className="text-xl">Optional documents for autofill</h3>
                     <DocumentChecklist
                       items={optionalItems}
-                      checked={f.checked} completed={completedUploads} flagged={flaggedKeys} disabled={f.busy}
+                      reviewable={reviewable} completed={f.completedUploads} flagged={flaggedKeys} disabled={f.busy}
                       onToggle={f.toggleDocumentChecked}
                       onOpen={setSelectedDoc}
                     />
@@ -390,14 +387,13 @@ export default function ApplicationsPage() {
           <DocumentSidebar
             title={selectedDoc}
             guide={selectedGuide}
-            savedWithoutFile={f.savedWithoutFile.has(selectedDoc)}
             upload={f.uploads[selectedDoc]}
-            confirmed={f.checked.includes(selectedDoc)}
+            confirmed={f.completedUploads.has(selectedDoc)}
             busy={f.busy || f.readingDocuments || !f.accountUploads}
             onUpload={(file) => f.uploadFor(selectedDoc, file)}
             onDelete={() => f.deleteUpload(selectedDoc)}
             onRetry={() => f.retryUpload(selectedDoc)}
-            onConfirmChange={(selected) => f.toggleDocumentChecked(selectedDoc, selected)}
+            onConfirmChange={reviewable.has(selectedDoc) ? (selected) => f.toggleDocumentChecked(selectedDoc, selected) : undefined}
             onClose={() => setSelectedDoc(null)}
           />
         )}

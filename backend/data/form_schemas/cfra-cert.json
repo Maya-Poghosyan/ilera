@@ -364,7 +364,6 @@
     {
       "id": "intermittent_leave",
       "prompt": "Is it medically necessary for the employee to be off work on an intermittent basis because of the serious health condition of the employee or a family member?",
-      "applies_when": "care_recipient.care_needs >= 1",
       "inputs": [
         {
           "key": "intermittent_needed",
@@ -397,16 +396,14 @@
           "label": "Times (number)",
           "fields": [
             "weeks"
-          ],
-          "help": "Enter the number used in the frequency (times per ___ week(s))"
+          ]
         },
         {
           "key": "times_per_months",
           "label": "Months (number) for frequency period",
           "fields": [
             "months"
-          ],
-          "help": "Enter the number used in the frequency (times per ___ month(s))"
+          ]
         },
         {
           "key": "duration_hours_per_episode",
@@ -427,7 +424,6 @@
     {
       "id": "reduced_schedule_leave",
       "prompt": "Is it medically necessary for the employee to work less than the normal work schedule (reduced schedule leave)?",
-      "applies_when": "care_recipient.care_needs >= 1",
       "inputs": [
         {
           "key": "reduced_needed",
@@ -483,7 +479,6 @@
     {
       "id": "time_off_medical_appointments",
       "prompt": "Is it medically necessary for the employee to take time off work for doctor’s visits or medical treatment?",
-      "applies_when": "care_recipient.care_needs >= 1",
       "inputs": [
         {
           "key": "appointments_needed",
@@ -524,8 +519,7 @@
           "label": "Frequency period (number of weeks or months)",
           "fields": [
             "weeks_2"
-          ],
-          "help": "Enter the number of weeks or months used in the frequency (e.g., times per 3 week(s) or month(s))"
+          ]
         },
         {
           "key": "appointment_duration_hours",

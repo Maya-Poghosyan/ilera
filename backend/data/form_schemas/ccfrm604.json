@@ -6918,8 +6918,7 @@
   "groups": [
     {
       "id": "primary_contact",
-      "prompt": "What is the Primary Contact’s name and the best way to contact them?",
-      "help": "The Primary Contact must be 18 or older. We will ask for their phone number and address on the next pages.",
+      "prompt": "Primary contact",
       "inputs": [
         {
           "key": "middle_name",
@@ -6927,7 +6926,8 @@
           "fields": [
             "p_name_2",
             "person_mname_1",
-            "pr1_fname_2"
+            "pr1_fname_2",
+            "person1_fname_2"
           ],
           "required": false
         },
@@ -6937,7 +6937,8 @@
           "fields": [
             "p_name_4",
             "person_lsuffix_1",
-            "pr1_fname_4"
+            "pr1_fname_4",
+            "person1_fname_4"
           ],
           "required": false
         },
@@ -6960,8 +6961,7 @@
             "Email": [
               "contact-3"
             ]
-          },
-          "help": "Choose the best single way to contact the Primary Contact."
+          }
         },
         {
           "key": "email",
@@ -6969,8 +6969,7 @@
           "fields": [
             "contact-3-1"
           ],
-          "required": false,
-          "help": "Provide an email address if Email is the best way to contact the Primary Contact."
+          "required": false
         }
       ]
     },
@@ -7117,7 +7116,7 @@
     },
     {
       "id": "household_relationships",
-      "prompt": "How is each person related to the others? (For example: spouse, child, grandparent, etc.)",
+      "prompt": "Household relationships",
       "applies_when": "household.size >= 2",
       "inputs": [
         {
@@ -7260,14 +7259,16 @@
             "Work": [
               "primary1-3"
             ]
-          }
+          },
+          "ask_when": "person_2_phones.person_2_primary_same_as_contact != 'true'"
         },
         {
           "key": "person_2_primary_number",
           "label": "Primary phone number",
           "fields": [
             "primary_phone1_1"
-          ]
+          ],
+          "ask_when": "person_2_phones.person_2_primary_same_as_contact != 'true'"
         },
         {
           "key": "person_2_other_type",
@@ -7333,14 +7334,16 @@
             "Work": [
               "primary2-3"
             ]
-          }
+          },
+          "ask_when": "person_3_phones.person_3_primary_same_as_contact != 'true'"
         },
         {
           "key": "person_3_primary_number",
           "label": "Primary phone number",
           "fields": [
             "primary_phone2_1"
-          ]
+          ],
+          "ask_when": "person_3_phones.person_3_primary_same_as_contact != 'true'"
         },
         {
           "key": "person_3_other_type",
@@ -7406,14 +7409,16 @@
             "Work": [
               "primary3-3"
             ]
-          }
+          },
+          "ask_when": "person_4_phones.person_4_primary_same_as_contact != 'true'"
         },
         {
           "key": "person_4_primary_number",
           "label": "Primary phone number",
           "fields": [
             "primary_phone3_1"
-          ]
+          ],
+          "ask_when": "person_4_phones.person_4_primary_same_as_contact != 'true'"
         },
         {
           "key": "person_4_other_type",
@@ -7449,7 +7454,7 @@
     },
     {
       "id": "person_1_overview",
-      "prompt": "Person 1 — provide the first name and contact details we haven’t filled yet",
+      "prompt": "Person 1 — Contact details and gender",
       "inputs": [
         {
           "key": "person_1_mailing_street",
@@ -7513,7 +7518,7 @@
     },
     {
       "id": "person_2_overview",
-      "prompt": "Person 2 — provide the first name, date of birth, addresses, homelessness, and gender",
+      "prompt": "Person 2 — Contact details and gender",
       "applies_when": "household.size >= 2",
       "inputs": [
         {
@@ -7530,8 +7535,7 @@
           "type": "boolean",
           "fields": [
             "add1-1"
-          ],
-          "help": "Check this if Person 2’s home address is the same as the primary contact’s"
+          ]
         },
         {
           "key": "person_2_home_street",
@@ -7539,7 +7543,8 @@
           "fields": [
             "pri_address_2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_overview.person_2_home_same_as_primary != 'true'"
         },
         {
           "key": "person_2_home_city",
@@ -7547,7 +7552,8 @@
           "fields": [
             "pri_city_2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_overview.person_2_home_same_as_primary != 'true'"
         },
         {
           "key": "person_2_home_state",
@@ -7555,7 +7561,8 @@
           "fields": [
             "pri_state_2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_overview.person_2_home_same_as_primary != 'true'"
         },
         {
           "key": "person_2_home_zip",
@@ -7563,7 +7570,8 @@
           "fields": [
             "pri_zip_2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_overview.person_2_home_same_as_primary != 'true'"
         },
         {
           "key": "person_2_mailing_same_as_primary",
@@ -7571,8 +7579,7 @@
           "type": "boolean",
           "fields": [
             "addm1-1"
-          ],
-          "help": "Check this if Person 2’s mailing address is the same as the primary contact’s"
+          ]
         },
         {
           "key": "person_2_mailing_street",
@@ -7580,7 +7587,8 @@
           "fields": [
             "m_address_2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_overview.person_2_mailing_same_as_primary != 'true'"
         },
         {
           "key": "person_2_mailing_city",
@@ -7588,7 +7596,8 @@
           "fields": [
             "m_city_2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_overview.person_2_mailing_same_as_primary != 'true'"
         },
         {
           "key": "person_2_mailing_state",
@@ -7596,7 +7605,8 @@
           "fields": [
             "m_state_2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_overview.person_2_mailing_same_as_primary != 'true'"
         },
         {
           "key": "person_2_mailing_zip",
@@ -7604,7 +7614,8 @@
           "fields": [
             "m_zip_2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_overview.person_2_mailing_same_as_primary != 'true'"
         },
         {
           "key": "person_2_homeless",
@@ -7652,7 +7663,7 @@
     },
     {
       "id": "person_3_overview",
-      "prompt": "Person 3 — provide the first name, date of birth, addresses, homelessness, and gender",
+      "prompt": "Person 3 — Contact details and gender",
       "applies_when": "household.size >= 3",
       "inputs": [
         {
@@ -7669,8 +7680,7 @@
           "type": "boolean",
           "fields": [
             "add2-1"
-          ],
-          "help": "Check this if Person 3’s home address is the same as the primary contact’s"
+          ]
         },
         {
           "key": "person_3_home_street",
@@ -7678,7 +7688,8 @@
           "fields": [
             "pri_address_3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_overview.person_3_home_same_as_primary != 'true'"
         },
         {
           "key": "person_3_home_city",
@@ -7686,7 +7697,8 @@
           "fields": [
             "pri_city_3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_overview.person_3_home_same_as_primary != 'true'"
         },
         {
           "key": "person_3_home_state",
@@ -7694,7 +7706,8 @@
           "fields": [
             "pri_state_3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_overview.person_3_home_same_as_primary != 'true'"
         },
         {
           "key": "person_3_home_zip",
@@ -7702,7 +7715,8 @@
           "fields": [
             "pri_zip_3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_overview.person_3_home_same_as_primary != 'true'"
         },
         {
           "key": "person_3_mailing_same_as_primary",
@@ -7710,8 +7724,7 @@
           "type": "boolean",
           "fields": [
             "addm2-1"
-          ],
-          "help": "Check this if Person 3’s mailing address is the same as the primary contact’s"
+          ]
         },
         {
           "key": "person_3_mailing_street",
@@ -7719,7 +7732,8 @@
           "fields": [
             "m_address_3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_overview.person_3_mailing_same_as_primary != 'true'"
         },
         {
           "key": "person_3_mailing_city",
@@ -7727,7 +7741,8 @@
           "fields": [
             "m_city_3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_overview.person_3_mailing_same_as_primary != 'true'"
         },
         {
           "key": "person_3_mailing_state",
@@ -7735,7 +7750,8 @@
           "fields": [
             "m_state_3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_overview.person_3_mailing_same_as_primary != 'true'"
         },
         {
           "key": "person_3_mailing_zip",
@@ -7743,7 +7759,8 @@
           "fields": [
             "m_zip_3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_overview.person_3_mailing_same_as_primary != 'true'"
         },
         {
           "key": "person_3_homeless",
@@ -7791,7 +7808,7 @@
     },
     {
       "id": "person_4_overview",
-      "prompt": "Person 4 — provide the first name, date of birth, addresses, homelessness, and gender",
+      "prompt": "Person 4 — Contact details and gender",
       "applies_when": "household.size >= 4",
       "inputs": [
         {
@@ -7808,8 +7825,7 @@
           "type": "boolean",
           "fields": [
             "add3-1"
-          ],
-          "help": "Check this if Person 4’s home address is the same as the primary contact’s"
+          ]
         },
         {
           "key": "person_4_home_street",
@@ -7817,7 +7833,8 @@
           "fields": [
             "pri_address_4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_overview.person_4_home_same_as_primary != 'true'"
         },
         {
           "key": "person_4_home_city",
@@ -7825,7 +7842,8 @@
           "fields": [
             "pri_city_4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_overview.person_4_home_same_as_primary != 'true'"
         },
         {
           "key": "person_4_home_state",
@@ -7833,7 +7851,8 @@
           "fields": [
             "pri_state_4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_overview.person_4_home_same_as_primary != 'true'"
         },
         {
           "key": "person_4_home_zip",
@@ -7841,7 +7860,8 @@
           "fields": [
             "pri_zip_4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_overview.person_4_home_same_as_primary != 'true'"
         },
         {
           "key": "person_4_mailing_same_as_primary",
@@ -7849,8 +7869,7 @@
           "type": "boolean",
           "fields": [
             "addm3-1"
-          ],
-          "help": "Check this if Person 4’s mailing address is the same as the primary contact’s"
+          ]
         },
         {
           "key": "person_4_mailing_street",
@@ -7858,7 +7877,8 @@
           "fields": [
             "m_address_4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_overview.person_4_mailing_same_as_primary != 'true'"
         },
         {
           "key": "person_4_mailing_city",
@@ -7866,7 +7886,8 @@
           "fields": [
             "m_city_4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_overview.person_4_mailing_same_as_primary != 'true'"
         },
         {
           "key": "person_4_mailing_state",
@@ -7874,7 +7895,8 @@
           "fields": [
             "m_state_4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_overview.person_4_mailing_same_as_primary != 'true'"
         },
         {
           "key": "person_4_mailing_zip",
@@ -7882,7 +7904,8 @@
           "fields": [
             "m_zip_4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_overview.person_4_mailing_same_as_primary != 'true'"
         },
         {
           "key": "person_4_homeless",
@@ -7930,7 +7953,7 @@
     },
     {
       "id": "person_1_details",
-      "prompt": "Person 1 — Tell us their first name, marital status, pregnancy info (if any), language preferences, and any alternative format needed for written communications.",
+      "prompt": "Person 1 — Personal details and language",
       "inputs": [
         {
           "key": "marital_status",
@@ -7986,7 +8009,7 @@
             "preg_p1-1-1"
           ],
           "required": false,
-          "help": "Only fill if the person is pregnant."
+          "ask_when": "person_1_details.pregnant == 'Yes'"
         },
         {
           "key": "pregnancy_babies_expected",
@@ -7995,7 +8018,7 @@
             "preg_p1-1-2"
           ],
           "required": false,
-          "help": "Only fill if the person is pregnant."
+          "ask_when": "person_1_details.pregnant == 'Yes'"
         },
         {
           "key": "writing_language",
@@ -8025,7 +8048,8 @@
           "fields": [
             "wlang_p1-3-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_1_details.writing_language == 'Other'"
         },
         {
           "key": "speaking_language",
@@ -8055,7 +8079,8 @@
           "fields": [
             "slang_p1-3-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_1_details.speaking_language == 'Other'"
         },
         {
           "key": "communication_formats",
@@ -8087,7 +8112,7 @@
     },
     {
       "id": "person_2_details",
-      "prompt": "Person 2 — Tell us their first name, marital status, pregnancy info (if any), language preferences, and any alternative format needed for written communications.",
+      "prompt": "Person 2 — Personal details and language",
       "applies_when": "household.size >= 2",
       "inputs": [
         {
@@ -8144,7 +8169,7 @@
             "preg_p2-1-1"
           ],
           "required": false,
-          "help": "Only fill if the person is pregnant."
+          "ask_when": "person_2_details.pregnant == 'Yes'"
         },
         {
           "key": "pregnancy_babies_expected",
@@ -8153,7 +8178,7 @@
             "preg_p2-1-2"
           ],
           "required": false,
-          "help": "Only fill if the person is pregnant."
+          "ask_when": "person_2_details.pregnant == 'Yes'"
         },
         {
           "key": "writing_language",
@@ -8183,7 +8208,8 @@
           "fields": [
             "wlang_p2-3-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_details.writing_language == 'Other'"
         },
         {
           "key": "speaking_language",
@@ -8213,7 +8239,8 @@
           "fields": [
             "slang_p2-3-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_details.speaking_language == 'Other'"
         },
         {
           "key": "communication_formats",
@@ -8245,7 +8272,7 @@
     },
     {
       "id": "person_3_details",
-      "prompt": "Person 3 — Tell us their first name, marital status, pregnancy info (if any), language preferences, and any alternative format needed for written communications.",
+      "prompt": "Person 3 — Personal details and language",
       "applies_when": "household.size >= 3",
       "inputs": [
         {
@@ -8302,7 +8329,7 @@
             "preg_p3-1-1"
           ],
           "required": false,
-          "help": "Only fill if the person is pregnant."
+          "ask_when": "person_3_details.pregnant == 'Yes'"
         },
         {
           "key": "pregnancy_babies_expected",
@@ -8311,7 +8338,7 @@
             "preg_p3-1-2"
           ],
           "required": false,
-          "help": "Only fill if the person is pregnant."
+          "ask_when": "person_3_details.pregnant == 'Yes'"
         },
         {
           "key": "writing_language",
@@ -8341,7 +8368,8 @@
           "fields": [
             "wlang_p3-3-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_details.writing_language == 'Other'"
         },
         {
           "key": "speaking_language",
@@ -8371,7 +8399,8 @@
           "fields": [
             "slang_p3-3-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_details.speaking_language == 'Other'"
         },
         {
           "key": "communication_formats",
@@ -8403,7 +8432,7 @@
     },
     {
       "id": "person_4_details",
-      "prompt": "Person 4 — Tell us their first name, marital status, pregnancy info (if any), language preferences, and any alternative format needed for written communications.",
+      "prompt": "Person 4 — Personal details and language",
       "applies_when": "household.size >= 4",
       "inputs": [
         {
@@ -8460,7 +8489,7 @@
             "preg_p4-1-1"
           ],
           "required": false,
-          "help": "Only fill if the person is pregnant."
+          "ask_when": "person_4_details.pregnant == 'Yes'"
         },
         {
           "key": "pregnancy_babies_expected",
@@ -8469,7 +8498,7 @@
             "preg_p4-1-2"
           ],
           "required": false,
-          "help": "Only fill if the person is pregnant."
+          "ask_when": "person_4_details.pregnant == 'Yes'"
         },
         {
           "key": "writing_language",
@@ -8499,7 +8528,8 @@
           "fields": [
             "wlang_p4-3-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_details.writing_language == 'Other'"
         },
         {
           "key": "speaking_language",
@@ -8529,7 +8559,8 @@
           "fields": [
             "slang_p4-3-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_details.speaking_language == 'Other'"
         },
         {
           "key": "communication_formats",
@@ -8561,7 +8592,7 @@
     },
     {
       "id": "person_1_profile",
-      "prompt": "About Person 1: enter their first name and answer a few optional identity and status questions.",
+      "prompt": "Person 1 — Background",
       "inputs": [
         {
           "key": "related_to_service_member",
@@ -8597,8 +8628,7 @@
               "ins_p1-2",
               "pr1_off-2"
             ]
-          },
-          "help": "If yes, you will need to fill out Attachment B (pages 30–31)."
+          }
         },
         {
           "key": "ft_student",
@@ -8616,8 +8646,7 @@
               "ftstudent_p1-2"
             ]
           },
-          "required": false,
-          "help": "Answer this only if Person 1 is between ages 18 and 20."
+          "required": false
         },
         {
           "key": "american_indian_alaska_native",
@@ -8636,14 +8665,13 @@
               "alask_p1-2",
               "tribe-p1-2"
             ]
-          },
-          "help": "If yes, you will need to fill out Attachment D (page 34)."
+          }
         }
       ]
     },
     {
       "id": "person_2_profile",
-      "prompt": "About Person 2: enter their first name and answer a few optional identity and status questions.",
+      "prompt": "Person 2 — Background",
       "applies_when": "household.size >= 2",
       "inputs": [
         {
@@ -8697,8 +8725,7 @@
               "ins_p2-2",
               "pr2_off-2"
             ]
-          },
-          "help": "If yes, you will need to fill out Attachment B (pages 30–31)."
+          }
         },
         {
           "key": "primary_caretaker_first",
@@ -8732,8 +8759,7 @@
               "ftstudent_p2-2"
             ]
           },
-          "required": false,
-          "help": "Answer this only if Person 2 is between ages 18 and 20."
+          "required": false
         },
         {
           "key": "american_indian_alaska_native",
@@ -8752,14 +8778,13 @@
               "alask_p2-2",
               "tribe-p2-2"
             ]
-          },
-          "help": "If yes, you will need to fill out Attachment D (page 34)."
+          }
         }
       ]
     },
     {
       "id": "person_3_profile",
-      "prompt": "About Person 3: enter their first name and answer a few optional identity and status questions.",
+      "prompt": "Person 3 — Background",
       "applies_when": "household.size >= 3",
       "inputs": [
         {
@@ -8813,8 +8838,7 @@
               "ins_p3-2",
               "pr3_off-2"
             ]
-          },
-          "help": "If yes, you will need to fill out Attachment B (pages 30–31)."
+          }
         },
         {
           "key": "primary_caretaker_first",
@@ -8848,8 +8872,7 @@
               "ftstudent_p3-2"
             ]
           },
-          "required": false,
-          "help": "Answer this only if Person 3 is between ages 18 and 20."
+          "required": false
         },
         {
           "key": "american_indian_alaska_native",
@@ -8868,14 +8891,13 @@
               "alask_p3-2",
               "tribe-p3-2"
             ]
-          },
-          "help": "If yes, you will need to fill out Attachment D (page 34)."
+          }
         }
       ]
     },
     {
       "id": "person_4_profile",
-      "prompt": "About Person 4: enter their first name and answer a few optional identity and status questions.",
+      "prompt": "Person 4 — Background",
       "applies_when": "household.size >= 4",
       "inputs": [
         {
@@ -8929,8 +8951,7 @@
               "ins_p4-2",
               "pr4_off-2"
             ]
-          },
-          "help": "If yes, you will need to fill out Attachment B (pages 30–31)."
+          }
         },
         {
           "key": "primary_caretaker_first",
@@ -8964,8 +8985,7 @@
               "ftstudent_p4-2"
             ]
           },
-          "required": false,
-          "help": "Answer this only if Person 4 is between ages 18 and 20."
+          "required": false
         },
         {
           "key": "american_indian_alaska_native",
@@ -8984,14 +9004,13 @@
               "alask_p4-2",
               "tribe-p4-2"
             ]
-          },
-          "help": "If yes, you will need to fill out Attachment D (page 34)."
+          }
         }
       ]
     },
     {
       "id": "person_1_ethnicity_and_race",
-      "prompt": "Person 1 — confirm this person’s first name, whether they are of Hispanic/Latino/Spanish origin, and their race (the origin and race questions are optional).",
+      "prompt": "Person 1 — Ethnicity and race",
       "inputs": [
         {
           "key": "person_1_hispanic_origin",
@@ -9010,8 +9029,7 @@
               "origin-p1-2"
             ]
           },
-          "required": false,
-          "help": "Optional."
+          "required": false
         },
         {
           "key": "person_1_if_yes_origin_detail",
@@ -9046,7 +9064,7 @@
             ]
           },
           "required": false,
-          "help": "Only complete this if you answered Yes to Hispanic/Latino/Spanish origin."
+          "ask_when": "person_1_ethnicity_and_race.person_1_hispanic_origin == 'Yes'"
         },
         {
           "key": "person_1_race",
@@ -9144,13 +9162,13 @@
             "race-p1-16-1-1"
           ],
           "required": false,
-          "help": "Only complete if you selected Other above."
+          "ask_when": "person_1_ethnicity_and_race.person_1_race == 'Other'"
         }
       ]
     },
     {
       "id": "person_2_ethnicity_and_race",
-      "prompt": "Person 2 — confirm this person’s first name, whether they are of Hispanic/Latino/Spanish origin, and their race (the origin and race questions are optional).",
+      "prompt": "Person 2 — Ethnicity and race",
       "applies_when": "household.size >= 2",
       "inputs": [
         {
@@ -9170,8 +9188,7 @@
               "origin-p2-2"
             ]
           },
-          "required": false,
-          "help": "Optional."
+          "required": false
         },
         {
           "key": "person_2_if_yes_origin_detail",
@@ -9206,7 +9223,7 @@
             ]
           },
           "required": false,
-          "help": "Only complete this if you answered Yes to Hispanic/Latino/Spanish origin."
+          "ask_when": "person_2_ethnicity_and_race.person_2_hispanic_origin == 'Yes'"
         },
         {
           "key": "person_2_race",
@@ -9304,13 +9321,13 @@
             "race-p2-16-1-1"
           ],
           "required": false,
-          "help": "Only complete if you selected Other above."
+          "ask_when": "person_2_ethnicity_and_race.person_2_race == 'Other'"
         }
       ]
     },
     {
       "id": "person_3_ethnicity_and_race",
-      "prompt": "Person 3 — confirm this person’s first name, whether they are of Hispanic/Latino/Spanish origin, and their race (the origin and race questions are optional).",
+      "prompt": "Person 3 — Ethnicity and race",
       "applies_when": "household.size >= 3",
       "inputs": [
         {
@@ -9330,8 +9347,7 @@
               "origin-p3-2"
             ]
           },
-          "required": false,
-          "help": "Optional."
+          "required": false
         },
         {
           "key": "person_3_if_yes_origin_detail",
@@ -9366,7 +9382,7 @@
             ]
           },
           "required": false,
-          "help": "Only complete this if you answered Yes to Hispanic/Latino/Spanish origin."
+          "ask_when": "person_3_ethnicity_and_race.person_3_hispanic_origin == 'Yes'"
         },
         {
           "key": "person_3_race",
@@ -9464,13 +9480,13 @@
             "race-p3-16-1-1"
           ],
           "required": false,
-          "help": "Only complete if you selected Other above."
+          "ask_when": "person_3_ethnicity_and_race.person_3_race == 'Other'"
         }
       ]
     },
     {
       "id": "person_4_ethnicity_and_race",
-      "prompt": "Person 4 — confirm this person’s first name, whether they are of Hispanic/Latino/Spanish origin, and their race (the origin and race questions are optional).",
+      "prompt": "Person 4 — Ethnicity and race",
       "applies_when": "household.size >= 4",
       "inputs": [
         {
@@ -9490,8 +9506,7 @@
               "origin-p4-2"
             ]
           },
-          "required": false,
-          "help": "Optional."
+          "required": false
         },
         {
           "key": "person_4_if_yes_origin_detail",
@@ -9526,7 +9541,7 @@
             ]
           },
           "required": false,
-          "help": "Only complete this if you answered Yes to Hispanic/Latino/Spanish origin."
+          "ask_when": "person_4_ethnicity_and_race.person_4_hispanic_origin == 'Yes'"
         },
         {
           "key": "person_4_race",
@@ -9624,13 +9639,13 @@
             "race-p4-16-1-1"
           ],
           "required": false,
-          "help": "Only complete if you selected Other above."
+          "ask_when": "person_4_ethnicity_and_race.person_4_race == 'Other'"
         }
       ]
     },
     {
       "id": "person_1_coverage",
-      "prompt": "Person 1 — please confirm this person's first name and answer the questions about applying and Social Security information.",
+      "prompt": "Person 1 — Health coverage",
       "inputs": [
         {
           "key": "applying",
@@ -9681,7 +9696,8 @@
             "No": [
               "qualify-p1-2"
             ]
-          }
+          },
+          "ask_when": "person_1_coverage.medicare_enrolled == 'No'"
         },
         {
           "key": "ssn",
@@ -9689,8 +9705,7 @@
           "fields": [
             "ssn_p1_1"
           ],
-          "required": false,
-          "help": "If the person is applying and has an SSN, enter it here."
+          "required": false
         },
         {
           "key": "ssn_option",
@@ -9720,8 +9735,7 @@
               "ssn-p1-5"
             ]
           },
-          "required": false,
-          "help": "Only choose an option if the person does not have an SSN."
+          "required": false
         },
         {
           "key": "itin_number",
@@ -9729,7 +9743,8 @@
           "fields": [
             "ssn-p1-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_1_coverage.ssn_option == 'Individual Taxpayer Identification Number'"
         },
         {
           "key": "atin_number",
@@ -9737,13 +9752,14 @@
           "fields": [
             "ssn-p1-2-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_1_coverage.ssn_option == 'Adoption Taxpayer Identification Number'"
         }
       ]
     },
     {
       "id": "person_2_coverage",
-      "prompt": "Person 2 — please confirm this person's first name and answer the questions about applying and Social Security information.",
+      "prompt": "Person 2 — Health coverage",
       "applies_when": "household.size >= 2",
       "inputs": [
         {
@@ -9795,7 +9811,8 @@
             "No": [
               "qualify-p2-2"
             ]
-          }
+          },
+          "ask_when": "person_2_coverage.medicare_enrolled == 'No'"
         },
         {
           "key": "ssn",
@@ -9841,7 +9858,8 @@
           "fields": [
             "ssn-p2-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_coverage.ssn_option == 'Individual Taxpayer Identification Number'"
         },
         {
           "key": "atin_number",
@@ -9849,13 +9867,14 @@
           "fields": [
             "ssn-p2-2-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_coverage.ssn_option == 'Adoption Taxpayer Identification Number'"
         }
       ]
     },
     {
       "id": "person_3_coverage",
-      "prompt": "Person 3 — please confirm this person's first name and answer the questions about applying and Social Security information.",
+      "prompt": "Person 3 — Health coverage",
       "applies_when": "household.size >= 3",
       "inputs": [
         {
@@ -9907,7 +9926,8 @@
             "No": [
               "qualify-p3-2"
             ]
-          }
+          },
+          "ask_when": "person_3_coverage.medicare_enrolled == 'No'"
         },
         {
           "key": "ssn",
@@ -9953,7 +9973,8 @@
           "fields": [
             "ssn-p3-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_coverage.ssn_option == 'Individual Taxpayer Identification Number'"
         },
         {
           "key": "atin_number",
@@ -9961,13 +9982,14 @@
           "fields": [
             "ssn-p3-2-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_coverage.ssn_option == 'Adoption Taxpayer Identification Number'"
         }
       ]
     },
     {
       "id": "person_4_coverage",
-      "prompt": "Person 4 — please confirm this person's first name and answer the questions about applying and Social Security information.",
+      "prompt": "Person 4 — Health coverage",
       "applies_when": "household.size >= 4",
       "inputs": [
         {
@@ -10019,7 +10041,8 @@
             "No": [
               "qualify-p4-2"
             ]
-          }
+          },
+          "ask_when": "person_4_coverage.medicare_enrolled == 'No'"
         },
         {
           "key": "ssn",
@@ -10065,7 +10088,8 @@
           "fields": [
             "ssn-p4-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_coverage.ssn_option == 'Individual Taxpayer Identification Number'"
         },
         {
           "key": "atin_number",
@@ -10073,13 +10097,14 @@
           "fields": [
             "ssn-p4-2-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_coverage.ssn_option == 'Adoption Taxpayer Identification Number'"
         }
       ]
     },
     {
       "id": "person_1_health_coverage",
-      "prompt": "Person 1 — write their first name and answer these health-coverage questions",
+      "prompt": "Person 1 — Health care needs",
       "inputs": [
         {
           "key": "person_1_disability",
@@ -10196,13 +10221,13 @@
             "birth-p1-1-1"
           ],
           "required": false,
-          "help": "Only needed if you answered Yes above."
+          "ask_when": "person_1_foster_care.person_1_foster_care_yes_no == 'Yes'"
         }
       ]
     },
     {
       "id": "person_2_health_coverage",
-      "prompt": "Person 2 — write their first name and answer these health-coverage questions",
+      "prompt": "Person 2 — Health care needs",
       "applies_when": "household.size >= 2",
       "inputs": [
         {
@@ -10321,13 +10346,13 @@
             "birth-p2-1-1"
           ],
           "required": false,
-          "help": "Only needed if you answered Yes above."
+          "ask_when": "person_2_foster_care.person_2_foster_care_yes_no == 'Yes'"
         }
       ]
     },
     {
       "id": "person_3_health_coverage",
-      "prompt": "Person 3 — write their first name and answer these health-coverage questions",
+      "prompt": "Person 3 — Health care needs",
       "applies_when": "household.size >= 3",
       "inputs": [
         {
@@ -10446,13 +10471,13 @@
             "birth-p3-1-1"
           ],
           "required": false,
-          "help": "Only needed if you answered Yes above."
+          "ask_when": "person_3_foster_care.person_3_foster_care_yes_no == 'Yes'"
         }
       ]
     },
     {
       "id": "person_4_health_coverage",
-      "prompt": "Person 4 — write their first name and answer these health-coverage questions",
+      "prompt": "Person 4 — Health care needs",
       "applies_when": "household.size >= 4",
       "inputs": [
         {
@@ -10571,14 +10596,13 @@
             "birth-p4-1-1"
           ],
           "required": false,
-          "help": "Only needed if you answered Yes above."
+          "ask_when": "person_4_foster_care.person_4_foster_care_yes_no == 'Yes'"
         }
       ]
     },
     {
       "id": "person_1_citizenship",
-      "prompt": "For Person 1, what's their first name and are they a U.S. citizen or U.S. national?",
-      "help": "We only use this information to determine eligibility for health insurance. Certificate and Alien numbers only if they have them.",
+      "prompt": "Person 1 — Citizenship",
       "inputs": [
         {
           "key": "person_1_is_us_citizen",
@@ -10614,7 +10638,7 @@
             ]
           },
           "required": false,
-          "help": "Only answer this if Person 1 is a U.S. citizen or U.S. national."
+          "ask_when": "person_1_citizenship.person_1_is_us_citizen == 'Yes'"
         },
         {
           "key": "person_1_certificate_number",
@@ -10622,7 +10646,8 @@
           "fields": [
             "citi-p1-1-1-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_1_citizenship.person_1_naturalized == 'Yes'"
         },
         {
           "key": "person_1_alien_number",
@@ -10631,14 +10656,14 @@
             "citi-p1-1-1-1-2",
             "alein_p1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_1_citizenship.person_1_naturalized == 'Yes'"
         }
       ]
     },
     {
       "id": "person_2_citizenship",
-      "prompt": "For Person 2, what's their first name and are they a U.S. citizen or U.S. national?",
-      "help": "We only use this information to determine eligibility for health insurance. Certificate and Alien numbers only if they have them.",
+      "prompt": "Person 2 — Citizenship",
       "applies_when": "household.size >= 2",
       "inputs": [
         {
@@ -10675,7 +10700,7 @@
             ]
           },
           "required": false,
-          "help": "Only answer this if Person 2 is a U.S. citizen or U.S. national."
+          "ask_when": "person_2_citizenship.person_2_is_us_citizen == 'Yes'"
         },
         {
           "key": "person_2_certificate_number",
@@ -10683,7 +10708,8 @@
           "fields": [
             "citi-p2-1-1-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_citizenship.person_2_naturalized == 'Yes'"
         },
         {
           "key": "person_2_alien_number",
@@ -10692,14 +10718,14 @@
             "citi-p2-1-1-1-2",
             "alein_p2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_citizenship.person_2_naturalized == 'Yes'"
         }
       ]
     },
     {
       "id": "person_3_citizenship",
-      "prompt": "For Person 3, what's their first name and are they a U.S. citizen or U.S. national?",
-      "help": "We only use this information to determine eligibility for health insurance. Certificate and Alien numbers only if they have them.",
+      "prompt": "Person 3 — Citizenship",
       "applies_when": "household.size >= 3",
       "inputs": [
         {
@@ -10736,7 +10762,7 @@
             ]
           },
           "required": false,
-          "help": "Only answer this if Person 3 is a U.S. citizen or U.S. national."
+          "ask_when": "person_3_citizenship.person_3_is_us_citizen == 'Yes'"
         },
         {
           "key": "person_3_certificate_number",
@@ -10744,7 +10770,8 @@
           "fields": [
             "citi-p3-1-1-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_citizenship.person_3_naturalized == 'Yes'"
         },
         {
           "key": "person_3_alien_number",
@@ -10753,14 +10780,14 @@
             "citi-p3-1-1-1-2",
             "alein_p3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_citizenship.person_3_naturalized == 'Yes'"
         }
       ]
     },
     {
       "id": "person_4_citizenship",
-      "prompt": "For Person 4, what's their first name and are they a U.S. citizen or U.S. national?",
-      "help": "We only use this information to determine eligibility for health insurance. Certificate and Alien numbers only if they have them.",
+      "prompt": "Person 4 — Citizenship",
       "applies_when": "household.size >= 4",
       "inputs": [
         {
@@ -10797,7 +10824,7 @@
             ]
           },
           "required": false,
-          "help": "Only answer this if Person 4 is a U.S. citizen or U.S. national."
+          "ask_when": "person_4_citizenship.person_4_is_us_citizen == 'Yes'"
         },
         {
           "key": "person_4_certificate_number",
@@ -10805,7 +10832,8 @@
           "fields": [
             "citi-p4-1-1-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_citizenship.person_4_naturalized == 'Yes'"
         },
         {
           "key": "person_4_alien_number",
@@ -10814,13 +10842,14 @@
             "citi-p4-1-1-1-2",
             "alein_p4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_citizenship.person_4_naturalized == 'Yes'"
         }
       ]
     },
     {
       "id": "person_1_citizenship_immigration",
-      "prompt": "Person 1 — first name, and if they have one, their immigration status and immigration document details",
+      "prompt": "Person 1 — Immigration details",
       "applies_when": "person_1_citizenship.person_1_is_us_citizen == 'No'",
       "inputs": [
         {
@@ -10829,8 +10858,7 @@
           "fields": [
             "immigration_p1"
           ],
-          "required": false,
-          "help": "Leave blank if the person has no immigration status to report."
+          "required": false
         },
         {
           "key": "immigration_document_type",
@@ -10921,8 +10949,8 @@
     },
     {
       "id": "person_2_citizenship_immigration",
-      "prompt": "Person 2 — first name, and if they have one, their immigration status and immigration document details",
-      "applies_when": "household.size >= 2",
+      "prompt": "Person 2 — Immigration details",
+      "applies_when": "person_2_citizenship.person_2_is_us_citizen == 'No'",
       "inputs": [
         {
           "key": "immigration_status",
@@ -10930,8 +10958,7 @@
           "fields": [
             "immigration_p2"
           ],
-          "required": false,
-          "help": "Leave blank if the person has no immigration status to report."
+          "required": false
         },
         {
           "key": "immigration_document_type",
@@ -11022,8 +11049,8 @@
     },
     {
       "id": "person_3_citizenship_immigration",
-      "prompt": "Person 3 — first name, and if they have one, their immigration status and immigration document details",
-      "applies_when": "household.size >= 3",
+      "prompt": "Person 3 — Immigration details",
+      "applies_when": "person_3_citizenship.person_3_is_us_citizen == 'No'",
       "inputs": [
         {
           "key": "immigration_status",
@@ -11031,8 +11058,7 @@
           "fields": [
             "immigration_p3"
           ],
-          "required": false,
-          "help": "Leave blank if the person has no immigration status to report."
+          "required": false
         },
         {
           "key": "immigration_document_type",
@@ -11123,8 +11149,8 @@
     },
     {
       "id": "person_4_citizenship_immigration",
-      "prompt": "Person 4 — first name, and if they have one, their immigration status and immigration document details",
-      "applies_when": "household.size >= 4",
+      "prompt": "Person 4 — Immigration details",
+      "applies_when": "person_4_citizenship.person_4_is_us_citizen == 'No'",
       "inputs": [
         {
           "key": "immigration_status",
@@ -11132,8 +11158,7 @@
           "fields": [
             "immigration_p4"
           ],
-          "required": false,
-          "help": "Leave blank if the person has no immigration status to report."
+          "required": false
         },
         {
           "key": "immigration_document_type",
@@ -11268,7 +11293,7 @@
               "p1_year_ins-1-4"
             ]
           },
-          "help": "If you selected Married filing jointly, enter the full name of the spouse below."
+          "ask_when": "person_1_tax_info.plans_to_file == 'Yes'"
         },
         {
           "key": "spouse_full_name",
@@ -11277,7 +11302,7 @@
             "p1_year_ins-1-1-1"
           ],
           "required": false,
-          "help": "Enter the full name of the person this individual is married to and filing jointly with. Leave blank if not married filing jointly."
+          "ask_when": "person_1_tax_info.filing_status == 'Married filing jointly'"
         },
         {
           "key": "expects_required_to_file",
@@ -11311,8 +11336,7 @@
             "No": [
               "p1_tax-2"
             ]
-          },
-          "help": "If yes, provide the taxpayer's name below."
+          }
         },
         {
           "key": "taxpayer_first_name",
@@ -11320,7 +11344,8 @@
           "fields": [
             "p1_tax-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_1_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_middle_name",
@@ -11328,7 +11353,8 @@
           "fields": [
             "p1_tax-1-2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_1_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_last_name",
@@ -11336,7 +11362,8 @@
           "fields": [
             "p1_tax-1-3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_1_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_suffix",
@@ -11344,7 +11371,8 @@
           "fields": [
             "p1_tax-1-4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_1_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_on_application",
@@ -11362,7 +11390,8 @@
               "p1_tax-1-5-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_1_tax_info.claimed_as_dependent == 'Yes'"
         }
       ]
     },
@@ -11412,7 +11441,7 @@
               "p2_year_ins-1-4"
             ]
           },
-          "help": "If you selected Married filing jointly, enter the full name of the spouse below."
+          "ask_when": "person_2_tax_info.plans_to_file == 'Yes'"
         },
         {
           "key": "spouse_full_name",
@@ -11421,7 +11450,7 @@
             "p2_year_ins-1-1-1"
           ],
           "required": false,
-          "help": "Enter the full name of the person this individual is married to and filing jointly with. Leave blank if not married filing jointly."
+          "ask_when": "person_2_tax_info.filing_status == 'Married filing jointly'"
         },
         {
           "key": "expects_required_to_file",
@@ -11455,8 +11484,7 @@
             "No": [
               "p2_tax-2"
             ]
-          },
-          "help": "If yes, provide the taxpayer's name below."
+          }
         },
         {
           "key": "taxpayer_first_name",
@@ -11464,7 +11492,8 @@
           "fields": [
             "p2_tax-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_middle_name",
@@ -11472,7 +11501,8 @@
           "fields": [
             "p2_tax-1-2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_last_name",
@@ -11480,7 +11510,8 @@
           "fields": [
             "p2_tax-1-3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_suffix",
@@ -11488,7 +11519,8 @@
           "fields": [
             "p2_tax-1-4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_on_application",
@@ -11506,7 +11538,8 @@
               "p2_tax-1-5-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_2_tax_info.claimed_as_dependent == 'Yes'"
         }
       ]
     },
@@ -11556,7 +11589,7 @@
               "p3_year_ins-1-4"
             ]
           },
-          "help": "If you selected Married filing jointly, enter the full name of the spouse below."
+          "ask_when": "person_3_tax_info.plans_to_file == 'Yes'"
         },
         {
           "key": "spouse_full_name",
@@ -11565,7 +11598,7 @@
             "p3_year_ins-1-1-1"
           ],
           "required": false,
-          "help": "Enter the full name of the person this individual is married to and filing jointly with. Leave blank if not married filing jointly."
+          "ask_when": "person_3_tax_info.filing_status == 'Married filing jointly'"
         },
         {
           "key": "expects_required_to_file",
@@ -11599,8 +11632,7 @@
             "No": [
               "p3_tax-2"
             ]
-          },
-          "help": "If yes, provide the taxpayer's name below."
+          }
         },
         {
           "key": "taxpayer_first_name",
@@ -11608,7 +11640,8 @@
           "fields": [
             "p3_tax-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_middle_name",
@@ -11616,7 +11649,8 @@
           "fields": [
             "p3_tax-1-2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_last_name",
@@ -11624,7 +11658,8 @@
           "fields": [
             "p3_tax-1-3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_suffix",
@@ -11632,7 +11667,8 @@
           "fields": [
             "p3_tax-1-4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_on_application",
@@ -11650,7 +11686,8 @@
               "p3_tax-1-5-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_3_tax_info.claimed_as_dependent == 'Yes'"
         }
       ]
     },
@@ -11700,7 +11737,7 @@
               "p4_year_ins-1-4"
             ]
           },
-          "help": "If you selected Married filing jointly, enter the full name of the spouse below."
+          "ask_when": "person_4_tax_info.plans_to_file == 'Yes'"
         },
         {
           "key": "spouse_full_name",
@@ -11709,7 +11746,7 @@
             "p4_year_ins-1-1-1"
           ],
           "required": false,
-          "help": "Enter the full name of the person this individual is married to and filing jointly with. Leave blank if not married filing jointly."
+          "ask_when": "person_4_tax_info.filing_status == 'Married filing jointly'"
         },
         {
           "key": "expects_required_to_file",
@@ -11743,8 +11780,7 @@
             "No": [
               "p4_tax-2"
             ]
-          },
-          "help": "If yes, provide the taxpayer's name below."
+          }
         },
         {
           "key": "taxpayer_first_name",
@@ -11752,7 +11788,8 @@
           "fields": [
             "p4_tax-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_middle_name",
@@ -11760,7 +11797,8 @@
           "fields": [
             "p4_tax-1-2"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_last_name",
@@ -11768,7 +11806,8 @@
           "fields": [
             "p4_tax-1-3"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_suffix",
@@ -11776,7 +11815,8 @@
           "fields": [
             "p4_tax-1-4"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_tax_info.claimed_as_dependent == 'Yes'"
         },
         {
           "key": "taxpayer_on_application",
@@ -11794,7 +11834,8 @@
               "p4_tax-1-5-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_4_tax_info.claimed_as_dependent == 'Yes'"
         }
       ]
     },
@@ -11832,7 +11873,8 @@
           ],
           "required": false
         }
-      ]
+      ],
+      "applies_when": "person_1_tax_info.plans_to_file == 'Yes' or person_2_tax_info.plans_to_file == 'Yes' or person_3_tax_info.plans_to_file == 'Yes' or person_4_tax_info.plans_to_file == 'Yes'"
     },
     {
       "id": "anyone_on_application_has_income",
@@ -11853,15 +11895,13 @@
             "No": [
               "income_app-2"
             ]
-          },
-          "help": "If yes, tell us about all income starting January 1 of this year for everyone listed on this application."
+          }
         }
       ]
     },
     {
       "id": "income_1",
       "prompt": "Tell us about Income 1 — who has this income and what it is.",
-      "help": "Fill out one column per income. To tell us about more than 2 incomes, make a copy of pages 15–16.",
       "applies_when": "anyone_on_application_has_income.has_income == Yes",
       "inputs": [
         {
@@ -11933,15 +11973,14 @@
             "in1_source-3-1"
           ],
           "required": false,
-          "help": "Only fill this if you selected Other above."
+          "ask_when": "income_1.source == 'Other'"
         },
         {
           "key": "income_amount_1",
           "label": "Amount (dollars)",
           "fields": [
             "income_amount_1"
-          ],
-          "help": "Enter the dollar amount for Income 1."
+          ]
         },
         {
           "key": "income_1_frequency",
@@ -11989,14 +12028,16 @@
           "label": "If hourly, how many hours per week?",
           "fields": [
             "inc1_get-1-1"
-          ]
+          ],
+          "ask_when": "income_1.income_1_frequency == 'Hourly'"
         },
         {
           "key": "income_1_days_per_week",
           "label": "If daily, how many days per week?",
           "fields": [
             "inc1_get-2-1"
-          ]
+          ],
+          "ask_when": "income_1.income_1_frequency == 'Daily'"
         },
         {
           "key": "income_1_got_before",
@@ -12021,7 +12062,8 @@
           "type": "date",
           "fields": [
             "inc1_before-2-1"
-          ]
+          ],
+          "ask_when": "income_1.income_1_got_before == 'No'"
         },
         {
           "key": "income_1_still_get",
@@ -12046,7 +12088,8 @@
           "type": "date",
           "fields": [
             "inc1_still-2-1"
-          ]
+          ],
+          "ask_when": "income_1.income_1_still_get == 'No'"
         },
         {
           "key": "income_1_expect_end",
@@ -12063,7 +12106,8 @@
             "No": [
               "inc1_expect-2"
             ]
-          }
+          },
+          "ask_when": "income_1.income_1_still_get == 'Yes'"
         },
         {
           "key": "income_1_expect_end_date",
@@ -12071,7 +12115,8 @@
           "type": "date",
           "fields": [
             "inc1_expect-1-1"
-          ]
+          ],
+          "ask_when": "income_1.income_1_expect_end == 'Yes'"
         },
         {
           "key": "divorce_1",
@@ -12079,14 +12124,15 @@
           "type": "date",
           "fields": [
             "divorce_1"
-          ]
+          ],
+          "required": false,
+          "ask_when": "income_1.source == 'Other'"
         }
       ]
     },
     {
       "id": "income_2",
       "prompt": "Tell us about Income 2 — who has this income and what it is.",
-      "help": "Fill out one column per income. To tell us about more than 2 incomes, make a copy of pages 15–16.",
       "applies_when": "anyone_on_application_has_income.has_income == Yes",
       "inputs": [
         {
@@ -12158,15 +12204,14 @@
             "in2_source-4-1"
           ],
           "required": false,
-          "help": "Only fill this if you selected Other above."
+          "ask_when": "income_2.source == 'Other'"
         },
         {
           "key": "income_amount_2",
           "label": "Amount (dollars)",
           "fields": [
             "income_amount_2"
-          ],
-          "help": "Enter the dollar amount for Income 2."
+          ]
         },
         {
           "key": "income_2_frequency",
@@ -12214,14 +12259,16 @@
           "label": "If hourly, how many hours per week?",
           "fields": [
             "inc2_get-1-1"
-          ]
+          ],
+          "ask_when": "income_2.income_2_frequency == 'Hourly'"
         },
         {
           "key": "income_2_days_per_week",
           "label": "If daily, how many days per week?",
           "fields": [
             "inc2_get-2-1"
-          ]
+          ],
+          "ask_when": "income_2.income_2_frequency == 'Daily'"
         },
         {
           "key": "income_2_got_before",
@@ -12246,7 +12293,8 @@
           "type": "date",
           "fields": [
             "inc2_before-2-1"
-          ]
+          ],
+          "ask_when": "income_2.income_2_got_before == 'No'"
         },
         {
           "key": "income_2_still_get",
@@ -12271,7 +12319,8 @@
           "type": "date",
           "fields": [
             "inc2_still-2-1"
-          ]
+          ],
+          "ask_when": "income_2.income_2_still_get == 'No'"
         },
         {
           "key": "income_2_expect_end",
@@ -12288,7 +12337,8 @@
             "No": [
               "inc2_expect-2"
             ]
-          }
+          },
+          "ask_when": "income_2.income_2_still_get == 'Yes'"
         },
         {
           "key": "income_2_expect_end_date",
@@ -12296,7 +12346,8 @@
           "type": "date",
           "fields": [
             "inc2_expect-1-1"
-          ]
+          ],
+          "ask_when": "income_2.income_2_expect_end == 'Yes'"
         },
         {
           "key": "divorce_2",
@@ -12304,9 +12355,12 @@
           "type": "date",
           "fields": [
             "divorce_2"
-          ]
+          ],
+          "required": false,
+          "ask_when": "income_2.source == 'Other'"
         }
-      ]
+      ],
+      "opt_in": "Is there a second source of income?"
     },
     {
       "id": "income_changes_any",
@@ -12420,7 +12474,8 @@
           ],
           "required": false
         }
-      ]
+      ],
+      "opt_in": "Does another person expect an income change?"
     },
     {
       "id": "applicant_has_deductions",
@@ -12471,8 +12526,7 @@
           "fields": [
             "deduction-1-3",
             "deduction-1-22"
-          ],
-          "help": "Enter last name; the second field is for a suffix such as Jr. or Sr."
+          ]
         },
         {
           "key": "deduction_type",
@@ -12480,7 +12534,7 @@
           "fields": [
             "deduction-1-10"
           ],
-          "help": "Examples are alimony, student loan interest, etc."
+          "help": "Examples: alimony, student loan interest."
         },
         {
           "key": "amount",
@@ -12533,7 +12587,7 @@
             "deduction-1-16-1-1"
           ],
           "required": false,
-          "help": "Only fill this if you selected Daily above."
+          "ask_when": "deduction_1.frequency == 'Daily'"
         },
         {
           "key": "alimony_date",
@@ -12542,8 +12596,7 @@
           "fields": [
             "deduction-1-19"
           ],
-          "required": false,
-          "help": "Enter MM/DD/YYYY only if this deduction is alimony."
+          "required": false
         }
       ]
     },
@@ -12575,8 +12628,7 @@
             "deduction-1-6",
             "deduction-1-23"
           ],
-          "required": false,
-          "help": "Enter last name; the second field is for a suffix such as Jr. or Sr."
+          "required": false
         },
         {
           "key": "deduction_type",
@@ -12639,7 +12691,7 @@
             "deduction-1-17-1-1"
           ],
           "required": false,
-          "help": "Only fill this if you selected Daily above."
+          "ask_when": "deduction_2.frequency == 'Daily'"
         },
         {
           "key": "alimony_date",
@@ -12648,15 +12700,15 @@
           "fields": [
             "deduction-1-20"
           ],
-          "required": false,
-          "help": "Enter MM/DD/YYYY only if this deduction is alimony."
+          "required": false
         }
-      ]
+      ],
+      "opt_in": "Do you have a second deduction?"
     },
     {
       "id": "deduction_3",
       "prompt": "Deduction 3 — Who has this deduction and what is it?",
-      "applies_when": "applicant_has_deductions.has_deductions == \"Yes\"",
+      "applies_when": "deduction_2_opt_in.wanted == 'Yes'",
       "inputs": [
         {
           "key": "first_name",
@@ -12681,8 +12733,7 @@
             "deduction-1-9",
             "deduction-1-24"
           ],
-          "required": false,
-          "help": "Enter last name; the second field is for a suffix such as Jr. or Sr."
+          "required": false
         },
         {
           "key": "deduction_type",
@@ -12745,7 +12796,7 @@
             "deduction-1-18-1-1"
           ],
           "required": false,
-          "help": "Only fill this if you selected Daily above."
+          "ask_when": "deduction_3.frequency == 'Daily'"
         },
         {
           "key": "alimony_date",
@@ -12754,10 +12805,10 @@
           "fields": [
             "deduction-1-21"
           ],
-          "required": false,
-          "help": "Enter MM/DD/YYYY only if this deduction is alimony."
+          "required": false
         }
-      ]
+      ],
+      "opt_in": "Do you have a third deduction?"
     },
     {
       "id": "authorized_representative_contact",
@@ -12799,8 +12850,7 @@
           "fields": [
             "org_phone_1"
           ],
-          "required": false,
-          "help": "Enter 10-digit phone number, no punctuation."
+          "required": false
         },
         {
           "key": "email",
@@ -12858,7 +12908,8 @@
           ],
           "required": false
         }
-      ]
+      ],
+      "applies_when": "authorized_representative_contact_opt_in.wanted == 'Yes'"
     },
     {
       "id": "authorized_representative_notices_contact",
@@ -12926,12 +12977,12 @@
           ],
           "required": false
         }
-      ]
+      ],
+      "applies_when": "authorized_representative_contact_opt_in.wanted == 'Yes'"
     },
     {
       "id": "renewal_tax_check_consent",
       "prompt": "How long do you agree to allow Covered California to check your tax returns to help automatically renew your eligibility?",
-      "help": "If you do not want Covered California to check your tax returns, select that option. You can change this decision at any time.",
       "inputs": [
         {
           "key": "consent_period",
@@ -13001,7 +13052,8 @@
             ]
           }
         }
-      ]
+      ],
+      "opt_in": "Is a Certified Enrollment Counselor or Insurance Agent helping with this application?"
     },
     {
       "id": "plan_based_enroller_plan",
@@ -13020,7 +13072,6 @@
     {
       "id": "applicant_interested_programs",
       "prompt": "Which of these programs would you like to apply for or get information about? (Select all that apply.)",
-      "help": "We will include the programs you choose in a referral to your local county office.",
       "inputs": [
         {
           "key": "programs",
@@ -13043,14 +13094,13 @@
             ]
           },
           "required": false,
-          "help": "CalFresh = food benefits. CalWORKs = cash assistance and services for eligible families. Other Medi‑Cal = programs for people 65+, people with disabilities, or those with special health care needs."
+          "help": "CalFresh = food benefits. CalWORKs = cash assistance and services for eligible families. Other Medi-Cal = programs for people 65+, people with disabilities, or those with special health care needs."
         }
       ]
     },
     {
       "id": "voter_registration_interest",
       "prompt": "Would you or anyone in your household like to apply to register to vote here today?",
-      "help": "If you prefer, you can fill out the attached paper form, get help filling it out, or register online at registertovote.ca.gov.",
       "opt_in": "Would you like to register to vote today?",
       "inputs": [
         {
@@ -13078,7 +13128,7 @@
     },
     {
       "id": "person_1_qualifying_life_event",
-      "prompt": "If Person 1 had a qualifying life event in the last 60 days, enter their full name, the number for the life event from the list, and the date it happened.",
+      "prompt": "Person 1 — Qualifying life event in the last 60 days",
       "inputs": [
         {
           "key": "pr1_event_number",
@@ -13128,13 +13178,14 @@
           "type": "date",
           "fields": [
             "pr1_event_date_1"
-          ]
+          ],
+          "ask_when": "person_1_qualifying_life_event.pr1_event_number != '15. None of the above'"
         }
       ]
     },
     {
       "id": "person_2_qualifying_life_event",
-      "prompt": "If Person 2 had a qualifying life event in the last 60 days, enter their full name, the number for the life event from the list, and the date it happened.",
+      "prompt": "Person 2 — Qualifying life event in the last 60 days",
       "applies_when": "household.size >= 2",
       "inputs": [
         {
@@ -13185,13 +13236,14 @@
           "type": "date",
           "fields": [
             "pr2_event_date_1"
-          ]
+          ],
+          "ask_when": "person_2_qualifying_life_event.pr2_event_number != '15. None of the above'"
         }
       ]
     },
     {
       "id": "person_3_qualifying_life_event",
-      "prompt": "If Person 3 had a qualifying life event in the last 60 days, enter their full name, the number for the life event from the list, and the date it happened.",
+      "prompt": "Person 3 — Qualifying life event in the last 60 days",
       "applies_when": "household.size >= 3",
       "inputs": [
         {
@@ -13242,13 +13294,14 @@
           "type": "date",
           "fields": [
             "pr3_event_date_1"
-          ]
+          ],
+          "ask_when": "person_3_qualifying_life_event.pr3_event_number != '15. None of the above'"
         }
       ]
     },
     {
       "id": "person_4_qualifying_life_event",
-      "prompt": "If Person 4 had a qualifying life event in the last 60 days, enter their full name, the number for the life event from the list, and the date it happened.",
+      "prompt": "Person 4 — Qualifying life event in the last 60 days",
       "applies_when": "household.size >= 4",
       "inputs": [
         {
@@ -13299,7 +13352,8 @@
           "type": "date",
           "fields": [
             "pr4_event_date_1"
-          ]
+          ],
+          "ask_when": "person_4_qualifying_life_event.pr4_event_number != '15. None of the above'"
         }
       ]
     },
@@ -13314,14 +13368,14 @@
           "fields": [
             "breif_1"
           ],
-          "required": false,
-          "help": "Only fill this if you chose option 13 (“Other qualifying life event”) for any person."
+          "required": false
         }
-      ]
+      ],
+      "applies_when": "person_1_qualifying_life_event.pr1_event_number == '13. Other qualifying life event' or person_2_qualifying_life_event.pr2_event_number == '13. Other qualifying life event' or person_3_qualifying_life_event.pr3_event_number == '13. Other qualifying life event' or person_4_qualifying_life_event.pr4_event_number == '13. Other qualifying life event'"
     },
     {
       "id": "person_1_name_and_insurance",
-      "prompt": "For Person 1, what is their first name and do they have (or have been offered) health insurance? If yes, tell us the name or the number from the list.",
+      "prompt": "Person 1 — other health insurance",
       "inputs": [
         {
           "key": "insurance_type",
@@ -13329,15 +13383,15 @@
           "fields": [
             "pr1_off-1-1"
           ],
-          "required": false,
-          "help": "Only fill this if you answered Yes above (you can write the number from the printed list, e.g. “2”, or the name, e.g. “COBRA”)."
+          "required": false
         }
-      ]
+      ],
+      "applies_when": "person_1_profile.other_health_insurance == 'Yes'"
     },
     {
       "id": "person_2_name_and_insurance",
-      "prompt": "For Person 2, what is their first name and do they have (or have been offered) health insurance? If yes, tell us the name or the number from the list.",
-      "applies_when": "household.size >= 2",
+      "prompt": "Person 2 — other health insurance",
+      "applies_when": "person_2_profile.other_health_insurance == 'Yes'",
       "inputs": [
         {
           "key": "insurance_type",
@@ -13345,15 +13399,14 @@
           "fields": [
             "pr2_off-1-1"
           ],
-          "required": false,
-          "help": "Only fill this if you answered Yes above (you can write the number from the printed list, e.g. “2”, or the name, e.g. “COBRA”)."
+          "required": false
         }
       ]
     },
     {
       "id": "person_3_name_and_insurance",
-      "prompt": "For Person 3, what is their first name and do they have (or have been offered) health insurance? If yes, tell us the name or the number from the list.",
-      "applies_when": "household.size >= 3",
+      "prompt": "Person 3 — other health insurance",
+      "applies_when": "person_3_profile.other_health_insurance == 'Yes'",
       "inputs": [
         {
           "key": "insurance_type",
@@ -13361,15 +13414,14 @@
           "fields": [
             "pr3_off-1-1"
           ],
-          "required": false,
-          "help": "Only fill this if you answered Yes above (you can write the number from the printed list, e.g. “2”, or the name, e.g. “COBRA”)."
+          "required": false
         }
       ]
     },
     {
       "id": "person_4_name_and_insurance",
-      "prompt": "For Person 4, what is their first name and do they have (or have been offered) health insurance? If yes, tell us the name or the number from the list.",
-      "applies_when": "household.size >= 4",
+      "prompt": "Person 4 — other health insurance",
+      "applies_when": "person_4_profile.other_health_insurance == 'Yes'",
       "inputs": [
         {
           "key": "insurance_type",
@@ -13377,8 +13429,7 @@
           "fields": [
             "pr4_off-1-1"
           ],
-          "required": false,
-          "help": "Only fill this if you answered Yes above (you can write the number from the printed list, e.g. “2”, or the name, e.g. “COBRA”)."
+          "required": false
         }
       ]
     },
@@ -13407,7 +13458,7 @@
     },
     {
       "id": "person_1_employer_info",
-      "prompt": "Person 1 — provide the first name and any employer-offered health insurance details",
+      "prompt": "Person 1 — Employer health coverage",
       "applies_when": "anyone_offered_employer_insurance.anyone_offered == \"Yes\"",
       "inputs": [
         {
@@ -13433,7 +13484,8 @@
           "fields": [
             "pr1_emp-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_1_employer_info.person_1_offered == 'Yes'"
         },
         {
           "key": "person_1_enrollment_status",
@@ -13455,7 +13507,8 @@
               "pr1_enrollment-3"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_1_employer_info.person_1_offered == 'Yes'"
         },
         {
           "key": "person_1_plan_start_date",
@@ -13465,7 +13518,7 @@
             "pr1_enrollment-2-1"
           ],
           "required": false,
-          "help": "Enter as MM/DD/YYYY"
+          "ask_when": "person_1_employer_info.person_1_enrollment_status == 'Plans to enroll'"
         },
         {
           "key": "person_1_monthly_premium",
@@ -13474,7 +13527,7 @@
             "pr1_enrollcost_1"
           ],
           "required": false,
-          "help": "Enter dollars per month (numbers only)"
+          "ask_when": "person_1_employer_info.person_1_offered == 'Yes'"
         },
         {
           "key": "person_1_affordable",
@@ -13492,7 +13545,8 @@
               "pr1_affordable-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_1_employer_info.person_1_offered == 'Yes'"
         },
         {
           "key": "person_1_minimum_value",
@@ -13510,13 +13564,14 @@
               "pr1_mini-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_1_employer_info.person_1_offered == 'Yes'"
         }
       ]
     },
     {
       "id": "person_2_employer_info",
-      "prompt": "Person 2 — provide the first name and any employer-offered health insurance details",
+      "prompt": "Person 2 — Employer health coverage",
       "applies_when": "anyone_offered_employer_insurance.anyone_offered == \"Yes\"",
       "inputs": [
         {
@@ -13542,7 +13597,8 @@
           "fields": [
             "pr2_emp-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_2_employer_info.person_2_offered == 'Yes'"
         },
         {
           "key": "person_2_enrollment_status",
@@ -13564,7 +13620,8 @@
               "pr2_enrollment-3"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_2_employer_info.person_2_offered == 'Yes'"
         },
         {
           "key": "person_2_plan_start_date",
@@ -13574,7 +13631,7 @@
             "pr2_enrollment-2-1"
           ],
           "required": false,
-          "help": "Enter as MM/DD/YYYY"
+          "ask_when": "person_2_employer_info.person_2_enrollment_status == 'Plans to enroll'"
         },
         {
           "key": "person_2_monthly_premium",
@@ -13583,7 +13640,7 @@
             "pr2_enrollcost_1"
           ],
           "required": false,
-          "help": "Enter dollars per month (numbers only)"
+          "ask_when": "person_2_employer_info.person_2_offered == 'Yes'"
         },
         {
           "key": "person_2_affordable",
@@ -13601,7 +13658,8 @@
               "pr2_affordable-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_2_employer_info.person_2_offered == 'Yes'"
         },
         {
           "key": "person_2_minimum_value",
@@ -13619,13 +13677,14 @@
               "pr2_mini-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_2_employer_info.person_2_offered == 'Yes'"
         }
       ]
     },
     {
       "id": "person_3_employer_info",
-      "prompt": "Person 3 — provide the first name and any employer-offered health insurance details",
+      "prompt": "Person 3 — Employer health coverage",
       "applies_when": "anyone_offered_employer_insurance.anyone_offered == \"Yes\"",
       "inputs": [
         {
@@ -13651,7 +13710,8 @@
           "fields": [
             "pr3_emp-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_3_employer_info.person_3_offered == 'Yes'"
         },
         {
           "key": "person_3_enrollment_status",
@@ -13673,7 +13733,8 @@
               "pr3_enrollment-3"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_3_employer_info.person_3_offered == 'Yes'"
         },
         {
           "key": "person_3_plan_start_date",
@@ -13683,7 +13744,7 @@
             "pr3_enrollment-2-1"
           ],
           "required": false,
-          "help": "Enter as MM/DD/YYYY"
+          "ask_when": "person_3_employer_info.person_3_enrollment_status == 'Plans to enroll'"
         },
         {
           "key": "person_3_monthly_premium",
@@ -13692,7 +13753,7 @@
             "pr3_enrollcost_1"
           ],
           "required": false,
-          "help": "Enter dollars per month (numbers only)"
+          "ask_when": "person_3_employer_info.person_3_offered == 'Yes'"
         },
         {
           "key": "person_3_affordable",
@@ -13710,7 +13771,8 @@
               "pr3_affordable-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_3_employer_info.person_3_offered == 'Yes'"
         },
         {
           "key": "person_3_minimum_value",
@@ -13728,13 +13790,14 @@
               "pr3_mini-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_3_employer_info.person_3_offered == 'Yes'"
         }
       ]
     },
     {
       "id": "person_4_employer_info",
-      "prompt": "Person 4 — provide the first name and any employer-offered health insurance details",
+      "prompt": "Person 4 — Employer health coverage",
       "applies_when": "anyone_offered_employer_insurance.anyone_offered == \"Yes\"",
       "inputs": [
         {
@@ -13760,7 +13823,8 @@
           "fields": [
             "pr4_emp-1-1"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "person_4_employer_info.person_4_offered == 'Yes'"
         },
         {
           "key": "person_4_enrollment_status",
@@ -13782,7 +13846,8 @@
               "pr4_enrollment-3"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_4_employer_info.person_4_offered == 'Yes'"
         },
         {
           "key": "person_4_plan_start_date",
@@ -13792,7 +13857,7 @@
             "pr4_enrollment-2-1"
           ],
           "required": false,
-          "help": "Enter as MM/DD/YYYY"
+          "ask_when": "person_4_employer_info.person_4_enrollment_status == 'Plans to enroll'"
         },
         {
           "key": "person_4_monthly_premium",
@@ -13801,7 +13866,7 @@
             "pr4_enrollcost_1"
           ],
           "required": false,
-          "help": "Enter dollars per month (numbers only)"
+          "ask_when": "person_4_employer_info.person_4_offered == 'Yes'"
         },
         {
           "key": "person_4_affordable",
@@ -13819,7 +13884,8 @@
               "pr4_affordable-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_4_employer_info.person_4_offered == 'Yes'"
         },
         {
           "key": "person_4_minimum_value",
@@ -13837,14 +13903,14 @@
               "pr4_mini-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_4_employer_info.person_4_offered == 'Yes'"
         }
       ]
     },
     {
       "id": "coveredca_health_plan",
       "prompt": "If you want to enroll people in a Covered California plan, tell us which health plan and coverage level you want for this enrollment.",
-      "help": "If you don’t know yet, you can leave these blank and choose later.",
       "opt_in": "Do you want to enroll anyone in a Covered California health plan?",
       "inputs": [
         {
@@ -13879,8 +13945,7 @@
               "metal-4"
             ]
           },
-          "required": false,
-          "help": "Choose the metal tier (Platinum, Gold, Silver, or Bronze)."
+          "required": false
         },
         {
           "key": "plan_type",
@@ -13920,8 +13985,7 @@
           "label": "Dental plan name",
           "fields": [
             "dental_family_plan_1"
-          ],
-          "help": "Enter the name of the stand‑alone dental plan you'd like to enroll in."
+          ]
         },
         {
           "key": "dental_plan_type",
@@ -13942,8 +14006,7 @@
           "option_values": {
             "DHMO": "DHMO",
             "DPPO": "DPPO"
-          },
-          "help": "Choose DHMO or DPPO."
+          }
         },
         {
           "key": "dental_enrollee_name_1",
@@ -13973,7 +14036,7 @@
     },
     {
       "id": "person_1_american_indian",
-      "prompt": "Person 1 — first name, tribal membership, and Indian Health Service (IHS)/tribal program service details",
+      "prompt": "Person 1 — Tribal membership and services",
       "applies_when": "person_1_profile.american_indian_alaska_native == 'Yes'",
       "inputs": [
         {
@@ -14025,14 +14088,15 @@
               "hserv-p1-2-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_1_american_indian.person_1_received_services == 'No'"
         }
       ]
     },
     {
       "id": "person_2_american_indian",
-      "prompt": "Person 2 — first name, tribal membership, and Indian Health Service (IHS)/tribal program service details",
-      "applies_when": "household.size >= 2",
+      "prompt": "Person 2 — Tribal membership and services",
+      "applies_when": "person_2_profile.american_indian_alaska_native == 'Yes'",
       "inputs": [
         {
           "key": "person_2_tribe_name",
@@ -14083,14 +14147,15 @@
               "hserv-p2-2-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_2_american_indian.person_2_received_services == 'No'"
         }
       ]
     },
     {
       "id": "person_3_american_indian",
-      "prompt": "Person 3 — first name, tribal membership, and Indian Health Service (IHS)/tribal program service details",
-      "applies_when": "household.size >= 3",
+      "prompt": "Person 3 — Tribal membership and services",
+      "applies_when": "person_3_profile.american_indian_alaska_native == 'Yes'",
       "inputs": [
         {
           "key": "person_3_tribe_name",
@@ -14141,14 +14206,15 @@
               "hserv-p3-2-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_3_american_indian.person_3_received_services == 'No'"
         }
       ]
     },
     {
       "id": "person_4_american_indian",
-      "prompt": "Person 4 — first name, tribal membership, and Indian Health Service (IHS)/tribal program service details",
-      "applies_when": "household.size >= 4",
+      "prompt": "Person 4 — Tribal membership and services",
+      "applies_when": "person_4_profile.american_indian_alaska_native == 'Yes'",
       "inputs": [
         {
           "key": "person_4_tribe_name",
@@ -14199,14 +14265,15 @@
               "hserv-p4-2-2"
             ]
           },
-          "required": false
+          "required": false,
+          "ask_when": "person_4_american_indian.person_4_received_services == 'No'"
         }
       ]
     },
     {
       "id": "person_1_basic",
-      "prompt": "Person 1 – first name and whether they get income from the listed American Indian/Alaska Native sources",
-      "applies_when": "person_1_profile.american_indian_alaska_native == Yes",
+      "prompt": "Person 1 — American Indian or Alaska Native income",
+      "applies_when": "person_1_profile.american_indian_alaska_native == 'Yes'",
       "inputs": [
         {
           "key": "person_1_native_income",
@@ -14325,7 +14392,8 @@
             "No": [
               "pr1_native-1-5-2"
             ]
-          }
+          },
+          "ask_when": "person_1_income.person_1_still_get_income == 'Yes'"
         }
       ]
     },
@@ -14390,8 +14458,8 @@
     },
     {
       "id": "person_2_basic",
-      "prompt": "Person 2 – first name and whether they get income from the listed American Indian/Alaska Native sources",
-      "applies_when": "household.size >= 2",
+      "prompt": "Person 2 — American Indian or Alaska Native income",
+      "applies_when": "person_2_profile.american_indian_alaska_native == 'Yes'",
       "inputs": [
         {
           "key": "person_2_native_income",
@@ -14510,7 +14578,8 @@
             "No": [
               "pr2_native-1-5-2"
             ]
-          }
+          },
+          "ask_when": "person_2_income.person_2_still_get_income == 'Yes'"
         }
       ]
     },
@@ -14575,8 +14644,8 @@
     },
     {
       "id": "person_3_basic",
-      "prompt": "Person 3 – first name and whether they get income from the listed American Indian/Alaska Native sources",
-      "applies_when": "household.size >= 3",
+      "prompt": "Person 3 — American Indian or Alaska Native income",
+      "applies_when": "person_3_profile.american_indian_alaska_native == 'Yes'",
       "inputs": [
         {
           "key": "person_3_native_income",
@@ -14695,7 +14764,8 @@
             "No": [
               "pr3_native-1-5-2"
             ]
-          }
+          },
+          "ask_when": "person_3_income.person_3_still_get_income == 'Yes'"
         }
       ]
     },
@@ -14760,8 +14830,8 @@
     },
     {
       "id": "person_4_basic",
-      "prompt": "Person 4 – first name and whether they get income from the listed American Indian/Alaska Native sources",
-      "applies_when": "household.size >= 4",
+      "prompt": "Person 4 — American Indian or Alaska Native income",
+      "applies_when": "person_4_profile.american_indian_alaska_native == 'Yes'",
       "inputs": [
         {
           "key": "person_4_native_income",
@@ -14880,7 +14950,8 @@
             "No": [
               "pr4_native-1-5-2"
             ]
-          }
+          },
+          "ask_when": "person_4_income.person_4_still_get_income == 'Yes'"
         }
       ]
     },
@@ -14984,8 +15055,7 @@
           "fields": [
             "emp1_ssn_1"
           ],
-          "required": false,
-          "help": "Optional"
+          "required": false
         }
       ]
     },
@@ -15030,10 +15100,10 @@
           "fields": [
             "emp2_ssn_1"
           ],
-          "required": false,
-          "help": "Optional"
+          "required": false
         }
-      ]
+      ],
+      "opt_in": "Is there a second employer offering coverage?"
     },
     {
       "id": "employer_1_employer_info",
@@ -15135,7 +15205,7 @@
     {
       "id": "employer_2_employer_info",
       "prompt": "Employer 2 — employer name, EIN, and mailing address",
-      "applies_when": "anyone_offered_employer_insurance.anyone_offered == Yes",
+      "applies_when": "employer_2_employee_info_opt_in.wanted == 'Yes'",
       "inputs": [
         {
           "key": "employer_name",

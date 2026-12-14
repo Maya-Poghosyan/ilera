@@ -148,16 +148,85 @@ _FAMILY_RELATIONSHIPS = {
 }
 
 
+_DISABILITY_CONDITIONS = {
+    "Physical disability or mobility limitation",
+    "Blindness or significant vision loss",
+    "Intellectual or developmental disability",
+    "Autism",
+    "Memory loss, Alzheimer's disease, or another form of dementia",
+    "Mental health condition",
+}
+
+_HOUSED_LIVING_SETTINGS = {
+    "Own home",
+    "Family member's home",
+    "Assisted living or a licensed residential care setting",
+    "Nursing home or skilled nursing facility",
+    "Hospital",
+    "Rehabilitation facility",
+    "Group home",
+}
+
+
 def intake_derived_answers(profile: CaseProfile) -> dict[str, Any]:
     """Form question answers unambiguously known from intake answers, keyed by question field_id."""
     ctx = answer_context(profile.answers)
     derived: dict[str, Any] = {}
 
-    rel = ctx.get("caregiver.relationship")
+    rel = ctx.get("caregiver.relationship") or profile.caregiver.relationship
+    # Intake names the recipient relative to the provider. SOC 426A asks the inverse.
+    inverse = {"Parent": "Child", "Child": "Parent", "Spouse or domestic partner": "Spouse/Domestic Partner"}
+    other_inverse = {
+        "Parent-in-law": "Child-in-law",
+        "Sibling": "Sibling",
+        "Grandparent": "Grandchild",
+        "Grandchild": "Grandparent",
+        "Friend": "Friend",
+        "Neighbor": "Neighbor",
+    }
+    if rel in inverse:
+        derived["provider_relationship.relationship"] = inverse[rel]
+    elif rel in {*other_inverse, "Other relative"}:
+        derived["provider_relationship.relationship"] = "Other"
+        if rel in other_inverse:
+            derived["provider_relationship_other.other_relationship"] = other_inverse[rel]
+
+    email = fact_value(profile, "recipient.email")
+    if email:
+        derived["primary_contact.email"] = email
+        derived["applicant_contact.email"] = email
+
+    recipient_phone = fact_value(profile, "recipient.phone")
+    if recipient_phone:
+        derived["ssn_and_phone.phone"] = recipient_phone
+        derived["recipient_contact.telephone"] = recipient_phone
+        derived["applicant_contact.telephone"] = recipient_phone
+        derived["person_1_phones.person_1_primary_number"] = recipient_phone
+
+    for target, source in [
+        ("ihss_provider_number.provider_number", "provider_identifiers.provider_number"),
+        ("provider_personal.gender", "provider_gender.gender"),
+        ("provider_gender.gender", "provider_personal.gender"),
+        ("applicant_sex_and_gender.sex", "person_1_overview.person_1_gender"),
+        ("person_1_overview.person_1_gender", "applicant_sex_and_gender.sex"),
+        ("applicant_contact.email", "primary_contact.email"),
+        ("primary_contact.email", "applicant_contact.email"),
+        ("provider_personal.ssn", "provider_ssn.ssn"),
+        ("provider_ssn.ssn", "provider_personal.ssn"),
+        ("recipient_social_security_number.ssn", "person_1_coverage.ssn"),
+        ("person_1_coverage.ssn", "recipient_social_security_number.ssn"),
+    ]:
+        if profile.application_answers.get(source):
+            derived.setdefault(target, profile.application_answers[source])
+
     if rel in _FAMILY_RELATIONSHIPS:
         derived["patient_is_family_member.is_family_member"] = "Yes"
     elif rel in {"Friend", "Neighbor"}:
         derived["patient_is_family_member.is_family_member"] = "No"
+
+    coverage = ctx.get("recipient.coverage_and_benefits")
+    coverage_list = coverage if isinstance(coverage, list) else []
+    coverage_known = bool(coverage_list) and "I'm not sure" not in coverage_list
 
     medicare_parts = ctx.get("recipient.medicare_parts")
     if isinstance(medicare_parts, list) and medicare_parts and "I'm not sure" not in medicare_parts:
@@ -173,35 +242,121 @@ def intake_derived_answers(profile: CaseProfile) -> dict[str, Any]:
             derived["medicare_part_b.has_part_b"] = "Yes" if has_b else "No"
             if has_a or has_b:
                 derived["person_1_coverage.medicare_enrolled"] = "Yes"
+    elif "Medicare" in coverage_list or profile.care_recipient.insurance == "medicare":
+        derived["person_1_coverage.medicare_enrolled"] = "Yes"
+    elif coverage_known:
+        derived["person_1_coverage.medicare_enrolled"] = "No"
 
-    recipient_phone = fact_value(profile, "recipient.phone")
-    if recipient_phone:
-        derived["ssn_and_phone.phone"] = recipient_phone
-        derived["recipient_contact.telephone"] = recipient_phone
-        derived["person_1_phones.person_1_primary_number"] = recipient_phone
+    if "Employer or private insurance" in coverage_list or "VA health care" in coverage_list:
+        derived["person_1_profile.other_health_insurance"] = "Yes"
+    elif "No health coverage" in coverage_list:
+        derived["person_1_profile.other_health_insurance"] = "No"
+
+    if "SSI" in coverage_list or "SSI" in profile.care_recipient.current_benefits:
+        derived["receives_ssi_ssp.receives_ssi_ssp"] = "Yes"
+    elif coverage_known:
+        derived["receives_ssi_ssp.receives_ssi_ssp"] = "No"
 
     statuses = ctx.get("recipient.program_statuses")
+    touched = ctx.get("recipient.programs_touched")
+    has_applied = ctx.get("case.has_applied_or_received")
     if isinstance(statuses, dict) and statuses.get("IHSS") in {"Currently receiving benefits", "Benefits stopped", "Renewal due"}:
         derived["past_ihss.received_ihss_before"] = "Yes"
+    elif has_applied == "No" or (has_applied == "Yes" and isinstance(touched, list) and touched and "IHSS" not in touched):
+        derived["past_ihss.received_ihss_before"] = "No"
 
     marital = ctx.get("recipient.marital_status")
     marital_map = {"Yes": "Married", "No": "Single", "Widowed": "Widowed"}
     if marital in marital_map:
         derived["person_1_details.marital_status"] = marital_map[marital]
 
+    living_setting = ctx.get("recipient.living_setting") or profile.care_recipient.living_setting
+    if living_setting in _HOUSED_LIVING_SETTINGS:
+        derived["person_1_overview.person_1_homeless"] = "No"
+
+    if ctx.get("recipient.pregnancy_postpartum") == "No" or (
+        profile.care_recipient.age is not None and not (10 <= profile.care_recipient.age <= 55)
+    ):
+        derived["person_1_details.pregnant"] = "No"
+
+    military = ctx.get("recipient.military_status")
+    if military in {"Surviving spouse of a veteran", "Dependent of a veteran"}:
+        derived["spouse_of_veteran.is_spouse_or_child_of_veteran"] = "Yes"
+        derived["person_1_profile.related_to_service_member"] = "Yes"
+        derived["person_1_citizenship_immigration.military_status"] = "Yes"
+    elif military == "Current active-duty service member" or (
+        military == "Veteran" and ctx.get("recipient.va_discharge_character") == "Honorable"
+    ):
+        derived["person_1_citizenship_immigration.military_status"] = "Yes"
+    elif military == "None of these":
+        derived["spouse_of_veteran.is_spouse_or_child_of_veteran"] = "No"
+        derived["person_1_citizenship_immigration.military_status"] = "No"
+
+    us_citizen = ctx.get("recipient.us_citizen")
+    if us_citizen is None:
+        us_citizen = profile.care_recipient.us_citizen
     citizenship = ctx.get("recipient.citizenship_residency")
-    if citizenship == "U.S. national":
+    if us_citizen is True or citizenship == "U.S. national":
         derived["person_1_citizenship.person_1_is_us_citizen"] = "Yes"
-    elif citizenship in {"Lawful permanent resident", "Another immigration status"}:
+    elif us_citizen is False or citizenship in {"Lawful permanent resident", "Another immigration status"}:
         derived["person_1_citizenship.person_1_is_us_citizen"] = "No"
+        if citizenship == "Lawful permanent resident":
+            derived["person_1_citizenship_immigration.immigration_status"] = "Lawful Permanent Resident"
+        else:
+            imm_detail = ctx.get("recipient.immigration_status_detail")
+            if imm_detail and imm_detail not in {"Another status", "I'm not sure", "Prefer not to answer"}:
+                derived["person_1_citizenship_immigration.immigration_status"] = imm_detail
 
     foster = ctx.get("recipient.foster_care_at_18")
     if foster in ("Yes", "No"):
         derived["person_1_foster_care.person_1_foster_care_yes_no"] = foster
 
+    conditions = ctx.get("recipient.condition_categories")
+    if isinstance(conditions, list) and conditions:
+        if any(c in _DISABILITY_CONDITIONS for c in conditions):
+            derived["person_1_health_coverage.person_1_disability"] = "Yes"
+        if "Blindness or significant vision loss" not in conditions:
+            derived["vision_status.recipient_blind"] = "No"
+            derived["vision_status.recipient_visually_impaired"] = "No"
+
     adl_needs = ctx.get("recipient.adl_needs")
-    if isinstance(adl_needs, list) and adl_needs and "None of these" not in adl_needs:
-        derived["person_1_health_coverage.person_1_long_term_care"] = "Yes"
+    if isinstance(adl_needs, list) and adl_needs:
+        real_adls = [a for a in adl_needs if a not in {"None of these", "I'm not sure"}]
+        if real_adls:
+            derived["person_1_health_coverage.person_1_long_term_care"] = "Yes"
+            derived["patient_requires_assistance.requires_assistance"] = "Yes"
+        elif "None of these" in adl_needs:
+            derived["person_1_health_coverage.person_1_long_term_care"] = "No"
+
+    if profile.household.size == 1:
+        derived["person_1_coverage.applying"] = "Yes"
+
+    tax_status = ctx.get("recipient.tax_filing_status")
+    if tax_status == "Yes, their own return":
+        derived["person_1_tax_info.plans_to_file"] = "Yes"
+    elif tax_status == "Yes, jointly with a spouse":
+        derived["person_1_tax_info.plans_to_file"] = "Yes"
+        derived["person_1_tax_info.filing_status"] = "Married filing jointly"
+    elif tax_status == "No":
+        derived["person_1_tax_info.plans_to_file"] = "No"
+
+    cg_claims = ctx.get("caregiver.claims_recipient")
+    other_claims = ctx.get("recipient.claimed_as_dependent")
+    if cg_claims is True:
+        derived["person_1_tax_info.claimed_as_dependent"] = "Yes"
+        if profile.caregiver.first_name:
+            derived["person_1_tax_info.taxpayer_first_name"] = profile.caregiver.first_name
+        if profile.caregiver.last_name:
+            derived["person_1_tax_info.taxpayer_last_name"] = profile.caregiver.last_name
+    elif other_claims == "Yes":
+        derived["person_1_tax_info.claimed_as_dependent"] = "Yes"
+    elif cg_claims is False and other_claims == "No":
+        derived["person_1_tax_info.claimed_as_dependent"] = "No"
+
+    if (profile.care_recipient.gross_monthly_income or 0) > 0 or (profile.household.reported_income_monthly or 0) > 0:
+        derived["anyone_on_application_has_income.has_income"] = "Yes"
+    elif profile.household.size == 1 and profile.care_recipient.gross_monthly_income == 0:
+        derived["anyone_on_application_has_income.has_income"] = "No"
 
     return derived
 

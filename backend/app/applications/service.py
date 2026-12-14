@@ -13,7 +13,7 @@ from pypdf import PdfWriter
 from app.forms.discovery import discover_fields, field_index
 from app.forms.filler import load_schema, pdf_path, resolve_fields, write_values
 from app.forms.plan_engine import determine_forms
-from app.applications.questions import (build_question, group_questions, grouped_values, merge_question, same_fact,
+from app.applications.questions import (answer_applies, build_question, group_questions, grouped_values, is_ruled_out, merge_question, same_fact,
                                          to_pdf_value)
 from app.applications.profile_facts import fact_questions, fact_value, intake_derived_answers, is_fact, program_facts
 from app.applications.state import AppQuestion, AppStatus, ApplicationState, get_app_state, save_app_state
@@ -25,9 +25,11 @@ from app.cases.models import CaseProfile
 
 PROGRAM_FORMS: dict[str, list[str]] = {
     "IHSS": ["soc-295", "soc-426a"],
-    "VA Caregiver Support": ["va-10-10cg"],
+    # The two bundled VA files are identical OHI certificates. Send applicants
+    # directly to the VA until matching application templates are available.
+    "VA Caregiver Support": [],
     "Medi-Cal": ["ccfrm604"],
-    "CHAMPVA": ["va-10-7959c"],
+    "CHAMPVA": [],
     "CFRA / FMLA": ["cfra-cert"],
     "IHSS Provider": ["soc-426", "soc-846", "soc-829"],
 }
@@ -166,6 +168,9 @@ def start_application(
         askable = {q.get("field", "") for q in needs} - {""}
         grouped, covered = group_questions(form_id, profile, askable)
         for question in grouped:
+            # County-assigned identifiers aren't needed to prepare a new IHSS application.
+            if program == "IHSS" and question.group_id == "ihss_case_number":
+                continue
             seen_fields |= set(question.fields)
             # Group ids are shared across forms, so one fact asked by two forms in the
             # same program becomes a single question that fills both.
@@ -198,6 +203,36 @@ def start_application(
                 continue
             questions.append(loose)
 
+    if state is not None and "ihss_provider_number.provider_number" in by_question_id:
+        # The former direct-deposit question now shares the provider enrollment answer.
+        old_number = state.answers.pop("provider_identifiers.provider_number", None)
+        if old_number:
+            state.answers.setdefault("ihss_provider_number.provider_number", old_number)
+
+    shared = {fact: fact_value(profile, fact) for fact in facts}
+    derived = intake_derived_answers(profile)
+    for q in questions:
+        if q.field_id in derived and _fits(q, derived[q.field_id]):
+            shared.setdefault(q.field_id, derived[q.field_id])
+    shared.update({q.field_id: profile.application_answers[q.field_id] for q in questions
+                   if q.field_id in profile.application_answers and _fits(q, profile.application_answers[q.field_id])})
+    profile_answers = {k: v for k, v in shared.items() if v not in (None, "", []) and k not in existing_answers}
+
+    # Drop follow-ups whose condition is already definitively ruled out by intake/derived answers
+    # (including parents resolved directly by resolve_fields, such as receives_ssi_ssp).
+    known_for_gating = {
+        **{k: v for k, v in derived.items() if v not in (None, "", [])},
+        **profile_answers,
+        **{k: v for k, v in existing_answers.items() if v not in (None, "", [])},
+    }
+    while True:
+        q_by_id = {q.field_id: q for q in questions}
+        editable_ids = {q.field_id for q in questions if q.field_id not in profile_answers}
+        kept = [q for q in questions if not is_ruled_out(q, q_by_id, known_for_gating, editable_ids)]
+        if len(kept) == len(questions):
+            break
+        questions = kept
+
     if state is None:
         state = ApplicationState(
             case_id=case_id,
@@ -218,13 +253,6 @@ def start_application(
 
     answers = {q.field_id: existing_answers[q.field_id] for q in questions
                if q.field_id in existing_answers and not is_fact(q.field_id)}
-    shared = {fact: fact_value(profile, fact) for fact in facts}
-    derived = intake_derived_answers(profile)
-    for q in questions:
-        if q.field_id in derived and _fits(q, derived[q.field_id]):
-            shared.setdefault(q.field_id, derived[q.field_id])
-    shared.update({q.field_id: profile.application_answers[q.field_id] for q in questions
-                   if q.field_id in profile.application_answers and _fits(q, profile.application_answers[q.field_id])})
     return {
         "program": program,
         "form_ids": form_ids,
@@ -232,7 +260,7 @@ def start_application(
         "total_fields": total_fields,
         "questions": [q.model_dump() for q in questions],
         "answers": answers,
-        "profile_answers": {k: v for k, v in shared.items() if v not in (None, "", []) and k not in answers},
+        "profile_answers": {k: v for k, v in profile_answers.items() if k in asked_ids},
     }
 
 
@@ -285,13 +313,15 @@ def submit_answers(
         if val not in (None, "", []) and _fits(q, val):
             effective_answers[q.field_id] = val
     effective_answers.update(state.answers)
+    active_answers = {key: value for key, value in effective_answers.items()
+                      if key in questions_by_id and answer_applies(questions_by_id[key], questions_by_id, effective_answers)}
 
     for form_id in form_ids:
         result = resolve_fields(form_id, profile)
         merged_values = dict(result.get("resolved", {}))
 
         form_fields = set(load_schema(form_id).get("fields") or {})
-        for field_id, raw in effective_answers.items():
+        for field_id, raw in active_answers.items():
             if is_fact(field_id):
                 continue  # read from the profile by resolve_fields
             question = questions_by_id.get(field_id)

@@ -15,6 +15,7 @@ const ACCEPT = "application/pdf,image/jpeg,image/png";
 /** The last document uploaded for a checklist item, kept for preview. */
 export interface DocumentUpload {
   browserOnly?: boolean;
+  id?: string;
   name: string;
   /** Original file/blob, kept so interrupted or failed checks can retry without re-picking. */
   file?: Blob;
@@ -41,13 +42,12 @@ export function needsReview({ nameMismatch, cardValidation }: Pick<DocumentUploa
 }
 
 /** A right-side panel for one checklist item: what it is, where to get it, and an upload field. */
-export function DocumentSidebar({ title, guide, upload, savedWithoutFile, confirmed = false, busy, onUpload, onDelete, onRetry, onConfirmChange, onClose }: {
+export function DocumentSidebar({ title, guide, upload, confirmed = false, busy, onUpload, onDelete, onRetry, onConfirmChange, onClose }: {
   title: string;
   /** What the document is and where to find it, when a guide matches. */
   guide?: DocumentGuide;
   /** The last file uploaded for this item, if any. */
   upload?: DocumentUpload;
-  savedWithoutFile?: boolean;
   /** Whether the user has confirmed a flagged document as the right file. */
   confirmed?: boolean;
   busy: boolean;
@@ -122,7 +122,7 @@ export function DocumentSidebar({ title, guide, upload, savedWithoutFile, confir
   }
 
   const uploadCompleted = Boolean(
-    upload && !upload.reading && !upload.readError && (!needsReview(upload) || confirmed),
+    upload?.id && !upload.reading && !upload.readError && (!needsReview(upload) || confirmed),
   );
 
   const triggerUploadButton = (
@@ -148,18 +148,13 @@ export function DocumentSidebar({ title, guide, upload, savedWithoutFile, confir
           </Button>
         </div>
 
-        {guide ? <DocumentGuideDetails guide={guide} /> : !savedWithoutFile && (
+        {guide ? <DocumentGuideDetails guide={guide} /> : !upload && (
           <p className="text-sm text-muted-foreground">Upload this document when you have it.</p>
         )}
 
         <div className="space-y-3">
           <input ref={inputRef} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1}
             aria-label={`Upload ${title}`} onChange={(e) => handleFiles(e.target.files)} />
-          {savedWithoutFile && (
-            <p className="text-sm text-muted-foreground">
-              Your checklist is complete for this item. To preview a file saved on another site, open that site in the original browser and move the file to your account when available.
-            </p>
-          )}
           {!upload && triggerUploadButton}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
@@ -173,7 +168,7 @@ export function DocumentSidebar({ title, guide, upload, savedWithoutFile, confir
                     <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
                   )
                 )}
-                {!upload.reading && !upload.readError && !needsReview(upload) && upload.acceptedFlash ? (
+                {uploadCompleted && upload.acceptedFlash ? (
                   <span className="min-w-0 flex-1 font-medium text-primary">Document accepted!</span>
                 ) : (
                   <span className="min-w-0 flex-1 truncate">{upload.name}</span>

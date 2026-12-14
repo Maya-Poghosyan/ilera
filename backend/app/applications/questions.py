@@ -8,7 +8,15 @@ from typing import Any, Optional
 
 from app.applications.state import AppQuestion
 from app.cases.models import CaseProfile
-from app.forms.groups import GroupInput, applies, is_profile_path, load_groups, load_skips, parse_condition, pdf_values
+from app.forms.groups import (
+    GroupInput,
+    applies,
+    is_profile_path,
+    load_groups,
+    load_skips,
+    parse_conditions,
+    pdf_values,
+)
 from app.forms.schema_store import load_schema
 
 
@@ -20,8 +28,10 @@ def _clean_label(text: str) -> str:
         if sep in text and text.lower().startswith("section"):
             text = text.split(sep, 1)[1]
             break
-    # The frontend marks optional fields itself, so a label saying so reads twice.
-    text = re.sub(r"[\s(]*\(?optional\)?[\s)]*$", "", text, flags=re.I)
+    # The frontend marks optional fields and select controls itself.
+    text = re.sub(r"\s*[—–-]\s*optional\s*\)$", ")", text, flags=re.I)
+    text = re.sub(r"\s*\(\s*optional\s*\)\s*$", "", text, flags=re.I)
+    text = re.sub(r"\s*\(\s*(?:select|choose|check)(?:\s+only)?\s+one\s*\)\s*$", "", text, flags=re.I)
     return text.strip()
 
 
@@ -74,16 +84,32 @@ def group_questions(
         if not targets:
             continue
         covered |= targets
+        # Some person blocks use their one schema condition for a follow-up.
+        # The household limit still applies, including to the relationship grid.
+        size = profile.household.size
+        age = profile.care_recipient.age
+        person = re.match(r"person_(\d+)_", group.id) if form_id == "ccfrm604" else None
+        if person and size is not None and int(person[1]) > size:
+            continue
+        if form_id == "ccfrm604" and group.id == "person_1_foster_care" and age is not None and not (18 <= age <= 26):
+            continue
+        if form_id == "soc-295" and group.id == "spouse":
+            if profile.answers.get("recipient.marital_status") in {"No", "Widowed", "Separated or divorced"}:
+                continue
         if not applies(group, profile):
             continue
-        parsed = parse_condition(group.applies_when or "")
+        clauses = parse_conditions(group.applies_when or "")
         ask_when = (
             group.applies_when
-            if parsed and not is_profile_path(parsed[0])
+            if clauses and not all(is_profile_path(c[0]) for c in clauses)
             else ""
         )
         # An input whose every box the profile already fills is not a question.
         asking = [i for i in group.inputs if set(i.target_fields()) & askable]
+        if form_id == "ccfrm604" and group.id == "household_relationships" and size is not None:
+            asking = [i for i in asking if all(int(n) <= size for n in re.findall(r"person_(\d+)", i.key))]
+        if form_id == "ccfrm604" and group.id == "person_1_profile" and age is not None and not (18 <= age <= 20):
+            asking = [i for i in asking if i.key != "ft_student"]
         if not asking:
             continue
         if group.opt_in:
@@ -119,10 +145,82 @@ def group_questions(
                     group_id=group.id,
                     group_prompt=group.prompt,
                     input=inp.key,
-                    ask_when=ask_when,
+                    ask_when=inp.ask_when or ask_when,
                 )
             )
     return questions, covered
+
+
+def _clause_applies(
+    parent: str,
+    op: str,
+    expected: Any,
+    questions: dict[str, AppQuestion],
+    answers: dict[str, Any],
+    seen: set[str],
+    *,
+    fallback_if_unknown: bool,
+) -> bool:
+    if parent in seen:
+        return False
+    value = answers.get(parent)
+    if value in (None, "", []):
+        return fallback_if_unknown if parent not in questions else False
+    values = value if isinstance(value, list) else [value]
+    matches = str(expected).casefold() in {str(v).casefold() for v in values}
+    if matches != (op == "=="):
+        return False
+    if parent not in questions:
+        return True
+    return _answer_applies_seen(questions[parent], questions, answers, seen | {parent})
+
+
+def _answer_applies_seen(
+    question: AppQuestion,
+    questions: dict[str, AppQuestion],
+    answers: dict[str, Any],
+    seen: set[str],
+) -> bool:
+    if not question.ask_when:
+        return True
+    clauses = parse_conditions(question.ask_when)
+    if not clauses:
+        return True
+    any_known = any(parent in questions or parent in answers for parent, _, _ in clauses)
+    if not any_known:
+        return True
+    return any(
+        _clause_applies(parent, op, expected, questions, answers, seen, fallback_if_unknown=len(clauses) == 1)
+        for parent, op, expected in clauses
+    )
+
+
+def answer_applies(question: AppQuestion, questions: dict[str, AppQuestion], answers: dict[str, Any]) -> bool:
+    """A saved follow-up must still have an active chain of parent answers at PDF fill time."""
+    return _answer_applies_seen(question, questions, answers, set())
+
+
+def is_ruled_out(
+    question: AppQuestion,
+    questions: dict[str, AppQuestion],
+    known_answers: dict[str, Any],
+    editable_ids: set[str],
+) -> bool:
+    """Whether a follow-up's condition is already definitively falsified by non-editable known answers."""
+    if not question.ask_when:
+        return False
+    clauses = parse_conditions(question.ask_when)
+    if not clauses:
+        return False
+    # If any clause depends on a question the user will actually answer on screen, it is not ruled out yet.
+    for parent, _, _ in clauses:
+        if parent in editable_ids:
+            return False
+    # Every clause parent is either prefilled/derived or absent from this form.
+    any_settled = any(parent in known_answers for parent, _, _ in clauses)
+    if not any_settled:
+        return False
+    return not answer_applies(question, questions, known_answers)
 
 
 def merge_question(existing: AppQuestion, addition: AppQuestion) -> None:

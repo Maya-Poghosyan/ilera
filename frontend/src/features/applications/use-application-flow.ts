@@ -158,6 +158,7 @@ export function useApplicationFlow(caseId: string | null) {
           ? previewPath(stored)
           : URL.createObjectURL(stored.file!);
         restoredUploads[stored.item] = {
+          id: "id" in stored ? stored.id : undefined,
           browserOnly: !accountItems.has(stored.item),
           name: stored.name,
           file: stored.file,
@@ -182,7 +183,7 @@ export function useApplicationFlow(caseId: string | null) {
       }
 
       // Skip questions already known from intake/profile or prior applications so Step 2 only asks what's new.
-      const remainingQuestions = result.questions.filter((q) => !(q.field_id in known));
+      const remainingQuestions = result.questions.map(q => ({ ...q, prefilled: q.field_id in known }));
 
       clearUploads();
       storedUploads.current = new Map(storedList.map(record => [record.item, record]));
@@ -193,16 +194,9 @@ export function useApplicationFlow(caseId: string | null) {
       setQuestions(remainingQuestions);
       loadedProgramRef.current = program;
       setErrors({});
-      const restoredChecked = new Set(app.ready_documents);
-      for (const stored of available) {
-        const isClean = !stored.reading && !stored.readError && !needsReview(stored);
-        if (stored.confirmed || isClean) {
-          restoredChecked.add(stored.item);
-        } else {
-          restoredChecked.delete(stored.item);
-        }
-      }
-      setDocumentChecks([...restoredChecked]);
+      setDocumentChecks(storedList.filter(record =>
+        !record.reading && !record.readError && (record.confirmed || !needsReview(record))
+      ).map(record => record.item));
       for (const pendingItem of resumeItems) {
         readDocument(program, pendingItem.file, session, {
           item: pendingItem.item,
@@ -408,7 +402,7 @@ export function useApplicationFlow(caseId: string | null) {
           }, 2200);
         }
         // A flagged document stays unticked until the caregiver reviews it and ticks it.
-        if (!accepted) untick(target.item);
+        if (!record || !accepted) untick(target.item);
         else tick(target.item);
       }
       setDocuments((prev) => prev.map((d) => d.id === id ? { id, name: d.name, status: "read", filled: blank.length, kept } : d));
@@ -479,7 +473,7 @@ export function useApplicationFlow(caseId: string | null) {
   function toggleDocumentChecked(item: string, selected: boolean) {
     const record = storedUploads.current.get(item);
     const toggle = () => selected ? tick(item) : untick(item);
-    if (!record) return toggle();
+    if (!record || uploads[item]?.readError || !needsReview(uploads[item])) return;
     if (uploads[item]?.reading) return;
     void run(async () => {
       const updated = { ...record, confirmed: selected };
@@ -562,8 +556,9 @@ export function useApplicationFlow(caseId: string | null) {
     if (!stepComplete) return setTriedToContinue(true);
     const { program } = activeApp;
     void run(async () => {
-      await save(program, { stage: questions.length ? "update_information" : "review_forms", ready_documents: documentChecks });
-      if (questions.length) {
+      const hasQuestions = visibleScreens(questions, answers).length > 0;
+      await save(program, { stage: hasQuestions ? "update_information" : "review_forms", ready_documents: [...completedUploads] });
+      if (hasQuestions) {
         setStepIndex(0);
         setErrors({});
         setFlow({ step: "questions", program, questions });
@@ -625,16 +620,17 @@ export function useApplicationFlow(caseId: string | null) {
   const previousStep = stepAt > 0 ? steps[stepAt - 1] : null;
   const nextStep = stepAt >= 0 && stepAt < steps.length - 1 ? steps[stepAt + 1] : null;
 
-  // Older checklists can have saved progress without a server copy of the file.
-  // A new checkbox tick alone cannot satisfy a mandatory upload.
-  const savedWithoutFile = new Set((activeApp?.ready_documents ?? []).filter(
-    (item) => !uploads[item] && documentChecks.includes(item),
-  ));
-  const documentsMissing = (activeApp?.required_documents ?? []).some((item) =>
-    !savedWithoutFile.has(item) && (!uploads[item] || uploads[item].reading || uploads[item].readError)
+  // Historical checklist ticks and browser previews are not storage receipts.
+  const completedUploads = new Set(documentChecks.filter(item => {
+    const upload = uploads[item];
+    return upload?.id && !upload.reading && !upload.readError;
+  }));
+  const documentsMissing = (activeApp?.required_documents ?? []).some(item =>
+    !uploads[item]?.id || uploads[item].reading || uploads[item].readError
   );
-  // Uploads with a flag the caregiver has yet to review. Ticking the item marks it reviewed.
-  const flaggedDocuments = Object.keys(uploads).filter((item) => needsReview(uploads[item]) && !documentChecks.includes(item));
+  const flaggedDocuments = Object.keys(uploads).filter(item =>
+    uploads[item].id && needsReview(uploads[item]) && !completedUploads.has(item)
+  );
   /**
    * Whether the current step is finished, which is what lets the application move forward.
    * Documents: every mandatory document has a file uploaded and no flag is left to review. Questions: every visible screen's
@@ -707,7 +703,7 @@ export function useApplicationFlow(caseId: string | null) {
     apps, recipientName, recipientCitizenshipStatus, loading: Boolean(caseId && loadedCase !== caseId), activeApp, flow, failure, busy,
     answers, errors, stepIndex, screens, currentScreen, checked: flow.step === "documents" ? documentChecks : checked, setChecked,
     filledFrom, documents, addDocuments, removeDocument: (id: string) => setDocuments((prev) => prev.filter((d) => d.id !== id)),
-    accountUploads, legacyCount: legacy.length, importLegacyUploads, savedWithoutFile, uploads, uploadFor, deleteUpload, retryUpload, toggleDocumentChecked, flaggedDocuments,
+    accountUploads, legacyCount: legacy.length, importLegacyUploads, completedUploads, uploads, uploadFor, deleteUpload, retryUpload, toggleDocumentChecked, flaggedDocuments,
     showMissing: triedToContinue && documentsMissing, showFlagged: triedToContinue && flaggedDocuments.length > 0,
     start, answer, next, continueFromDocuments, readingDocuments, download, followUp, saveFollowUps, updateStatus,
     previousStep, nextStep, currentStep: step, goToPreviousStep, goToNextStep, stepComplete,

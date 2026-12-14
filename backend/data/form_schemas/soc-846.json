@@ -49,8 +49,7 @@
           "fields": [
             "SOC 846 2"
           ],
-          "required": false,
-          "help": "Leave blank if you have not yet been assigned a provider number."
+          "required": false
         }
       ]
     }

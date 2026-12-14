@@ -243,8 +243,7 @@
             "SOC 873  5",
             "SOC 873  18"
           ],
-          "required": false,
-          "help": "Leave blank if you don't have a case number yet."
+          "required": false
         }
       ]
     }

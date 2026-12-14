@@ -73,6 +73,7 @@ class GroupInput(BaseModel):
     )
     required: bool = True
     help: str = ""
+    ask_when: str = ""  # A more specific follow-up within the same group.
 
     def target_fields(self) -> list[str]:
         """Every PDF field this input can write to, whichever answer is given."""
@@ -141,6 +142,20 @@ def parse_condition(expr: str) -> Optional[tuple[str, str, Any]]:
     if any(c in raw for c in "=<>"):
         return None
     return path, op, _literal(raw)
+
+
+def parse_conditions(expr: str) -> Optional[list[tuple[str, str, Any]]]:
+    """One or more simple conditions joined by `or`, or None if any clause is invalid."""
+    text = (expr or "").strip()
+    if not text:
+        return None
+    clauses: list[tuple[str, str, Any]] = []
+    for part in re.split(r"\s+or\s+", text, flags=re.I):
+        parsed = parse_condition(part)
+        if parsed is None:
+            return None
+        clauses.append(parsed)
+    return clauses or None
 
 
 def is_profile_path(path: str) -> bool:

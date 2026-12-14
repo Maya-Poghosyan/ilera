@@ -504,11 +504,67 @@ def test_start_and_submit_derive_known_intake_answers(monkeypatch):
     cfra = app_service.start_application("case-derived", "CFRA / FMLA", profile)
     assert cfra["profile_answers"]["patient_is_family_member.is_family_member"] == "Yes"
 
-    va = app_service.start_application("case-derived", "VA Caregiver Support", profile)
-    assert va["profile_answers"]["medicare_part_b.has_part_b"] == "No"
+    medi_cal = app_service.start_application("case-derived", "Medi-Cal", profile)
+    assert medi_cal["profile_answers"]["person_1_coverage.medicare_enrolled"] == "Yes"
 
     pdf_bytes = app_service.submit_answers("case-derived", "CFRA / FMLA", {}, profile)
     assert pdf_bytes.startswith(b"%PDF")
+
+
+def test_program_question_pruning_and_intake_derivation(monkeypatch):
+    profile = _ihss_profile()
+    profile.care_recipient.age = 75
+    profile.care_recipient.us_citizen = True
+    profile.care_recipient.living_setting = "Own home"
+    profile.care_recipient.current_benefits = []
+    profile.household.size = 1
+    profile.answers.update({
+        "caregiver.relationship": "Sibling",
+        "recipient.us_citizen": True,
+        "recipient.marital_status": "Widowed",
+        "recipient.living_setting": "Own home",
+        "recipient.tax_filing_status": "No",
+        "caregiver.claims_recipient": False,
+        "recipient.claimed_as_dependent": "No",
+        "recipient.condition_categories": ["Physical disability or mobility limitation"],
+        "recipient.adl_needs": ["Bathing or showering"],
+        "recipient.coverage_and_benefits": ["Medicare"],
+        "recipient.medicare_parts": ["Part A (hospital)", "Part B (medical)"],
+        "recipient.military_status": "None of these",
+        "case.has_applied_or_received": "No",
+    })
+    stored: dict[tuple[str, str], ApplicationState] = {}
+    monkeypatch.setattr(app_service, "get_app_state", lambda cid, prog: stored.get((cid, prog)))
+    monkeypatch.setattr(app_service, "save_app_state", lambda st: stored.__setitem__((st.case_id, st.program), st))
+
+    ihss = app_service.start_application("case-prune", "IHSS", profile)
+    ihss_ids = {q["field_id"] for q in ihss["questions"]}
+    assert ihss["profile_answers"]["past_ihss.received_ihss_before"] == "No"
+    assert ihss["profile_answers"]["provider_relationship.relationship"] == "Other"
+    assert ihss["profile_answers"]["provider_relationship_other.other_relationship"] == "Sibling"
+    assert ihss["profile_answers"]["vision_status.recipient_blind"] == "No"
+    # Follow-ups ruled out by intake/resolved answers must not be sent at all.
+    assert "ssi_ssp_living_arrangement.living_arrangement" not in ihss_ids
+    assert "past_ihss_details.last_ihss_date_and_county" not in ihss_ids
+    assert "spouse.spouse_name" not in ihss_ids
+    assert "communication_accommodations.notices_of_action_accommodation" not in ihss_ids
+
+    medical = app_service.start_application("case-prune", "Medi-Cal", profile)
+    med_ids = {q["field_id"] for q in medical["questions"]}
+    assert medical["profile_answers"]["person_1_citizenship.person_1_is_us_citizen"] == "Yes"
+    assert medical["profile_answers"]["person_1_overview.person_1_homeless"] == "No"
+    assert medical["profile_answers"]["person_1_details.pregnant"] == "No"
+    assert medical["profile_answers"]["person_1_health_coverage.person_1_disability"] == "Yes"
+    assert medical["profile_answers"]["person_1_tax_info.plans_to_file"] == "No"
+    assert medical["profile_answers"]["person_1_coverage.applying"] == "Yes"
+    # Age-ineligible, citizen-ineligible, and non-filer follow-ups are pruned.
+    assert "person_1_foster_care.person_1_foster_care_yes_no" not in med_ids
+    assert "person_1_profile.ft_student" not in med_ids
+    assert "person_1_citizenship_immigration.immigration_status" not in med_ids
+    assert "person_1_coverage.qualifies_free_part_a" not in med_ids
+    assert "primary_tax_filer_name.primary_first_name" not in med_ids
+    assert "certified_status_opt_in.wanted" in med_ids
+
 
 
 

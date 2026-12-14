@@ -112,7 +112,7 @@ def validate_fields(
 
 def validate_groups(schema: dict[str, Any], *, require_all_askable: bool = True) -> list[str]:
     """Validate `groups` and `skip_fields` against `fields` in a committed schema."""
-    from app.forms.groups import is_profile_path, load_groups, load_skips, parse_condition
+    from app.forms.groups import is_profile_path, load_groups, load_skips, parse_conditions
 
     fields = schema.get("fields") or {}
     groups = load_groups(schema)
@@ -121,7 +121,9 @@ def validate_groups(schema: dict[str, Any], *, require_all_askable: bool = True)
         return []
 
     allowed_paths = set(profile_paths())
-    answer_paths = {f"{g.id}.{i.key}" for g in groups for i in g.inputs}
+    answer_paths = {f"{g.id}.{i.key}" for g in groups for i in g.inputs} | {
+        f"{g.id}_opt_in.wanted" for g in groups if g.opt_in
+    }
     problems: list[str] = []
     claimed: dict[str, str] = {}
 
@@ -135,21 +137,35 @@ def validate_groups(schema: dict[str, Any], *, require_all_askable: bool = True)
 
     for group in groups:
         if group.applies_when:
-            parsed = parse_condition(group.applies_when)
-            if parsed is None:
+            clauses = parse_conditions(group.applies_when)
+            if clauses is None:
                 problems.append(
                     f'group "{group.id}": unparseable applies_when {group.applies_when!r}'
                 )
-            elif is_profile_path(parsed[0]):
-                if parsed[0] not in allowed_paths:
-                    problems.append(
-                        f'group "{group.id}": applies_when uses unknown profile path {parsed[0]!r}'
-                    )
-            elif parsed[0] not in answer_paths:
-                problems.append(
-                    f'group "{group.id}": applies_when uses unknown question path {parsed[0]!r}'
-                )
+            else:
+                for path, _, _ in clauses:
+                    if is_profile_path(path):
+                        if path not in allowed_paths:
+                            problems.append(
+                                f'group "{group.id}": applies_when uses unknown profile path {path!r}'
+                            )
+                    elif path not in answer_paths:
+                        problems.append(
+                            f'group "{group.id}": applies_when uses unknown question path {path!r}'
+                        )
         for inp in group.inputs:
+            if inp.ask_when:
+                clauses = parse_conditions(inp.ask_when)
+                if clauses is None:
+                    problems.append(
+                        f'group "{group.id}.{inp.key}": unparseable ask_when {inp.ask_when!r}'
+                    )
+                else:
+                    for path, _, _ in clauses:
+                        if not is_profile_path(path) and path not in answer_paths:
+                            problems.append(
+                                f'group "{group.id}.{inp.key}": ask_when uses unknown question path {path!r}'
+                            )
             for target in dict.fromkeys(inp.target_fields()):
                 if target not in fields:
                     problems.append(

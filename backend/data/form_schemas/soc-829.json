@@ -123,7 +123,6 @@
     {
       "id": "provider_dd_action",
       "prompt": "Are you enrolling in, changing, or cancelling direct deposit?",
-      "help": "Check only one option.",
       "inputs": [
         {
           "key": "dd_action",
@@ -158,15 +157,21 @@
     },
     {
       "id": "provider_identifiers",
-      "prompt": "What's your case number and provider number?",
+      "prompt": "IHSS case number",
       "inputs": [
         {
           "key": "case_number",
-          "label": "Case number",
+          "label": "IHSS case number",
           "fields": [
             "SOC 829 11"
           ]
-        },
+        }
+      ]
+    },
+    {
+      "id": "ihss_provider_number",
+      "prompt": "IHSS provider number",
+      "inputs": [
         {
           "key": "provider_number",
           "label": "Provider number",
@@ -210,8 +215,7 @@
           "label": "Routing number (9 digits)",
           "fields": [
             "SOC 829 15"
-          ],
-          "help": "Enter the 9-digit bank routing (ABA) number."
+          ]
         },
         {
           "key": "account_number",

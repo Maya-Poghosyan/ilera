@@ -12,6 +12,9 @@ from tests.factories import auth_headers, new_case, new_user
 
 
 class Blobs(dict):
+    def get_blob_client(self, key):
+        return SimpleNamespace(exists=lambda: key in self)
+
     def upload_blob(self, key, data, overwrite):
         assert not overwrite and key not in self
         self[key] = data
@@ -73,6 +76,10 @@ def test_owned_uploads(client, monkeypatch):
     assert len(blobs) == 1
     assert client.delete(f"{url}/{new_key}", headers=headers).status_code == 200
     assert not blobs
+    assert client.get(url, headers=headers).json() == []
+
+    missing = client.post(url, headers=headers, content=prefix + file).json()["id"]
+    blobs.delete_blob(missing)
     assert client.get(url, headers=headers).json() == []
 
     expired = client.post(url, headers=headers, content=prefix + file).json()["id"]

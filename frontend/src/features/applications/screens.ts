@@ -48,6 +48,9 @@ const GENERIC_INPUT_LABELS = new Set([
   "select one",
   "select",
   "choose one",
+  "choose one:",
+  "answer",
+  "select action",
 ]);
 
 /**
@@ -90,44 +93,55 @@ function toScreens(groups: AppQuestion[][]): AppQuestion[][][] {
   return screens;
 }
 
-/**
- * Whether a follow-up screen is worth showing, given what has been answered.
- *
- * The backend sends the "if yes, ..." parts of a form with an `ask_when` naming the
- * answer they depend on, e.g. `past_ihss.received_ihss_before == "Yes"`. An unmet
- * condition skips the screen. A condition nobody can answer — the question it names
- * isn't asked here — shows it, since an unasked question is a blank box on a
- * government form.
- */
-function shouldAsk(
-  group: AppQuestion[],
+function clauseApplies(
+  clause: string,
   answers: Answers,
-  asked: Set<string>
+  byId: Map<string, AppQuestion>,
+  seen: Set<string>,
+  fallbackIfUnknown: boolean,
 ): boolean {
-  const condition = group[0]?.ask_when;
-  if (!condition) return true;
-  const match = /^\s*([\w.]+)\s*(==|!=)\s*(.+?)\s*$/.exec(condition);
+  const match = /^\s*([\w.]+)\s*(==|!=)\s*(.+?)\s*$/.exec(clause);
   if (!match) return true;
   const [, path, op, rawExpected] = match;
+  if (seen.has(path)) return false;
   const answer = answers[path];
-  if (answer === undefined || answer === null || answer === "") {
-    // Still blank. A section the applicant hasn't opted into isn't shown while it is
-    // undecided — an appendix appears when they say it applies, not before.
-    return !asked.has(path);
+  if (answer == null || answer === "" || (Array.isArray(answer) && !answer.length)) {
+    return byId.has(path) ? false : fallbackIfUnknown;
   }
   const expected = rawExpected.replace(/^['"]|['"]$/g, "").toLowerCase();
-  const given = (Array.isArray(answer) ? answer : [answer]).map((v) =>
-    String(v).toLowerCase()
-  );
-  const matches = given.includes(expected);
-  return op === "==" ? matches : !matches;
+  const matches = (Array.isArray(answer) ? answer : [answer]).some(v => String(v).toLowerCase() === expected);
+  if (matches !== (op === "==")) return false;
+  const parent = byId.get(path);
+  if (!parent) return true;
+  const nextSeen = new Set(seen);
+  nextSeen.add(path);
+  return shouldAskSeen(parent, answers, byId, nextSeen);
 }
 
-/** The screens to show now: question groups packed onto pages, minus follow-ups whose condition
- * the answers so far rule out. */
+/** Follow the whole chain so a saved answer in a hidden section cannot reopen its children. */
+function shouldAskSeen(
+  question: AppQuestion,
+  answers: Answers,
+  byId: Map<string, AppQuestion>,
+  seen: Set<string>,
+): boolean {
+  const condition = question.ask_when?.trim();
+  if (!condition) return true;
+  const clauses = condition.split(/\s+or\s+/i);
+  const paths = clauses.map(c => /^\s*([\w.]+)\s*(?:==|!=)/.exec(c)?.[1]).filter((p): p is string => Boolean(p));
+  if (!paths.length) return true;
+  const anyKnown = paths.some(p => byId.has(p) || (answers[p] != null && answers[p] !== ""));
+  if (!anyKnown) return true;
+  return clauses.some(c => clauseApplies(c, answers, byId, seen, clauses.length === 1));
+}
+
+function shouldAsk(question: AppQuestion, answers: Answers, byId: Map<string, AppQuestion>): boolean {
+  return shouldAskSeen(question, answers, byId, new Set());
+}
+
 export function visibleScreens(questions: AppQuestion[], answers: Answers): AppQuestion[][][] {
-  const asked = new Set(questions.map((q) => q.field_id));
-  return toScreens(groupQuestions(questions))
-    .map((screen) => screen.filter((group) => shouldAsk(group, answers, asked)))
-    .filter((screen) => screen.length > 0);
+  const byId = new Map(questions.map(q => [q.field_id, q]));
+  return toScreens(groupQuestions(questions.filter(q => !q.prefilled)))
+    .map(screen => screen.map(group => group.filter(q => shouldAsk(q, answers, byId))).filter(group => group.length))
+    .filter(screen => screen.length);
 }

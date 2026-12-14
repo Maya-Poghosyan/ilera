@@ -61,6 +61,11 @@ def container():
                              ).get_container_client("application-uploads")
 
 
+def exists(blob_id):
+    # A checklist row can outlive a blob. Only a confirmed 404 counts as absent.
+    return container().get_blob_client(str(blob_id)).exists()
+
+
 def discard(blob_id):
     try:
         container().delete_blob(str(blob_id))
@@ -95,9 +100,10 @@ def store(scope, metadata, upload, previous):
             raise HTTPException(404, "case not found")
         rows = conn.execute("""SELECT slot, blob_id FROM application_uploads
             WHERE case_id=%s AND program=%s AND owner_id=%s AND expires_at > now()""", scope).fetchall()
-        if dict(rows).get(slot) != previous:
+        current = dict(rows).get(slot)
+        if current != previous and (previous is not None or exists(current)):
             raise HTTPException(409, "Document changed. Reload the application.")
-        if not previous and len(rows) >= 40:
+        if not current and len(rows) >= 40:
             raise HTTPException(409, "Upload limit reached")
         container().upload_blob(str(blob_id), payload, overwrite=False)
         conn.execute("""INSERT INTO application_uploads
@@ -149,7 +155,7 @@ def list_uploads(response: Response, scope=Depends(owner)):
         rows = conn.execute(f"""SELECT blob_id, mime, wrapped_key, metadata
             FROM application_uploads WHERE {_SCOPE}""", scope).fetchall()
     return [dict(json.loads(Fernet(unwrap(wrapped)).decrypt(bytes(data))),
-                 id=blob_id, type=mime) for blob_id, mime, wrapped, data in rows]
+                 id=blob_id, type=mime) for blob_id, mime, wrapped, data in rows if exists(blob_id)]
 
 
 def lookup(scope, blob_id):

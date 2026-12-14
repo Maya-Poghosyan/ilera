@@ -205,7 +205,6 @@
     {
       "id": "provider_mailing_address",
       "prompt": "If your mailing address is different from your home address, enter your mailing address (leave blank if same):",
-      "help": "Provide the street or P.O. Box, city, state and ZIP for mailing.",
       "opt_in": "Is your mailing address different from your home address?",
       "inputs": [
         {
@@ -251,8 +250,7 @@
           "label": "Social Security Number",
           "fields": [
             "SOC 426 Pg 3 14"
-          ],
-          "help": "Required for identity verification and authorization to work."
+          ]
         }
       ]
     },

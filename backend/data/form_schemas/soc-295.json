@@ -346,7 +346,14 @@
       },
       "label": "Household member 1: Other Relative (check if yes)",
       "type": "checkbox",
-      "check_when": ["Sibling", "Other relative", "Grandparent", "Grandchild", "Parent-in-law", "Child-in-law"],
+      "check_when": [
+        "Sibling",
+        "Other relative",
+        "Grandparent",
+        "Grandchild",
+        "Parent-in-law",
+        "Child-in-law"
+      ],
       "needs_user_input": true
     },
     "SOC 295 56": {
@@ -357,7 +364,10 @@
       },
       "label": "Household member 1: Non-Relative (check if yes)",
       "type": "checkbox",
-      "check_when": ["Friend or neighbor", "Unrelated person"],
+      "check_when": [
+        "Friend or neighbor",
+        "Unrelated person"
+      ],
       "needs_user_input": true
     },
     "SOC 295 57": {
@@ -416,7 +426,14 @@
       },
       "label": "Household member 2: Other Relative (check if yes)",
       "type": "checkbox",
-      "check_when": ["Sibling", "Other relative", "Grandparent", "Grandchild", "Parent-in-law", "Child-in-law"],
+      "check_when": [
+        "Sibling",
+        "Other relative",
+        "Grandparent",
+        "Grandchild",
+        "Parent-in-law",
+        "Child-in-law"
+      ],
       "needs_user_input": true
     },
     "SOC 295 63": {
@@ -427,7 +444,10 @@
       },
       "label": "Household member 2: Non-Relative (check if yes)",
       "type": "checkbox",
-      "check_when": ["Friend or neighbor", "Unrelated person"],
+      "check_when": [
+        "Friend or neighbor",
+        "Unrelated person"
+      ],
       "needs_user_input": true
     },
     "SOC 295 64": {
@@ -486,7 +506,14 @@
       },
       "label": "Household member 3: Other Relative (check if yes)",
       "type": "checkbox",
-      "check_when": ["Sibling", "Other relative", "Grandparent", "Grandchild", "Parent-in-law", "Child-in-law"],
+      "check_when": [
+        "Sibling",
+        "Other relative",
+        "Grandparent",
+        "Grandchild",
+        "Parent-in-law",
+        "Child-in-law"
+      ],
       "needs_user_input": true
     },
     "SOC 295 70": {
@@ -497,7 +524,10 @@
       },
       "label": "Household member 3: Non-Relative (check if yes)",
       "type": "checkbox",
-      "check_when": ["Friend or neighbor", "Unrelated person"],
+      "check_when": [
+        "Friend or neighbor",
+        "Unrelated person"
+      ],
       "needs_user_input": true
     },
     "SOC 295 71": {
@@ -556,7 +586,14 @@
       },
       "label": "Household member 4: Other Relative (check if yes)",
       "type": "checkbox",
-      "check_when": ["Sibling", "Other relative", "Grandparent", "Grandchild", "Parent-in-law", "Child-in-law"],
+      "check_when": [
+        "Sibling",
+        "Other relative",
+        "Grandparent",
+        "Grandchild",
+        "Parent-in-law",
+        "Child-in-law"
+      ],
       "needs_user_input": true
     },
     "SOC 295 77": {
@@ -567,7 +604,10 @@
       },
       "label": "Household member 4: Non-Relative (check if yes)",
       "type": "checkbox",
-      "check_when": ["Friend or neighbor", "Unrelated person"],
+      "check_when": [
+        "Friend or neighbor",
+        "Unrelated person"
+      ],
       "needs_user_input": true
     },
     "SOC 295 78": {
@@ -626,7 +666,14 @@
       },
       "label": "Household member 5: Other Relative (check if yes)",
       "type": "checkbox",
-      "check_when": ["Sibling", "Other relative", "Grandparent", "Grandchild", "Parent-in-law", "Child-in-law"],
+      "check_when": [
+        "Sibling",
+        "Other relative",
+        "Grandparent",
+        "Grandchild",
+        "Parent-in-law",
+        "Child-in-law"
+      ],
       "needs_user_input": true
     },
     "SOC 295 84": {
@@ -637,7 +684,10 @@
       },
       "label": "Household member 5: Non-Relative (check if yes)",
       "type": "checkbox",
-      "check_when": ["Friend or neighbor", "Unrelated person"],
+      "check_when": [
+        "Friend or neighbor",
+        "Unrelated person"
+      ],
       "needs_user_input": true
     },
     "SOC 295 85": {
@@ -1179,7 +1229,8 @@
             "Male": [
               "SOC 295 26"
             ]
-          }
+          },
+          "required": false
         }
       ]
     },
@@ -1222,7 +1273,8 @@
             "Decline to state": [
               "SOC 295 33"
             ]
-          }
+          },
+          "required": false
         }
       ]
     },
@@ -1367,7 +1419,7 @@
     },
     {
       "id": "spouse",
-      "prompt": "If you have a spouse, what is their full name, birthdate, and Social Security Number?",
+      "prompt": "Spouse",
       "inputs": [
         {
           "key": "spouse_name",
@@ -1395,7 +1447,7 @@
     },
     {
       "id": "household_member_1",
-      "prompt": "Household member 1 — what is this person's relationship to you, full name, birthdate, and Social Security Number?",
+      "prompt": "Household member 1",
       "applies_when": "household.size >= 2",
       "inputs": [
         {
@@ -1449,7 +1501,7 @@
     },
     {
       "id": "household_member_2",
-      "prompt": "Household member 2 — what is this person's relationship to you, full name, birthdate, and Social Security Number?",
+      "prompt": "Household member 2",
       "applies_when": "household.size >= 3",
       "inputs": [
         {
@@ -1503,7 +1555,7 @@
     },
     {
       "id": "household_member_3",
-      "prompt": "Household member 3 — what is this person's relationship to you, full name, birthdate, and Social Security Number?",
+      "prompt": "Household member 3",
       "applies_when": "household.size >= 4",
       "inputs": [
         {
@@ -1557,7 +1609,7 @@
     },
     {
       "id": "household_member_4",
-      "prompt": "Household member 4 — what is this person's relationship to you, full name, birthdate, and Social Security Number?",
+      "prompt": "Household member 4",
       "applies_when": "household.size >= 5",
       "inputs": [
         {
@@ -1611,7 +1663,7 @@
     },
     {
       "id": "household_member_5",
-      "prompt": "Household member 5 — what is this person's relationship to you, full name, birthdate, and Social Security Number?",
+      "prompt": "Household member 5",
       "applies_when": "household.size >= 6",
       "inputs": [
         {
@@ -1675,7 +1727,6 @@
             "SOC 295 89"
           ],
           "options": [
-            "Please choose one",
             "A. White",
             "B. Hispanic",
             "C. Black",
@@ -1710,7 +1761,6 @@
             "SOC 295 90"
           ],
           "options": [
-            "Please choose one",
             "1. American Sign Language (AMISLAN or ASL)",
             "2. Spanish - NOA will be issued in Spanish",
             "3. Cantonese",
@@ -1743,7 +1793,6 @@
             "30. Vietnamese"
           ],
           "option_values": {
-            "Please choose one": "Please choose one",
             "1. American Sign Language (AMISLAN or ASL)": "1. American Sign Language \r(AMISLAN or ASL)",
             "2. Spanish - NOA will be issued in Spanish": "2. Spanish - NOA will be issued in Spanish",
             "3. Cantonese": "3. Cantonese",
@@ -1784,7 +1833,6 @@
             "SOC 295 91"
           ],
           "options": [
-            "Please choose one",
             "1. American Sign Language (AMISLAN or ASL)",
             "2. Spanish - NOA will be issued in Spanish",
             "3. Cantonese",
@@ -1817,7 +1865,6 @@
             "30. Vietnamese"
           ],
           "option_values": {
-            "Please choose one": "Please choose one",
             "1. American Sign Language (AMISLAN or ASL)": "1. American Sign Language \r(AMISLAN or ASL)",
             "2. Spanish - NOA will be issued in Spanish": "2. Spanish - NOA will be issued in Spanish",
             "3. Cantonese": "3. Cantonese",
@@ -1854,7 +1901,7 @@
     },
     {
       "id": "vision_status",
-      "prompt": "Do you consider yourself blind or visually impaired?",
+      "prompt": "Vision",
       "inputs": [
         {
           "key": "recipient_blind",
@@ -1895,7 +1942,6 @@
     {
       "id": "communication_accommodations",
       "prompt": "If you are blind, which alternative formats do you prefer for each type of document?",
-      "help": "Choose one option for each document type. Providing this information will not affect eligibility.",
       "applies_when": "vision_status.recipient_blind == 'Yes'",
       "inputs": [
         {
@@ -1933,7 +1979,8 @@
           "fields": [
             "SOC 295 101"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "communication_accommodations.notices_of_action_accommodation == 'County Support'"
         },
         {
           "key": "ihss_required_forms_accommodation",
@@ -1970,7 +2017,8 @@
           "fields": [
             "SOC 295 107"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "communication_accommodations.ihss_required_forms_accommodation == 'County Support'"
         },
         {
           "key": "timesheets_accommodation",
@@ -2004,7 +2052,8 @@
           "fields": [
             "SOC 295 1010"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "communication_accommodations.timesheets_accommodation == 'Telephonic System'"
         },
         {
           "key": "timesheets_county_support_description",
@@ -2012,7 +2061,8 @@
           "fields": [
             "SOC 295 1013"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "communication_accommodations.timesheets_accommodation == 'County Support'"
         }
       ]
     },
@@ -2057,7 +2107,8 @@
           "fields": [
             "SOC 295 1021"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "notices_of_action_accommodation.notices_option == 'County Support'"
         }
       ]
     },
@@ -2102,7 +2153,8 @@
           "fields": [
             "SOC 295 1027"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "ihss_required_forms_accommodation.ihss_forms_option == 'County Support'"
         }
       ]
     },
@@ -2146,7 +2198,8 @@
           "fields": [
             "SOC 295 1030"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "timesheets_accommodation.timesheets_option == 'Telephonic System'"
         },
         {
           "key": "timesheets_county_support_details",
@@ -2155,7 +2208,8 @@
           "fields": [
             "SOC 295 1034"
           ],
-          "required": false
+          "required": false,
+          "ask_when": "timesheets_accommodation.timesheets_option == 'County Support'"
         }
       ]
     }

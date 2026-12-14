@@ -70,6 +70,7 @@ export interface ApplicationEntry {
 // <QuestionField> with no adapter. Extra keys (form_id/fields/interpret) are
 // backend metadata the renderer ignores.
 export interface AppQuestion {
+  prefilled?: boolean;
   field_id: string;
   text: string;
   type: FieldType;

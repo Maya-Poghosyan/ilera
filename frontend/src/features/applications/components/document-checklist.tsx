@@ -12,9 +12,9 @@ export interface ChecklistItem {
  * A checklist of documents. Each row has a checkbox and opens a details panel when clicked.
  * Mandatory and optional documents use the same row, so they read and behave the same.
  */
-export function DocumentChecklist({ items, checked, completed, flagged, disabled, onToggle, onOpen }: {
+export function DocumentChecklist({ items, reviewable, completed, flagged, disabled, onToggle, onOpen }: {
   items: ChecklistItem[];
-  checked: string[];
+  reviewable: Set<string>;
   /** Keys whose upload is completed cleanly (or confirmed after review). */
   completed?: Set<string>;
   /** Keys whose uploaded document has a validation or name-mismatch flag. */
@@ -35,8 +35,8 @@ export function DocumentChecklist({ items, checked, completed, flagged, disabled
               type="checkbox"
               className="size-4 shrink-0 accent-primary"
               aria-label={item.label}
-              checked={checked.includes(item.key)}
-              disabled={disabled}
+              checked={isCompleted}
+              disabled={disabled || !reviewable.has(item.key)}
               onChange={(event) => onToggle(item.key, event.target.checked)}
             />
             <button type="button" onClick={() => onOpen(item.key)}

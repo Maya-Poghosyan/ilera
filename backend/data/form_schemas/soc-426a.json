@@ -176,16 +176,14 @@
     },
     {
       "id": "provider_personal",
-      "prompt": "Provider's Social Security number, gender, and the date they will start providing services",
-      "help": "The SSN is required to verify identity and work authorization.",
+      "prompt": "Provider details",
       "inputs": [
         {
           "key": "ssn",
           "label": "Provider's Social Security number",
           "fields": [
             "pg1-8"
-          ],
-          "help": "Enter numbers only."
+          ]
         },
         {
           "key": "gender",
@@ -216,7 +214,6 @@
     {
       "id": "provider_relationship",
       "prompt": "What is the provider's relationship to the recipient?",
-      "help": "Choose the one that best describes the provider's relationship.",
       "inputs": [
         {
           "key": "relationship",
@@ -236,6 +233,18 @@
             ],
             "Guardian": [
               "Pg1_14"
+            ],
+            "Parent": [
+              "pg1_10"
+            ],
+            "Child": [
+              "Pg 1_11"
+            ],
+            "Spouse/Domestic Partner": [
+              "Pg1_12"
+            ],
+            "Other": [
+              "Pg1_16"
             ]
           }
         }
@@ -258,7 +267,6 @@
     {
       "id": "authorized_representative_acknowledgment",
       "prompt": "If an authorized representative signed for you, provide their printed name and the date they signed",
-      "help": "Only complete this if someone is signing on your behalf.",
       "opt_in": "Did an authorized representative sign for you?",
       "inputs": [
         {
