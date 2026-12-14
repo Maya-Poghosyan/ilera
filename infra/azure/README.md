@@ -38,7 +38,7 @@ ileracare.app ─▶ ilera-web-prod-eastus2 ─▶ api.ileracare.app ─▶ iler
 | Resource | Purpose |
 |---|---|
 | `ilera-pg` | PostgreSQL 16 (Burstable B1ms, 32 GB, pgvector). Every record the app keeps plus the RAG index (`rag_chunks`). Public access disabled; reached through `ilera-pg-endpoint` |
-| `ilerastorage` | Blob storage: `forms` (government PDF templates), `reference-guides` (public guides), plus the Functions app's packages, hosts and task-hub containers |
+| `ilerastorage` | Blob storage: `forms` (government PDF templates), `reference-guides` (public guides), private `application-uploads` (encrypted checklist documents), plus the Functions app's packages, hosts and task-hub containers |
 | `ileratfstate` | Terraform remote state (`tfstate` container) |
 | `ilera-email-01a341d5` | Key Vault (RBAC, purge protection): Microsoft OAuth client secret and the mailbox-token encryption key |
 
@@ -87,3 +87,25 @@ ileracare.app ─▶ ilera-web-prod-eastus2 ─▶ api.ileracare.app ─▶ iler
   tokens first.
 - **HIPAA:** the Microsoft BAA covers these services. Confirm the abuse-monitoring opt-out flag on
   `ilera-resource` and request it for `ilera-documents-openai`.
+
+### Application checklist uploads
+
+Apply the reviewed `oauth/uploads.tf` plan before rolling out the API and web images.
+The API uses `UPLOADS_BLOB_ACCOUNT_URL=https://ilerastorage.blob.core.windows.net` and its
+system-assigned identity. The new contributor grant is scoped to `application-uploads`.
+The dedicated Key Vault secret
+`ilera-application-uploads-key` wraps a separate random key for each file. Keep old key
+versions available until all files they protect have expired.
+
+Use `application-uploads/<uuid>` for encrypted files. Keep names, program names and
+account identifiers out of blob paths. The existing `forms/<agency>/` and
+`reference-guides/<jurisdiction>/` paths stay unchanged. The storage management policy
+is account-wide. Preserve any other rules if added outside Terraform before applying.
+Its only new rule matches `application-uploads/` including the trailing slash.
+Access expires after 90 days. The daily purge removes expired database rows and Azure
+lifecycle removes expired ciphertext, including orphaned blobs. Explicit removal or
+replacement drops the wrapped key immediately and requests blob deletion.
+
+Verify a synthetic upload, preview, replacement and deletion using two browser sessions
+on the same account. Check access from another account is denied. Old browser files
+must be imported on the original site and browser via **Move documents to my account**.
