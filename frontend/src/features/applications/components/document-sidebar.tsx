@@ -3,6 +3,7 @@
 import { AlertTriangle, CheckCircle2, FileText, Loader2, Trash2, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { downloadUpload } from "@/features/applications/upload-storage";
 import type { CardValidation, NameMismatch } from "@/features/applications/api";
 import { DocumentGuideDetails } from "@/features/applications/components/document-guide-item";
 import type { Answers } from "@/features/intake/schema";
@@ -13,6 +14,7 @@ const ACCEPT = "application/pdf,image/jpeg,image/png";
 
 /** The last document uploaded for a checklist item, kept for preview. */
 export interface DocumentUpload {
+  browserOnly?: boolean;
   name: string;
   /** Original file/blob, kept so interrupted or failed checks can retry without re-picking. */
   file?: Blob;
@@ -39,12 +41,13 @@ export function needsReview({ nameMismatch, cardValidation }: Pick<DocumentUploa
 }
 
 /** A right-side panel for one checklist item: what it is, where to get it, and an upload field. */
-export function DocumentSidebar({ title, guide, upload, confirmed = false, busy, onUpload, onDelete, onRetry, onConfirmChange, onClose }: {
+export function DocumentSidebar({ title, guide, upload, savedWithoutFile, confirmed = false, busy, onUpload, onDelete, onRetry, onConfirmChange, onClose }: {
   title: string;
   /** What the document is and where to find it, when a guide matches. */
   guide?: DocumentGuide;
   /** The last file uploaded for this item, if any. */
   upload?: DocumentUpload;
+  savedWithoutFile?: boolean;
   /** Whether the user has confirmed a flagged document as the right file. */
   confirmed?: boolean;
   busy: boolean;
@@ -145,13 +148,18 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
           </Button>
         </div>
 
-        {guide ? <DocumentGuideDetails guide={guide} /> : (
+        {guide ? <DocumentGuideDetails guide={guide} /> : !savedWithoutFile && (
           <p className="text-sm text-muted-foreground">Upload this document when you have it.</p>
         )}
 
         <div className="space-y-3">
           <input ref={inputRef} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1}
             aria-label={`Upload ${title}`} onChange={(e) => handleFiles(e.target.files)} />
+          {savedWithoutFile && (
+            <p className="text-sm text-muted-foreground">
+              Your checklist is complete for this item. To preview a file saved on another site, open that site in the original browser and move the file to your account when available.
+            </p>
+          )}
           {!upload && triggerUploadButton}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
@@ -175,7 +183,8 @@ export function DocumentSidebar({ title, guide, upload, confirmed = false, busy,
                   <Trash2 aria-hidden="true" />
                 </Button>
               </div>
-              <DocumentPreview upload={upload} />
+              {upload.browserOnly && <p className="text-sm text-muted-foreground">Saved only in this browser on this site.</p>}
+              <DocumentPreview key={upload.previewUrl} upload={upload} />
               {upload.readError && (
                 <div role="alert" className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
                   <p>{upload.readError}</p>
@@ -276,15 +285,33 @@ function AcceptFlaggedCheckbox({ confirmed, busy, onChange }: {
 
 /** A preview of the uploaded file: images inline, PDFs and other types as an icon. */
 function DocumentPreview({ upload }: { upload: DocumentUpload }) {
+  const [url, setUrl] = useState(upload.file ? upload.previewUrl : "");
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (upload.file) return;
+    const controller = new AbortController();
+    let objectUrl: string | undefined;
+    void downloadUpload(upload.previewUrl, controller.signal).then(file => {
+      if (controller.signal.aborted) return;
+      objectUrl = URL.createObjectURL(file);
+      setUrl(objectUrl);
+    }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [upload.file, upload.previewUrl]);
+  if (failed) return <p role="alert">Could not open the preview. Reopen the document to try again.</p>;
+  if (!url) return <p role="status">Loading preview…</p>;
   if (upload.type.startsWith("image/")) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={upload.previewUrl} alt={`Preview of ${upload.name}`}
+      <img src={url} alt={`Preview of ${upload.name}`}
         className="max-h-80 w-full rounded-lg border object-contain" />
     );
   }
   if (upload.type === "application/pdf") {
-    return <iframe src={`${upload.previewUrl}#toolbar=0&navpanes=0`} title={`Preview of ${upload.name}`}
+    return <iframe src={`${url}#toolbar=0&navpanes=0`} title={`Preview of ${upload.name}`}
       className="h-80 w-full rounded-lg border" />;
   }
   return (

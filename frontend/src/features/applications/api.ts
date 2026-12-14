@@ -4,6 +4,7 @@ import type { AppStatus, ApplicationEntry, ApplicationStage, ApprovalDetails, St
 
 export function listApplications(caseId: string): Promise<{
   applications: ApplicationEntry[];
+  account_uploads?: boolean;
   recipient_name?: string | null;
   recipient_citizenship_status?: string | null;
 }> {

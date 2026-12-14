@@ -89,7 +89,12 @@ def test_soc295_autofills_contact_ssi_roster_and_skips_absent_household_slots():
     assert "SOC 295 57" not in askable  # no other household members
     assert "SOC 295 39" not in askable and "SOC 295 40" not in askable
 
-    questions, _ = group_questions("soc-295", profile, askable)
+    questions, covered = group_questions("soc-295", profile, askable)
+    assert {"SOC 295 3", "SOC 295 4"} <= covered
+    assert all(q.group_id != "application_details" for q in questions)
+    ssn = next(q for q in questions if q.group_id == "recipient_social_security_number")
+    assert ssn.text == ssn.group_prompt == "Full 9-digit Social Security number"
+    assert not ssn.why_this_matters
     comm = next(q for q in questions if q.group_id == "communication_accommodations")
     assert comm.ask_when == "vision_status.recipient_blind == 'Yes'"
 

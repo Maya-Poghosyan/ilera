@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import health
 from app.accounts import routes as accounts
 from app.applications import routes as applications
+from app.applications import uploads
 from app.calendar import routes as calendar
 from app.cases import routes as cases
 from app.core.config import get_settings, require_for
@@ -44,5 +45,5 @@ app.add_middleware(
 
 # Order matters where paths overlap (e.g. /api/reminders/templates before /api/reminders/{id}).
 for feature in (accounts, eligibility, email, email_notifications, intake_documents, health, cases, forms,
-                reference_guides, reminders, applications, preferences, calendar, records):
+                reference_guides, reminders, applications, uploads, preferences, calendar, records):
     app.include_router(feature.router)

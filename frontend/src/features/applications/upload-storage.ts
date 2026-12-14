@@ -1,12 +1,14 @@
+import { request } from "@/lib/http";
 import type { CardValidation, NameMismatch } from "@/features/applications/api";
 import type { Answers } from "@/features/intake/schema";
 
-/** Client-side persisted upload for one application checklist slot (Zero-PHI: never stored on server). */
+/** A checklist slot downloaded through the authenticated API. */
 export interface StoredApplicationUpload {
+  id: string;
   caseId: string;
   program: string;
   item: string;
-  file: Blob;
+  file?: Blob;
   name: string;
   type: string;
   reading: boolean;
@@ -52,32 +54,66 @@ async function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectSt
   }
 }
 
+// Read-only migration source. Never copy a local file to the account without consent.
+export async function legacyUploads(caseId: string, program: string) {
+  if (!hasIndexedDb() || (indexedDB.databases && !(await indexedDB.databases()).some(db => db.name === DB_NAME))) return [];
+  return transact<NewUpload[]>("readonly", store => store.index("by-app").getAll([caseId, program]));
+}
+
+export function removeLegacyUpload(caseId: string, program: string, item: string) {
+  return transact("readwrite", store => store.delete([caseId, program, item]));
+}
+
+function path(caseId: string, program: string) {
+  return `/api/applications/${encodeURIComponent(caseId)}/${encodeURIComponent(program)}/uploads`;
+}
+
+type NewUpload = Omit<StoredApplicationUpload, "id"> & { file: Blob };
+
+function metadata(record: Omit<StoredApplicationUpload, "id">) {
+  const { item, name, reading, filled, pages, nameMismatch, cardValidation, readError, confirmed } = record;
+  return JSON.stringify({ item, name, reading, filled, pages, nameMismatch, cardValidation, readError, confirmed });
+}
+
 export async function listApplicationUploads(caseId: string, program: string): Promise<StoredApplicationUpload[]> {
-  if (!hasIndexedDb()) return [];
-  return transact<StoredApplicationUpload[]>("readonly", (store) => store.index("by-app").getAll([caseId, program]));
+  const url = path(caseId, program);
+  const records = await request<Omit<StoredApplicationUpload, "file" | "caseId" | "program">[]>(url);
+  return Promise.all(records.map(async record => {
+    // Download original bytes only for interrupted checks or retries. Other files load on preview.
+    const file = record.reading || record.readError
+      ? await downloadUpload(`${url}/${record.id}`) : undefined;
+    return { ...record, caseId, program, file };
+  }));
 }
 
-export async function saveApplicationUpload(record: StoredApplicationUpload): Promise<void> {
-  if (!hasIndexedDb()) return;
-  await transact("readwrite", (store) => store.put({ ...record, updatedAt: record.updatedAt ?? Date.now() }));
+export function previewPath(record: StoredApplicationUpload) {
+  return `${path(record.caseId, record.program)}/${record.id}`;
 }
 
-export async function updateApplicationUploadConfirmation(
-  caseId: string,
-  program: string,
-  item: string,
-  confirmed: boolean,
-): Promise<void> {
-  if (!hasIndexedDb()) return;
-  const existing = await transact<StoredApplicationUpload | undefined>(
-    "readonly",
-    (store) => store.get([caseId, program, item]),
-  );
-  if (!existing) return;
-  await saveApplicationUpload({ ...existing, confirmed, updatedAt: Date.now() });
+export async function downloadUpload(url: string, signal?: AbortSignal) {
+  const response = await fetch(url, { cache: "no-store", signal });
+  if (!response.ok) throw new Error("Document unavailable");
+  return response.blob();
 }
 
-export async function deleteApplicationUpload(caseId: string, program: string, item: string): Promise<void> {
-  if (!hasIndexedDb()) return;
-  await transact("readwrite", (store) => store.delete([caseId, program, item]));
+export async function saveApplicationUpload(record: NewUpload, previous?: string): Promise<StoredApplicationUpload> {
+  const json = new TextEncoder().encode(metadata(record));
+  const prefix = new ArrayBuffer(4);
+  new DataView(prefix).setUint32(0, json.length);
+  const url = path(record.caseId, record.program);
+  const { id } = await request<{ id: string }>(previous ? `${url}?previous=${previous}` : url, {
+    method: "POST", headers: { "content-type": "application/octet-stream" },
+    body: new Blob([prefix, json, record.file]),
+  });
+  return { ...record, id };
+}
+
+export async function updateApplicationUpload(record: StoredApplicationUpload) {
+  await request(`${path(record.caseId, record.program)}/${record.id}`, {
+    method: "PATCH", body: metadata(record),
+  });
+}
+
+export async function deleteApplicationUpload(record: StoredApplicationUpload) {
+  await request(`${path(record.caseId, record.program)}/${record.id}`, { method: "DELETE" });
 }

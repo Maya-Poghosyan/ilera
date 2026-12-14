@@ -109,6 +109,20 @@ CREATE TABLE IF NOT EXISTS applications (
     PRIMARY KEY (case_id, program)
 );
 
+CREATE TABLE IF NOT EXISTS application_uploads (
+    case_id text NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+    program text NOT NULL,
+    owner_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    slot text NOT NULL,
+    blob_id uuid NOT NULL UNIQUE,
+    mime text NOT NULL,
+    wrapped_key text NOT NULL,
+    metadata bytea NOT NULL,
+    expires_at timestamptz NOT NULL DEFAULT now() + interval '90 days',
+    PRIMARY KEY (case_id, program, owner_id, slot)
+);
+CREATE INDEX IF NOT EXISTS application_uploads_expiry ON application_uploads (expires_at);
+
 CREATE TABLE IF NOT EXISTS preferences (
     case_id    text PRIMARY KEY,
     doc        jsonb NOT NULL,

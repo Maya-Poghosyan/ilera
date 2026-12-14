@@ -38,7 +38,7 @@ def _vault() -> Iterator:
             yield client
 
 
-def encrypt_field(plaintext: str) -> str:
+def encrypt_field(plaintext: str, *, key_name: str | None = None) -> str:
     """A versioned ciphertext envelope for `plaintext`. Never store the plaintext itself.
 
     Fails closed, by design: if the vault is unreachable or the key is missing, this raises
@@ -51,14 +51,14 @@ def encrypt_field(plaintext: str) -> str:
 
     try:
         with _vault() as client:
-            secret = client.get_secret(get_settings().ssn_encryption_key_name)
+            secret = client.get_secret(key_name or get_settings().ssn_encryption_key_name)
         ciphertext = Fernet(secret.value.encode()).encrypt(plaintext.encode()).decode()
         return json.dumps({"key_version": secret.properties.version, "ciphertext": ciphertext})
     except Exception:
         raise FieldCryptoError("The secure value could not be sealed") from None
 
 
-def decrypt_field(envelope: str) -> str:
+def decrypt_field(envelope: str, *, key_name: str | None = None) -> str:
     """The plaintext for an envelope produced by `encrypt_field`. Decrypt only at point of use."""
     from cryptography.fernet import Fernet
 
@@ -67,7 +67,7 @@ def decrypt_field(envelope: str) -> str:
         if not sealed.get("key_version"):
             raise ValueError("missing key version")
         with _vault() as client:
-            secret = client.get_secret(get_settings().ssn_encryption_key_name, sealed["key_version"])
+            secret = client.get_secret(key_name or get_settings().ssn_encryption_key_name, sealed["key_version"])
         return Fernet(secret.value.encode()).decrypt(sealed["ciphertext"].encode()).decode()
     except Exception:
         raise FieldCryptoError("The secure value could not be opened") from None

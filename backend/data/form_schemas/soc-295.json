@@ -1065,39 +1065,15 @@
   },
   "groups": [
     {
-      "id": "application_details",
-      "prompt": "Date you are submitting this application, and the case number if you already have one",
-      "inputs": [
-        {
-          "key": "date_of_application",
-          "label": "Date of Application",
-          "type": "date",
-          "fields": [
-            "SOC 295 3"
-          ]
-        },
-        {
-          "key": "case_number",
-          "label": "Case Number (if known)",
-          "fields": [
-            "SOC 295 4"
-          ],
-          "required": false,
-          "help": "If you don't know your case number yet, leave this blank."
-        }
-      ]
-    },
-    {
       "id": "recipient_social_security_number",
-      "prompt": "Social Security Number",
+      "prompt": "Full 9-digit Social Security number",
       "inputs": [
         {
           "key": "ssn",
-          "label": "Social Security Number",
+          "label": "Full 9-digit Social Security number",
           "fields": [
             "SOC 295 6"
-          ],
-          "help": "Provide your full Social Security Number."
+          ]
         }
       ]
     },
@@ -1107,12 +1083,11 @@
       "inputs": [
         {
           "key": "telephone",
-          "label": "Telephone",
+          "label": "Telephone number with area code",
           "fields": [
             "SOC 295 11"
           ],
-          "required": false,
-          "help": "Include area code."
+          "required": false
         },
         {
           "key": "email",
@@ -1958,8 +1933,7 @@
           "fields": [
             "SOC 295 101"
           ],
-          "required": false,
-          "help": "Describe the county support you need (only if you chose County Support above)."
+          "required": false
         },
         {
           "key": "ihss_required_forms_accommodation",
@@ -1996,8 +1970,7 @@
           "fields": [
             "SOC 295 107"
           ],
-          "required": false,
-          "help": "Describe the county support you need (only if you chose County Support above)."
+          "required": false
         },
         {
           "key": "timesheets_accommodation",
@@ -2031,8 +2004,7 @@
           "fields": [
             "SOC 295 1010"
           ],
-          "required": false,
-          "help": "Enter the 4-digit RAN if you selected the Telephonic System."
+          "required": false
         },
         {
           "key": "timesheets_county_support_description",
@@ -2040,15 +2012,13 @@
           "fields": [
             "SOC 295 1013"
           ],
-          "required": false,
-          "help": "Describe the county support you need (only if you chose County Support above)."
+          "required": false
         }
       ]
     },
     {
       "id": "notices_of_action_accommodation",
       "prompt": "For Notices of Action, what accommodation (if any) do you need?",
-      "help": "Choose the single option that applies. If you choose County Support, describe what you need in the text box.",
       "applies_when": "vision_status.recipient_visually_impaired == Yes",
       "inputs": [
         {
@@ -2087,15 +2057,13 @@
           "fields": [
             "SOC 295 1021"
           ],
-          "required": false,
-          "help": "Only complete this if you selected County Support above."
+          "required": false
         }
       ]
     },
     {
       "id": "ihss_required_forms_accommodation",
       "prompt": "For IHSS required forms, what accommodation (if any) do you need?",
-      "help": "Choose the single option that applies. If you choose County Support, describe what you need in the text box.",
       "applies_when": "vision_status.recipient_visually_impaired == Yes",
       "inputs": [
         {
@@ -2134,15 +2102,13 @@
           "fields": [
             "SOC 295 1027"
           ],
-          "required": false,
-          "help": "Only complete this if you selected County Support above."
+          "required": false
         }
       ]
     },
     {
       "id": "timesheets_accommodation",
       "prompt": "For Timesheets, what accommodation (if any) do you need?",
-      "help": "Choose the single option that applies. If you choose Telephonic System, provide the 4‑digit RAN. If you choose County Support, describe the requested support (include blind‑only services if applicable).",
       "applies_when": "vision_status.recipient_visually_impaired == Yes",
       "inputs": [
         {
@@ -2180,8 +2146,7 @@
           "fields": [
             "SOC 295 1030"
           ],
-          "required": false,
-          "help": "Enter the 4-digit RAN if you selected the Telephonic System."
+          "required": false
         },
         {
           "key": "timesheets_county_support_details",
@@ -2190,13 +2155,20 @@
           "fields": [
             "SOC 295 1034"
           ],
-          "required": false,
-          "help": "Only complete this if you selected County Support above."
+          "required": false
         }
       ]
     }
   ],
   "skip_fields": [
+    {
+      "field": "SOC 295 3",
+      "reason": "Submission date is unknown during preparation."
+    },
+    {
+      "field": "SOC 295 4",
+      "reason": "Leave the case number blank during preparation."
+    },
     {
       "field": "SOC 295 1049",
       "reason": "Agency use only — Medi-Cal Aid Code (for staff)"

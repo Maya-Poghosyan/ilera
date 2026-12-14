@@ -1,10 +1,32 @@
 import type { Answers } from "@/features/intake/schema";
 import type { AppQuestion } from "@/features/applications/types";
 
+// Older API versions still send the original SOC 295 questions to resumed applications.
+function normalizeQuestion(q: AppQuestion): AppQuestion | null {
+  if (q.form_id?.toLowerCase() !== "soc-295") return q;
+  switch (q.field_id) {
+    case "application_details.date_of_application":
+    case "application_details.case_number":
+      return null;
+    case "recipient_social_security_number.ssn": {
+      const label = "Full 9-digit Social Security number";
+      return { ...q, group_prompt: label, text: label, why_this_matters: "" };
+    }
+    case "applicant_contact.telephone":
+      return { ...q, text: "Telephone number with area code", why_this_matters: "" };
+  }
+  if (/^(Describe the county support|Only complete this if you selected County Support|Enter the 4-digit RAN|Choose the single option that applies)/.test(q.why_this_matters ?? "")) {
+    return { ...q, why_this_matters: "" };
+  }
+  return q;
+}
+
 /** The inputs the backend put under one `group_id`: one thing a person knows. */
 function groupQuestions(questions: AppQuestion[]): AppQuestion[][] {
   const groups: AppQuestion[][] = [];
-  for (const question of questions) {
+  for (const raw of questions) {
+    const question = normalizeQuestion(raw);
+    if (!question) continue;
     const last = groups[groups.length - 1];
     if (last && question.group_id && last[0].group_id === question.group_id) {
       last.push(question);

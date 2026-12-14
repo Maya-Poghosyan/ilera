@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     # Public reference guides (PDFs fetched from agencies) in Azure Blob Storage, read with the
     # API's managed identity.
     reference_guides_blob_account_url: str = ""  # e.g. https://ilerastorage.blob.core.windows.net
+    # Encrypted account documents in the private application-uploads container.
+    uploads_blob_account_url: str = ""
     # Form templates in Azure Blob Storage (container "forms"), read with the API's managed
     # identity. Keyed by a schema's pdf_path. Falls back to data/forms/ when unset (dev/tests).
     forms_blob_account_url: str = ""  # e.g. https://ilerastorage.blob.core.windows.net
@@ -86,7 +88,7 @@ class Settings(BaseSettings):
 
 
     @field_validator("openai_base_url", "azure_functions_url", "reference_guides_blob_account_url",
-                     "forms_blob_account_url", "firecrawl_base_url")
+                     "forms_blob_account_url", "uploads_blob_account_url", "firecrawl_base_url")
     @classmethod
     def _https(cls, value: str) -> str:
         if value and urlparse(value).scheme != "https":

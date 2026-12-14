@@ -19,6 +19,7 @@ from app.cases.models import CaseProfile, EligibilityResult
 from app.cases.routes import screening_results
 from app.cases.store import get_profile, mutate_profile
 from app.core import db
+from app.core.config import get_settings
 from app.intake.documents.models import HTTP_STATUS, DocumentError, ErrorCode
 from app.intake.documents.routes import _read_body, spend_limit
 from app.intake.documents.upload import Upload
@@ -191,6 +192,7 @@ def api_list_applications(case_id: str, _: str = Depends(require_case_access)) -
         })
     return {
         "applications": apps,
+        "account_uploads": bool(get_settings().uploads_blob_account_url),
         "recipient_name": _recipient_name(profile),
         "recipient_citizenship_status": _recipient_citizenship_status(profile),
     }

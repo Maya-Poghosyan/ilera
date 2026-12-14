@@ -56,6 +56,9 @@ export default function PrivacyPage() {
             <li><strong>Documents you upload during intake</strong>{" "}(for example pay stubs, tax forms or benefit
               letters): read once to suggest answers, then discarded. We don&rsquo;t store the file or its text.
               Suggestions stay in your browser tab until you use or dismiss them.</li>
+            <li><strong>Application checklist documents</strong> are encrypted and saved to your account for
+              90 days. You can delete a file earlier from its checklist. Answers you save separately can remain
+              in your application after a file expires.</li>
             <li><strong>Connected email accounts</strong>{" "}(optional): see the next section.</li>
           </ul>
         </Section>

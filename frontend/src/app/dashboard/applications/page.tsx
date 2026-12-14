@@ -265,6 +265,7 @@ export default function ApplicationsPage() {
         .filter(([key, upload]) => !upload.reading && !upload.readError && (!needsReview(upload) || f.checked.includes(key)))
         .map(([key]) => key),
     );
+    for (const item of f.savedWithoutFile) completedUploads.add(item);
     // The title and guide for the item whose side panel is open.
     const optionalByTitle = new Map(optionalGuides.map((guide) => [guide.title, guide]));
     const baseGuide: DocumentGuide | undefined = selectedDoc
@@ -292,9 +293,23 @@ export default function ApplicationsPage() {
             {flow.step === "documents" ? (
               <>
                 <div className="space-y-2.5">
+                  <p className="text-sm text-muted-foreground">
+                    {f.accountUploads
+                      ? "Files are encrypted and saved to your account for 90 days. You can delete them sooner."
+                      : "Account uploads are unavailable on this server. Your existing browser files remain on this device."}
+                  </p>
+                  {f.accountUploads && f.legacyCount > 0 && (
+                    <div className="space-y-2 rounded-lg border p-4">
+                      <p>Found {f.legacyCount} {f.legacyCount === 1 ? "document" : "documents"} saved only in this browser.
+                        Moving them to your account removes the local copies after each successful upload.</p>
+                      <Button variant="outline" disabled={f.busy || f.readingDocuments} onClick={f.importLegacyUploads}>
+                        Move documents to my account
+                      </Button>
+                    </div>
+                  )}
                   <h3 className="text-xl">Mandatory documents</h3>
                   {f.showMissing && (
-                    <p ref={scrollToMessage} role="alert" className="text-sm text-destructive">Upload every mandatory document to continue.</p>
+                    <p ref={scrollToMessage} role="alert" className="text-sm text-destructive">Upload or retry each mandatory document to continue.</p>
                   )}
                   {f.showFlagged && (
                     <p ref={scrollToMessage} role="alert" className="text-sm text-destructive">
@@ -375,9 +390,10 @@ export default function ApplicationsPage() {
           <DocumentSidebar
             title={selectedDoc}
             guide={selectedGuide}
+            savedWithoutFile={f.savedWithoutFile.has(selectedDoc)}
             upload={f.uploads[selectedDoc]}
             confirmed={f.checked.includes(selectedDoc)}
-            busy={f.busy || f.readingDocuments}
+            busy={f.busy || f.readingDocuments || !f.accountUploads}
             onUpload={(file) => f.uploadFor(selectedDoc, file)}
             onDelete={() => f.deleteUpload(selectedDoc)}
             onRetry={() => f.retryUpload(selectedDoc)}
