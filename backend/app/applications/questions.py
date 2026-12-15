@@ -122,6 +122,7 @@ def group_questions(
                     text=group.opt_in,
                     type="single_select",
                     options=["Yes", "No"],
+                    why_this_matters=group.opt_in_help,
                     form_id=form_id,
                     group_id=opt_in_id,
                     input="wanted",
@@ -200,11 +201,34 @@ def answer_applies(question: AppQuestion, questions: dict[str, AppQuestion], ans
     return _answer_applies_seen(question, questions, answers, set())
 
 
+def _has_editable_ancestor(
+    question: AppQuestion,
+    questions: dict[str, AppQuestion],
+    editable_ids: set[str],
+    seen: set[str] | None = None,
+) -> bool:
+    if not question.ask_when:
+        return False
+    clauses = parse_conditions(question.ask_when)
+    if not clauses:
+        return False
+    visited = seen or set()
+    for parent, _, _ in clauses:
+        if parent in visited:
+            continue
+        if parent in editable_ids:
+            return True
+        if parent in questions and _has_editable_ancestor(questions[parent], questions, editable_ids, visited | {parent}):
+            return True
+    return False
+
+
 def is_ruled_out(
     question: AppQuestion,
     questions: dict[str, AppQuestion],
     known_answers: dict[str, Any],
     editable_ids: set[str],
+    dropped_ids: set[str] | None = None,
 ) -> bool:
     """Whether a follow-up's condition is already definitively falsified by non-editable known answers."""
     if not question.ask_when:
@@ -212,10 +236,13 @@ def is_ruled_out(
     clauses = parse_conditions(question.ask_when)
     if not clauses:
         return False
-    # If any clause depends on a question the user will actually answer on screen, it is not ruled out yet.
-    for parent, _, _ in clauses:
-        if parent in editable_ids:
-            return False
+    # If any ancestor in the condition chain will be answered on screen, it is not ruled out yet.
+    if _has_editable_ancestor(question, questions, editable_ids):
+        return False
+    dropped = dropped_ids or set()
+    # If every clause parent was already pruned out (e.g. a grandchild of a ruled-out section), prune this too.
+    if all(parent in dropped for parent, _, _ in clauses):
+        return True
     # Every clause parent is either prefilled/derived or absent from this form.
     any_settled = any(parent in known_answers for parent, _, _ in clauses)
     if not any_settled:

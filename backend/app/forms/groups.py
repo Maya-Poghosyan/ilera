@@ -98,6 +98,10 @@ class QuestionGroup(BaseModel):
         description="Yes/no question to ask first, for a section that is the "
         "applicant's choice and that the form gives nothing else to gate on",
     )
+    opt_in_help: str = Field(
+        default="",
+        description="Short explanation shown under the opt-in question to clarify what the section is for",
+    )
     inputs: list[GroupInput] = Field(default_factory=list)
 
     def target_fields(self) -> list[str]:

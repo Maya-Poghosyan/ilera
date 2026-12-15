@@ -44,6 +44,7 @@ class Caregiver(BaseModel):
     gross_monthly_income: Optional[float] = None
     date_of_birth: str = ""
     age: Optional[int] = None
+    gender: str = ""
     us_citizen: Optional[bool] = None
     name: str = ""  # first and last together, for prose
     first_name: str = ""

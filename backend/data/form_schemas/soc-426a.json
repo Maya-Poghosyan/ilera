@@ -177,6 +177,8 @@
     {
       "id": "provider_personal",
       "prompt": "Provider details",
+      "opt_in": "Do you already have an IHSS provider you want to name on this application?",
+      "opt_in_help": "An IHSS provider is the person who will be paid by the state to provide care — this can be you (the caregiver), another family member, or someone else you hire. You can name a provider now, or select No and choose one after IHSS is approved.",
       "inputs": [
         {
           "key": "ssn",
@@ -214,6 +216,7 @@
     {
       "id": "provider_relationship",
       "prompt": "What is the provider's relationship to the recipient?",
+      "applies_when": "provider_personal_opt_in.wanted == 'Yes'",
       "inputs": [
         {
           "key": "relationship",
@@ -266,8 +269,9 @@
     },
     {
       "id": "authorized_representative_acknowledgment",
-      "prompt": "If an authorized representative signed for you, provide their printed name and the date they signed",
-      "opt_in": "Did an authorized representative sign for you?",
+      "prompt": "Authorized representative details",
+      "opt_in": "Is an authorized representative signing or managing this application on the recipient's behalf?",
+      "opt_in_help": "An authorized representative is someone formally designated to sign forms and communicate with the county on the recipient's behalf (such as a legal guardian, conservator, or someone authorized in writing). Most people applying directly can choose No.",
       "inputs": [
         {
           "key": "authorized_representative_printed_name",

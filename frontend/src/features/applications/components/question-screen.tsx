@@ -14,7 +14,7 @@ export function QuestionScreen({ screen, answers, errors, onAnswer }: {
     <>
       {screen.map((group, g) => {
         // Inputs of a group tend to repeat one explanation under every box; it is said once.
-        const shared = group[0]?.why_this_matters ?? "";
+        const shared = group[0]?.group_prompt ? (group[0]?.why_this_matters ?? "") : "";
         // A lone Yes/No or select input labels itself with filler; the prompt is the question.
         const dropLabel = inputLabelIsRedundant(group);
         return (

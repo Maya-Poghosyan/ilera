@@ -225,10 +225,16 @@ def start_application(
         **profile_answers,
         **{k: v for k, v in existing_answers.items() if v not in (None, "", [])},
     }
+    dropped_ids: set[str] = set()
     while True:
         q_by_id = {q.field_id: q for q in questions}
         editable_ids = {q.field_id for q in questions if q.field_id not in profile_answers}
-        kept = [q for q in questions if not is_ruled_out(q, q_by_id, known_for_gating, editable_ids)]
+        kept = []
+        for q in questions:
+            if is_ruled_out(q, q_by_id, known_for_gating, editable_ids, dropped_ids):
+                dropped_ids.add(q.field_id)
+            else:
+                kept.append(q)
         if len(kept) == len(questions):
             break
         questions = kept

@@ -171,11 +171,56 @@ _HOUSED_LIVING_SETTINGS = {
     "Group home",
 }
 
+_SOC295_LANGUAGES = {
+    "English": "8. English",
+    "Spanish": "2. Spanish - NOA will be issued in Spanish",
+    "Mandarin": "11. Mandarin",
+    "Cantonese": "3. Cantonese",
+    "Tagalog": "6. Tagalog",
+    "Vietnamese": "30. Vietnamese",
+    "Korean": "5. Korean",
+    "Armenian": "14. Armenian",
+    "Farsi": "29. Farsi",
+    "Russian": "23. Russian",
+    "Arabic": "26. Arabic",
+    "Japanese": "4. Japanese",
+    "Cambodian": "13. Cambodian",
+    "Hmong": "17. Hmong",
+    "ASL": "1. American Sign Language (AMISLAN or ASL)",
+    "Other": "7. Other non-English",
+}
+
 
 def intake_derived_answers(profile: CaseProfile) -> dict[str, Any]:
     """Form question answers unambiguously known from intake answers, keyed by question field_id."""
     ctx = answer_context(profile.answers)
     derived: dict[str, Any] = {}
+
+    recipient_sex = ctx.get("recipient.sex") or profile.care_recipient.gender
+    if recipient_sex in ("Female", "Male"):
+        derived["applicant_sex_and_gender.sex"] = recipient_sex
+        derived["person_1_overview.person_1_gender"] = recipient_sex
+
+    caregiver_sex = ctx.get("caregiver.sex") or profile.caregiver.gender
+    if caregiver_sex in ("Female", "Male"):
+        derived["provider_personal.gender"] = caregiver_sex
+        derived["provider_gender.gender"] = caregiver_sex
+
+    lang = ctx.get("recipient.preferred_language")
+    if lang:
+        if lang in _SOC295_LANGUAGES:
+            derived["applicant_language_preferences.read_language"] = _SOC295_LANGUAGES[lang]
+            derived["applicant_language_preferences.spoken_language"] = _SOC295_LANGUAGES[lang]
+        if lang in ("English", "Spanish"):
+            derived["person_1_details.writing_language"] = lang
+            derived["person_1_details.speaking_language"] = lang
+        else:
+            other_lang = (ctx.get("recipient.preferred_language_other") or "").strip() if lang == "Other" else lang
+            derived["person_1_details.writing_language"] = "Other"
+            derived["person_1_details.speaking_language"] = "Other"
+            if other_lang:
+                derived["person_1_details.writing_language_other"] = other_lang
+                derived["person_1_details.speaking_language_other"] = other_lang
 
     rel = ctx.get("caregiver.relationship") or profile.caregiver.relationship
     # Intake names the recipient relative to the provider. SOC 426A asks the inverse.

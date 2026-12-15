@@ -34,6 +34,19 @@
         "group": "About you"
       },
       {
+        "field_id": "caregiver.sex",
+        "text": "Your sex",
+        "type": "single_select",
+        "required": true,
+        "options": [
+          "Female",
+          "Male"
+        ],
+        "page_group": "About you",
+        "page_title": "About you",
+        "group": "About you"
+      },
+      {
         "field_id": "caregiver.us_citizen",
         "text": "Are you a U.S. citizen?",
         "type": "boolean",
@@ -179,6 +192,19 @@
         "group": "Who are you caring for?"
       },
       {
+        "field_id": "recipient.sex",
+        "text": "Their sex",
+        "type": "single_select",
+        "required": true,
+        "options": [
+          "Female",
+          "Male"
+        ],
+        "page_group": "Who are you caring for?",
+        "page_title": "Who are you caring for?",
+        "group": "Who are you caring for?"
+      },
+      {
         "field_id": "recipient.us_citizen",
         "text": "Are they a U.S. citizen?",
         "type": "boolean",
@@ -220,6 +246,66 @@
         "page_group": "Who are you caring for?",
         "page_title": "Who are you caring for?",
         "group": "Who are you caring for?"
+      },
+      {
+        "field_id": "recipient.preferred_language",
+        "text": "What language does [recipient name] prefer for forms and phone calls?",
+        "type": "single_select",
+        "required": true,
+        "display_as": "dropdown",
+        "options": [
+          "English",
+          "Spanish",
+          "Mandarin",
+          "Cantonese",
+          "Tagalog",
+          "Vietnamese",
+          "Korean",
+          "Armenian",
+          "Farsi",
+          "Russian",
+          "Arabic",
+          "Japanese",
+          "Cambodian",
+          "Hmong",
+          "ASL",
+          "Other"
+        ],
+        "option_labels": {
+          "English": "🇺🇸 English",
+          "Spanish": "🇲🇽 Spanish (Español)",
+          "Mandarin": "🇨🇳 Mandarin (中文)",
+          "Cantonese": "🇭🇰 Cantonese (廣東話)",
+          "Tagalog": "🇵🇭 Tagalog",
+          "Vietnamese": "🇻🇳 Vietnamese (Tiếng Việt)",
+          "Korean": "🇰🇷 Korean (한국어)",
+          "Armenian": "🇦🇲 Armenian (Հայերեն)",
+          "Farsi": "🇮🇷 Farsi (فارسی)",
+          "Russian": "🇷🇺 Russian (Русский)",
+          "Arabic": "🇸🇦 Arabic (العربية)",
+          "Japanese": "🇯🇵 Japanese (日本語)",
+          "Cambodian": "🇰🇭 Cambodian (ខ្មែរ)",
+          "Hmong": "🇱🇦 Hmong",
+          "ASL": "🤟 American Sign Language (ASL)",
+          "Other": "🌐 Other"
+        },
+        "page_group": "Preferred language",
+        "page_title": "Preferred language",
+        "group": "Preferred language"
+      },
+      {
+        "field_id": "recipient.preferred_language_other",
+        "text": "Which other language does [recipient name] prefer?",
+        "type": "short_text",
+        "required": true,
+        "show_when": {
+          "field": "recipient.preferred_language",
+          "op": "equals",
+          "value": "Other"
+        },
+        "page_group": "Preferred language",
+        "page_title": "Preferred language",
+        "group": "Preferred language"
       },
       {
         "field_id": "recipient.citizenship_residency",

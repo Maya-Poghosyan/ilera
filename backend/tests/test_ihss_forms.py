@@ -520,6 +520,9 @@ def test_program_question_pruning_and_intake_derivation(monkeypatch):
     profile.household.size = 1
     profile.answers.update({
         "caregiver.relationship": "Sibling",
+        "caregiver.sex": "Female",
+        "recipient.sex": "Female",
+        "recipient.preferred_language": "Armenian",
         "recipient.us_citizen": True,
         "recipient.marital_status": "Widowed",
         "recipient.living_setting": "Own home",
@@ -540,9 +543,14 @@ def test_program_question_pruning_and_intake_derivation(monkeypatch):
     ihss = app_service.start_application("case-prune", "IHSS", profile)
     ihss_ids = {q["field_id"] for q in ihss["questions"]}
     assert ihss["profile_answers"]["past_ihss.received_ihss_before"] == "No"
+    assert ihss["profile_answers"]["applicant_sex_and_gender.sex"] == "Female"
+    assert ihss["profile_answers"]["provider_personal.gender"] == "Female"
+    assert ihss["profile_answers"]["applicant_language_preferences.read_language"] == "14. Armenian"
+    assert ihss["profile_answers"]["applicant_language_preferences.spoken_language"] == "14. Armenian"
     assert ihss["profile_answers"]["provider_relationship.relationship"] == "Other"
     assert ihss["profile_answers"]["provider_relationship_other.other_relationship"] == "Sibling"
     assert ihss["profile_answers"]["vision_status.recipient_blind"] == "No"
+    assert "provider_personal_opt_in.wanted" in ihss_ids
     # Follow-ups ruled out by intake/resolved answers must not be sent at all.
     assert "ssi_ssp_living_arrangement.living_arrangement" not in ihss_ids
     assert "past_ihss_details.last_ihss_date_and_county" not in ihss_ids
@@ -552,6 +560,11 @@ def test_program_question_pruning_and_intake_derivation(monkeypatch):
     medical = app_service.start_application("case-prune", "Medi-Cal", profile)
     med_ids = {q["field_id"] for q in medical["questions"]}
     assert medical["profile_answers"]["person_1_citizenship.person_1_is_us_citizen"] == "Yes"
+    assert medical["profile_answers"]["person_1_overview.person_1_gender"] == "Female"
+    assert medical["profile_answers"]["person_1_details.writing_language"] == "Other"
+    assert medical["profile_answers"]["person_1_details.writing_language_other"] == "Armenian"
+    assert medical["profile_answers"]["person_1_details.speaking_language"] == "Other"
+    assert medical["profile_answers"]["person_1_details.speaking_language_other"] == "Armenian"
     assert medical["profile_answers"]["person_1_overview.person_1_homeless"] == "No"
     assert medical["profile_answers"]["person_1_details.pregnant"] == "No"
     assert medical["profile_answers"]["person_1_health_coverage.person_1_disability"] == "Yes"
