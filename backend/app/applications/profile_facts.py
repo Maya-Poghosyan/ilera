@@ -84,6 +84,7 @@ def program_facts(form_ids: list[str], profile: CaseProfile) -> list[str]:
     """Facts the program's forms use, in screen order.
 
     - A recipient who lives with the caregiver shares the caregiver's address, so it is asked once
+    - Optional contact facts left blank during intake are not re-asked on every application
     """
     used = {fact for form_id in form_ids
             for spec in (load_schema(form_id).get("fields") or {}).values()
@@ -91,7 +92,10 @@ def program_facts(form_ids: list[str], profile: CaseProfile) -> list[str]:
             for fact in _facts_for_spec(spec)}
     if profile.answers.get("caregiver.coresidence") == "Yes":
         used = {f.replace("recipient.address.", "caregiver.address.", 1) for f in used}
-    return [fact for fact in FACTS if fact in used]
+    return [
+        fact for fact in FACTS
+        if fact in used and (fact not in OPTIONAL or fact_value(profile, fact) is not None)
+    ]
 
 
 def _profile_attribute(profile: CaseProfile, fact: str) -> Any:
@@ -202,6 +206,16 @@ def intake_derived_answers(profile: CaseProfile) -> dict[str, Any]:
         derived["recipient_contact.telephone"] = recipient_phone
         derived["applicant_contact.telephone"] = recipient_phone
         derived["person_1_phones.person_1_primary_number"] = recipient_phone
+
+    caregiver_name = (
+        profile.caregiver.name
+        or f"{profile.caregiver.first_name} {profile.caregiver.last_name}".strip()
+    )
+    if caregiver_name:
+        derived["protective_supervision_coverage_providers.provider_1_name"] = caregiver_name
+    caregiver_phone = fact_value(profile, "caregiver.phone")
+    if caregiver_phone:
+        derived["protective_supervision_coverage_providers.provider_1_phone"] = caregiver_phone
 
     for target, source in [
         ("ihss_provider_number.provider_number", "provider_identifiers.provider_number"),

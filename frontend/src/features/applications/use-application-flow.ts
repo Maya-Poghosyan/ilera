@@ -182,8 +182,8 @@ export function useApplicationFlow(caseId: string | null) {
         }
       }
 
-      // Skip questions already known from intake/profile or prior applications so Step 2 only asks what's new.
-      const remainingQuestions = result.questions.map(q => ({ ...q, prefilled: q.field_id in known }));
+      // Skip questions already known from intake/profile, uploaded documents, or prior applications so Step 2 only asks what's new.
+      const remainingQuestions = result.questions.map(q => ({ ...q, prefilled: q.field_id in restoredFilledFrom }));
 
       clearUploads();
       storedUploads.current = new Map(storedList.map(record => [record.item, record]));
@@ -370,6 +370,10 @@ export function useApplicationFlow(caseId: string | null) {
       const blankAnswers = Object.fromEntries(blank);
       setAnswers((prev) => ({ ...prev, ...Object.fromEntries(blank.filter(([field]) => isBlank(prev[field]))) }));
       setFilledFrom((prev) => ({ ...prev, ...Object.fromEntries(blank.map(([field]) => [field, `${docName}, page ${result.pages[field] ?? 1}`])) }));
+      const newlyFilled = new Set(blank.map(([field]) => field));
+      if (newlyFilled.size > 0) {
+        setQuestions((prev) => prev.map((q) => newlyFilled.has(q.field_id) ? { ...q, prefilled: true } : q));
+      }
       setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([field]) => !blank.some(([f]) => f === field))));
       if (target) {
         const accepted = !needsReview(result);
@@ -515,6 +519,9 @@ export function useApplicationFlow(caseId: string | null) {
       setUploads((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => key !== item)));
       setAnswers((prev) => ({ ...prev, ...cleared }));
       setFilledFrom((prev) => Object.fromEntries(Object.entries(prev).filter(([field]) => !(field in cleared))));
+      if (Object.keys(cleared).length > 0) {
+        setQuestions((prev) => prev.map((q) => q.field_id in cleared ? { ...q, prefilled: false } : q));
+      }
       untick(item);
       setTriedToContinue(false);
     }, "Could not delete this document. Please try again.");

@@ -90,7 +90,7 @@
   "groups": [
     {
       "id": "protective_supervision_coverage_providers",
-      "prompt": "Who are the care providers covering the 24-hour Protective Supervision plan?",
+      "prompt": "Primary care provider covering the 24-hour Protective Supervision plan",
       "inputs": [
         {
           "key": "provider_1_name",
@@ -101,10 +101,17 @@
           "key": "provider_1_phone",
           "label": "Care Provider 1 Phone",
           "fields": ["phone 3"]
-        },
+        }
+      ]
+    },
+    {
+      "id": "protective_supervision_additional_providers",
+      "prompt": "Additional care providers helping cover 24-hour supervision",
+      "opt_in": "Are there any other care providers helping cover 24-hour supervision?",
+      "inputs": [
         {
           "key": "provider_2_name",
-          "label": "Care Provider 2 Name (if any)",
+          "label": "Care Provider 2 Name",
           "fields": ["name 4"],
           "required": false
         },
@@ -116,7 +123,7 @@
         },
         {
           "key": "provider_3_name",
-          "label": "Care Provider 3 Name (if any)",
+          "label": "Care Provider 3 Name",
           "fields": ["name 5"],
           "required": false
         },

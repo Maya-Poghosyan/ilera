@@ -1151,11 +1151,11 @@
     },
     {
       "id": "applicant_sex_and_gender",
-      "prompt": "Sex and gender identity (gender identity response is optional and confidential)",
+      "prompt": "Sex",
       "inputs": [
         {
           "key": "sex",
-          "label": "Sex (select one)",
+          "label": "Sex",
           "type": "single_select",
           "options": [
             "Male",
@@ -1169,10 +1169,17 @@
               "SOC 295 15"
             ]
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "optional_demographics",
+      "prompt": "Optional gender identity and sexual orientation",
+      "opt_in": "Would you like to share optional gender identity and sexual orientation information?",
+      "inputs": [
         {
           "key": "gender_identity",
-          "label": "What is your gender identity? (optional)",
+          "label": "Gender identity",
           "type": "single_select",
           "options": [
             "Female",
@@ -1207,13 +1214,7 @@
             ]
           },
           "required": false
-        }
-      ]
-    },
-    {
-      "id": "applicant_sex_at_birth",
-      "prompt": "What sex was listed on your original birth certificate?",
-      "inputs": [
+        },
         {
           "key": "sex_at_birth",
           "label": "Sex listed on original birth certificate",
@@ -1231,13 +1232,7 @@
             ]
           },
           "required": false
-        }
-      ]
-    },
-    {
-      "id": "sexual_orientation",
-      "prompt": "How do you describe your sexual orientation? (Select one)",
-      "inputs": [
+        },
         {
           "key": "orientation",
           "label": "Sexual orientation",
