@@ -78,6 +78,8 @@ export interface AppQuestion {
   options?: string[];
   why_this_matters?: string;
   helper_text?: string;
+  helper_link?: { text: string; href: string } | null;
+  standalone?: boolean;
   form_id?: string;
   fields?: string[];
   interpret?: boolean;

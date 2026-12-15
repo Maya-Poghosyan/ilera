@@ -35,6 +35,7 @@ The user message lists the application's questions, numbered, then the document.
 Propose an answer only when the document states it explicitly, and only for the right person.
 Never infer, estimate, compute or guess. Leave out any question the document does not answer.
 Copy names, numbers, ID numbers, Social Security numbers and addresses exactly as printed.
+For California Medi-Cal ID #, also recognize labels such as CIN, Client Index Number, BIC Number, Benefits Identification Card number, or Member ID (often 8 digits followed by a letter, e.g. 91234567A).
 Formats: dates as YYYY-MM-DD; numbers as plain digits with no symbols; yes/no as "Yes" or "No";
 a choice as one of the listed options exactly; several choices joined with "; ".
 page: the 1-based page the answer appears on (1 for an image).
@@ -278,6 +279,32 @@ def _resolve_card_validation(
     return card_validation
 
 
+_MEDI_CAL_LABEL_RE = re.compile(
+    r"(?:client\s+index\s+number|medi-?cal\s+(?:id|number|client\s+index\s+number)|bic\s*(?:number|#|no\.?)|member\s+id|\bcin\b)"
+    r"[\s:#-]{0,12}([0-9]{8,9}[A-Z]|[A-Z0-9]{9,12})\b",
+    re.I,
+)
+_CA_CIN_RE = re.compile(r"\b(9\d{7}[A-Z])\b")
+
+
+def _fallback_medi_cal_id(
+    document_item: str,
+    azure_card: Any,
+    request: ModelInput,
+) -> str | None:
+    norm = normalize_checklist_label(document_item).replace("_", " ")
+    if "medi-cal" not in norm and "medi cal" not in norm and expected_card_type(document_item) != "health_insurance_card":
+        return None
+    if azure_card and azure_card.extracted_facts.get("member_id"):
+        return str(azure_card.extracted_facts["member_id"]).strip()
+    text_parts = [part.get("text", "") for part in request.content if isinstance(part, dict) and part.get("type") == "text"]
+    blob = "\n".join(text_parts)
+    if not blob:
+        return None
+    match = _MEDI_CAL_LABEL_RE.search(blob) or _CA_CIN_RE.search(blob)
+    return match.group(1).strip().upper() if match else None
+
+
 def read_application_document(
     upload: Upload,
     questions: list[AppQuestion],
@@ -320,6 +347,12 @@ def read_application_document(
             continue
         answers[question.field_id] = value
         pages[question.field_id] = min(max(item.page, 1), request.pages)
+
+    if any(q.field_id == "medi_cal_id.medi_cal_id" for q in readable) and "medi_cal_id.medi_cal_id" not in answers:
+        fallback_id = _fallback_medi_cal_id(document_item, azure_card, request)
+        if fallback_id:
+            answers["medi_cal_id.medi_cal_id"] = fallback_id
+            pages["medi_cal_id.medi_cal_id"] = 1
 
     combined_names = [*raw.document_names, *(azure_card.extracted_names if azure_card else ())]
     mismatch = check_document_name_mismatch(combined_names, answers, profile, document_item=document_item)

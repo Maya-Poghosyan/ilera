@@ -12813,8 +12813,13 @@
     {
       "id": "authorized_representative_contact",
       "prompt": "Enter the authorized representative's name, contact phone, email, and mailing address.",
+      "opt_in_title": "About Authorized Representatives",
       "opt_in": "Do you want to name an authorized representative to act on this application?",
-      "opt_in_help": "An authorized representative is a person or organization you formally give permission to talk to Medi-Cal or Covered California, receive notices, or sign on your behalf. You don't need one if you're managing the application yourself.",
+      "opt_in_help": "An authorized representative is a person or organization you formally give permission to talk to Medi-Cal or Covered California, receive notices, or sign on your behalf. Simply helping fill out this form does not require naming one — most applicants can choose No.",
+      "opt_in_link": {
+        "text": "Learn more about authorized representatives on the Ilera Wiki",
+        "href": "/wiki/authorized-representative"
+      },
       "inputs": [
         {
           "key": "phone_type",

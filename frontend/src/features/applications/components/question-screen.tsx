@@ -1,3 +1,4 @@
+import { BookOpen, ExternalLink } from "lucide-react";
 import { inputLabelIsRedundant } from "@/features/applications/screens";
 import type { AppQuestion } from "@/features/applications/types";
 import { QuestionField } from "@/features/intake/components/question-field";
@@ -13,19 +14,40 @@ export function QuestionScreen({ screen, answers, errors, onAnswer }: {
   return (
     <>
       {screen.map((group, g) => {
+        const first = group[0];
+        const isIntro = Boolean(first?.standalone);
         // Inputs of a group tend to repeat one explanation under every box; it is said once.
-        const shared = group[0]?.group_prompt ? (group[0]?.why_this_matters ?? "") : "";
+        const shared = first?.group_prompt ? (first?.why_this_matters ?? "") : "";
+        const introLink = isIntro ? first?.helper_link : null;
         // A lone Yes/No or select input labels itself with filler; the prompt is the question.
-        const dropLabel = inputLabelIsRedundant(group);
+        const dropLabel = !isIntro && inputLabelIsRedundant(group);
         return (
           <div
-            key={group[0].group_id || group[0].field_id}
+            key={first.group_id || first.field_id}
             className={`space-y-4 ${g === screen.length - 1 ? "" : "pb-5"} ${g === 0 ? "" : "pt-5"}`}
           >
-            {group[0].group_prompt && (
-              <div className="space-y-1">
-                <p className="text-base font-normal">{group[0].group_prompt}</p>
-                {shared && <p className="text-xs text-muted-foreground">{shared}</p>}
+            {first.group_prompt && (
+              <div className={isIntro ? "space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-4" : "space-y-1"}>
+                <p className={isIntro ? "text-lg font-medium text-foreground" : "text-base font-normal"}>
+                  {first.group_prompt}
+                </p>
+                {shared && (
+                  <p className={isIntro ? "text-sm leading-relaxed text-muted-foreground" : "text-xs text-muted-foreground"}>
+                    {shared}
+                  </p>
+                )}
+                {introLink && (
+                  <a
+                    href={introLink.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                  >
+                    <BookOpen className="size-4" aria-hidden="true" />
+                    {introLink.text}
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                  </a>
+                )}
               </div>
             )}
             {group.map((question, i) => {
@@ -33,6 +55,7 @@ export function QuestionScreen({ screen, answers, errors, onAnswer }: {
               const cleaned = {
                 ...question,
                 why_this_matters: repeated ? "" : question.why_this_matters,
+                helper_link: isIntro ? undefined : question.helper_link ?? undefined,
                 text: dropLabel ? "" : question.text,
               };
               return (

@@ -82,9 +82,11 @@ export function inputLabelIsRedundant(group: AppQuestion[]): boolean {
 function toScreens(groups: AppQuestion[][]): AppQuestion[][][] {
   const screens: AppQuestion[][][] = [];
   for (const group of groups) {
+    const isStandalone = Boolean(group[0]?.standalone);
     const last = screens[screens.length - 1];
+    const lastStandalone = Boolean(last?.[0]?.[0]?.standalone);
     const filled = last?.reduce((n, g) => n + g.length, 0) ?? 0;
-    if (last && filled + group.length <= INPUTS_PER_SCREEN) {
+    if (!isStandalone && !lastStandalone && last && filled + group.length <= INPUTS_PER_SCREEN) {
       last.push(group);
     } else {
       screens.push([group]);

@@ -116,6 +116,7 @@ def group_questions(
             # A section that is the applicant's choice — naming a representative,
             # picking a dental plan — costs one yes/no unless they want it.
             opt_in_id = f"{group.id}_opt_in"
+            has_intro = bool(group.opt_in_title or group.opt_in_link)
             questions.append(
                 AppQuestion(
                     field_id=f"{opt_in_id}.wanted",
@@ -123,8 +124,11 @@ def group_questions(
                     type="single_select",
                     options=["Yes", "No"],
                     why_this_matters=group.opt_in_help,
+                    helper_link=dict(group.opt_in_link) if group.opt_in_link else None,
+                    standalone=has_intro,
                     form_id=form_id,
                     group_id=opt_in_id,
+                    group_prompt=group.opt_in_title,
                     input="wanted",
                     ask_when=ask_when,
                 )

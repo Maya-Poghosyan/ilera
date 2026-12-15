@@ -35,6 +35,8 @@ class AppQuestion(BaseModel):
     required: bool = True
     options: list[str] = Field(default_factory=list)
     why_this_matters: str = ""
+    helper_link: Optional[dict[str, str]] = None
+    standalone: bool = False
 
     # backend-only
     form_id: str = ""

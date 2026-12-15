@@ -293,7 +293,13 @@
     {
       "id": "protective_supervision_physician",
       "prompt": "Attending physician or medical professional who will complete the Protective Supervision assessment",
-      "opt_in": "Do you want to prefill the attending physician's mailing address?",
+      "opt_in_title": "About the Attending Physician",
+      "opt_in": "Do you want to prefill the attending physician's mailing address now?",
+      "opt_in_help": "For Protective Supervision (SOC 821), IHSS requires a licensed health care professional who knows the recipient's condition — usually their primary care doctor, neurologist, geriatrician, psychiatrist, or NP/PA — to complete and sign the assessment. You can prefill their clinic address now or choose No and fill it in later.",
+      "opt_in_link": {
+        "text": "Who qualifies as an attending physician? Read on the Ilera Wiki",
+        "href": "/wiki/attending-physician"
+      },
       "inputs": [
         {
           "key": "name_and_address_line1",

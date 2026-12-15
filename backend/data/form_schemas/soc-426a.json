@@ -177,8 +177,13 @@
     {
       "id": "provider_personal",
       "prompt": "Provider details",
+      "opt_in_title": "About IHSS Providers",
       "opt_in": "Do you already have an IHSS provider you want to name on this application?",
-      "opt_in_help": "An IHSS provider is the person who will be paid by the state to provide care — this can be you (the caregiver), another family member, or someone else you hire. You can name a provider now, or select No and choose one after IHSS is approved.",
+      "opt_in_help": "An IHSS provider is the person California pays to provide in-home care. This can be you (the family caregiver), another relative, or someone else you hire — no nursing license is required. You can name a provider now, or choose No and add one after IHSS is approved.",
+      "opt_in_link": {
+        "text": "Learn more about IHSS providers on the Ilera Wiki",
+        "href": "/wiki/ihss-provider"
+      },
       "inputs": [
         {
           "key": "ssn",
@@ -270,8 +275,13 @@
     {
       "id": "authorized_representative_acknowledgment",
       "prompt": "Authorized representative details",
+      "opt_in_title": "About Authorized Representatives",
       "opt_in": "Is an authorized representative signing or managing this application on the recipient's behalf?",
-      "opt_in_help": "An authorized representative is someone formally designated to sign forms and communicate with the county on the recipient's behalf (such as a legal guardian, conservator, or someone authorized in writing). Most people applying directly can choose No.",
+      "opt_in_help": "An authorized representative is someone formally designated to sign forms and communicate with the county on the recipient's behalf (such as a legal guardian, conservator, or someone authorized in writing). Simply helping your loved one fill out forms does not make you an authorized representative — most applicants can choose No.",
+      "opt_in_link": {
+        "text": "Learn more about authorized representatives on the Ilera Wiki",
+        "href": "/wiki/authorized-representative"
+      },
       "inputs": [
         {
           "key": "authorized_representative_printed_name",
